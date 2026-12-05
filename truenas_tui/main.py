@@ -20,9 +20,15 @@ default mode is used (arrow keys + Enter, no number labels).
 """
 
 import argparse
+import contextlib
 import curses
+import signal
 import sys
+import time
 
+from truenas_api_client.exc import ClientException
+
+from . import console
 from .config import Config
 from .plugins.base import BasePlugin
 from .plugins.legacy_cli_shell.view import CliShellPlugin
@@ -147,21 +153,55 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return args
 
 
-def _tui_main(stdscr: curses.window, session: Session, menu_mode: bool = False) -> None:
+def _tui_main(
+    stdscr: curses.window,
+    session: Session,
+    menu_mode: bool = False,
+    kernel_messages: console.KernelMessages | None = None,
+) -> None:
     """Called by curses.wrapper after the terminal is initialised."""
     init_colors(session.tui_prefs.theme)
-    MainView(stdscr, session, menu_plugins(session, menu_mode), menu_mode).run()
+    plugins = menu_plugins(session, menu_mode)
+    MainView(stdscr, session, plugins, menu_mode, kernel_messages).run()
+
+
+def _connect(session: Session) -> None:
+    """Connect. While middleware starts, try again 5 times, 2 seconds apart, as midcli does."""
+    for _ in range(5):
+        try:
+            session.connect()
+            return
+        except TimeoutError:
+            pass
+        except ClientException as e:
+            if e.error != "Failed connection handshake":
+                raise
+        time.sleep(2)
+    session.connect()
 
 
 def main(argv: list[str] | None = None) -> None:
     args = _parse_args(argv)
+    # Middleware sends SIGUSR1 to /usr/bin/cli. The default action stops the process.
+    signal.signal(signal.SIGUSR1, lambda signum, frame: None)
+    main_console = console.is_main_console()
     config = Config(args.config)
     session = Session(config)
 
     try:
-        session.connect()
-    except FileNotFoundError:
-        if config.server is None:
+        _connect(session)
+    except Exception as e:
+        if main_console:
+            # When middleware does not work, this shell is the only way in from the
+            # console. When the shell exits, getty starts us again.
+            print(f"Failed to connect to TrueNAS: {e}. Press Enter to open shell.")
+            with contextlib.suppress(EOFError):
+                input()
+            console.spawn_shell()
+            return
+        if not isinstance(e, FileNotFoundError):
+            print(f"Failed to connect to TrueNAS: {e}", file=sys.stderr)
+        elif config.server is None:
             print(
                 "Error: cannot find the local TrueNAS middleware socket.\n"
                 "\n"
@@ -185,14 +225,22 @@ def main(argv: list[str] | None = None) -> None:
                 file=sys.stderr,
             )
         sys.exit(1)
-    except Exception as e:
-        print(f"Failed to connect to TrueNAS: {e}", file=sys.stderr)
-        sys.exit(1)
 
+    if main_console:
+        try:
+            console_menu = session.call("system.advanced.config")["consolemenu"]
+        except Exception:
+            console_menu = True  # Show the menu when we cannot read the setting.
+        if not console_menu:
+            _print_ui_urls(session)
+            session.close()
+            console.switch_to_login()
+
+    kernel_messages = console.watch_kernel_messages()
     _print_ui_urls(session)
 
     try:
-        curses.wrapper(_tui_main, session, args.menu)
+        curses.wrapper(_tui_main, session, args.menu, kernel_messages)
     except HardExit:
         pass  # Ctrl+D hard exit – clean termination
     finally:

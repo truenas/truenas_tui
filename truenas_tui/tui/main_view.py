@@ -45,10 +45,13 @@ Keyboard shortcuts:
 """
 
 import curses
+import os
+import select
 import signal
 import time
 from types import FrameType
 
+from truenas_tui.console import KernelMessages
 from truenas_tui.localization import TRANSLATE
 from truenas_tui.plugins.base import BasePlugin
 from truenas_tui.plugins.tui_settings.view import TuiSettingsPlugin
@@ -59,6 +62,9 @@ from .colors import pair
 from .dialogs import message_dialog
 
 _INFO_REFRESH_SECS = 10
+# Redraw this long after the first kernel message of a burst, so that a flood of
+# messages causes at most one redraw in this time.
+_KMSG_REDRAW_SECS = 2
 _MENU_MIN = 24
 _MENU_MAX_FRAC = 0.45  # never wider than 45 % of the terminal
 
@@ -81,6 +87,7 @@ class MainView:
         session: Session,
         plugins: list[BasePlugin],
         menu_mode: bool = False,
+        kernel_messages: KernelMessages | None = None,
     ) -> None:
         self.stdscr = stdscr
         self.session = session
@@ -90,29 +97,38 @@ class MainView:
         self._info_mode = session.tui_prefs.startup_view == "sysinfo"
         self._info_next_refresh = time.monotonic() + _INFO_REFRESH_SECS
         self._resize_pending = False
+        self._reload_pending = False
+        self._kernel_messages = kernel_messages
+        self._kmsg_redraw_at: float | None = None
+        self._wakeup_fd = -1
+        self._empty_reads = 0
 
         signal.signal(signal.SIGWINCH, self._handle_resize)
+        # Middleware sends SIGUSR1 to /usr/bin/cli after network and UI changes.
+        signal.signal(signal.SIGUSR1, self._handle_reload)
 
     def run(self) -> None:
         curses.curs_set(0)
         self.stdscr.keypad(True)
-        self.stdscr.timeout(1000)  # 1-second tick for info refresh
+        # A signal writes a byte to this pipe, so that select() in _wait_for_key wakes up.
+        read_fd, write_fd = os.pipe()
+        os.set_blocking(read_fd, False)
+        os.set_blocking(write_fd, False)
+        old_wakeup_fd = signal.set_wakeup_fd(write_fd, warn_on_full_buffer=False)
+        self._wakeup_fd = read_fd
+        try:
+            self._loop()
+        finally:
+            signal.set_wakeup_fd(old_wakeup_fd)
+            os.close(read_fd)
+            os.close(write_fd)
 
+    def _loop(self) -> None:
         while True:
             self._draw()
-            key = self.stdscr.getch()
+            key = self._wait_for_key()
 
-            if key == -1:  # timeout tick
-                if self._resize_pending:
-                    self._resize_pending = False
-                    try:
-                        curses.endwin()
-                        self.stdscr.refresh()
-                    except curses.error:
-                        pass
-                if self._info_mode and time.monotonic() >= self._info_next_refresh:
-                    self._refresh_info()
-            elif key == 4:  # Ctrl+D – hard exit
+            if key == 4:  # Ctrl+D – hard exit
                 raise HardExit()
             elif key in (ord("q"), ord("Q")):  # quit
                 break
@@ -140,6 +156,67 @@ class MainView:
             elif key in (ord("s"), ord("S")) and not self._menu_mode:
                 self._run_plugin(TuiSettingsPlugin())
 
+    def _wait_for_key(self) -> int:
+        """
+        Return the next key, or -1 when there is no key. Sleep in select() until a
+        key, a signal, a kernel message or a timer needs attention, so that an idle
+        menu uses no CPU.
+        """
+        self.stdscr.timeout(0)
+        key = self.stdscr.getch()  # A key that curses has already read.
+        if key != -1:
+            return key
+
+        fds = [0, self._wakeup_fd]
+        kmsg = self._kernel_messages
+        if kmsg is not None and self._kmsg_redraw_at is None:
+            fds.append(kmsg.fd)
+        deadlines = []
+        if self._info_mode:
+            deadlines.append(self._info_next_refresh)
+        if self._kmsg_redraw_at is not None:
+            deadlines.append(self._kmsg_redraw_at)
+        timeout = max(0.0, min(deadlines) - time.monotonic()) if deadlines else None
+
+        readable, _, _ = select.select(fds, [], [], timeout)
+        if self._wakeup_fd in readable:
+            os.read(self._wakeup_fd, 512)
+        if kmsg is not None and kmsg.fd in readable:
+            # Stop watching until the redraw, and read the whole burst then.
+            self._kmsg_redraw_at = time.monotonic() + _KMSG_REDRAW_SECS
+
+        self._handle_events()
+        key = self.stdscr.getch()
+        if key == -1 and 0 in readable:
+            # The terminal is readable but gives no key, so it is closed. Exit, so
+            # that we do not wake up again and again.
+            self._empty_reads += 1
+            if self._empty_reads >= 3:
+                raise HardExit()
+        else:
+            self._empty_reads = 0
+        return key
+
+    def _handle_events(self) -> None:
+        """Act on the signals, kernel messages and timers that select() woke up for."""
+        if self._resize_pending:
+            self._resize_pending = False
+            try:
+                curses.endwin()
+                self.stdscr.refresh()
+            except curses.error:
+                pass
+        if self._reload_pending:
+            self._reload_pending = False
+            self._refresh_info()
+        now = time.monotonic()
+        if self._kmsg_redraw_at is not None and now >= self._kmsg_redraw_at:
+            self._kmsg_redraw_at = None
+            if self._kernel_messages is not None and self._kernel_messages.drain():
+                self.stdscr.clearok(True)  # The next refresh draws the whole screen.
+        if self._info_mode and now >= self._info_next_refresh:
+            self._refresh_info()
+
     def _refresh_info(self) -> None:
         try:
             self.session.system_info = self.session.call("system.info")
@@ -149,12 +226,14 @@ class MainView:
 
     def _run_plugin(self, plugin: BasePlugin) -> None:
         curses.curs_set(1)
+        self.stdscr.timeout(1000)  # The plugins expect a key or -1 every second.
         try:
             plugin.run(self.stdscr, self.session)
         except Exception as e:
             message_dialog(self.stdscr, "Error", format_error(e))
         finally:
             curses.curs_set(0)
+            curses.flushinp()  # Drop the keys that a held key queued meanwhile.
             self.stdscr.clear()
 
     def _draw(self) -> None:
@@ -391,3 +470,6 @@ class MainView:
 
     def _handle_resize(self, signum: int, frame: FrameType | None) -> None:
         self._resize_pending = True
+
+    def _handle_reload(self, signum: int, frame: FrameType | None) -> None:
+        self._reload_pending = True

@@ -15,8 +15,9 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from truenas_tui.console import _SAFE_SHELLS
 from truenas_tui.plugins.legacy_cli_shell.view import CliShellPlugin
-from truenas_tui.plugins.legacy_linux_shell.view import _SAFE_SHELLS, LinuxShellPlugin
+from truenas_tui.plugins.legacy_linux_shell.view import LinuxShellPlugin
 
 
 class TestCliShellPlugin:
