@@ -5,6 +5,9 @@ Usage::
 
     truenas-tui [--config /path/to/config.conf] [--menu]
 
+The package also installs the midcli command names. `cli` is the same as
+`truenas-tui`. `cli_console` always starts in --menu mode.
+
 If --config is not specified the default path is used:
     ~/.config/truenas_tui.conf
 
@@ -119,7 +122,7 @@ def _print_ui_urls(session: Session) -> None:
     sys.stdout.flush()
 
 
-def _parse_args() -> argparse.Namespace:
+def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="TrueNAS Terminal User Interface",
     )
@@ -135,7 +138,7 @@ def _parse_args() -> argparse.Namespace:
         action="store_true",
         help="Legacy midcli-compatible numbered menu mode",
     )
-    return parser.parse_args()
+    return parser.parse_args(argv)
 
 
 def _tui_main(stdscr: curses.window, session: Session, menu_mode: bool = False) -> None:
@@ -144,8 +147,8 @@ def _tui_main(stdscr: curses.window, session: Session, menu_mode: bool = False) 
     MainView(stdscr, session, menu_plugins(session, menu_mode), menu_mode).run()
 
 
-def main() -> None:
-    args = _parse_args()
+def main(argv: list[str] | None = None) -> None:
+    args = _parse_args(argv)
     config = Config(args.config)
     session = Session(config)
 
@@ -188,6 +191,16 @@ def main() -> None:
         pass  # Ctrl+D hard exit – clean termination
     finally:
         session.close()
+
+
+def main_console() -> None:
+    """
+    Entry point for `cli_console`, which users can select as their login shell.
+
+    It always starts in --menu mode and ignores its arguments, as midcli does. When a
+    user runs `ssh host command`, sshd calls the shell with `-c command`.
+    """
+    main(["--menu"])
 
 
 if __name__ == "__main__":

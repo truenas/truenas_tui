@@ -12,6 +12,8 @@ dependencies = ["truenas-api-client"]
 
 [project.scripts]
 truenas-tui = "truenas_tui.main:main"
+cli = "truenas_tui.main:main"
+cli_console = "truenas_tui.main:main_console"
 
 [tool.setuptools.packages.find]
 where = ["."]

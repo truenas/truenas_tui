@@ -13,7 +13,9 @@ installed from GitHub:
 pip install "git+https://github.com/truenas/api_client.git"
 ```
 
-Installing this package provides the `truenas-tui` command. From a checkout it can also
+Installing this package provides the `truenas-tui` command. It also provides the
+`cli` and `cli_console` commands that midcli used to provide. `cli` is the same as
+`truenas-tui`. `cli_console` always starts in `--menu` mode. From a checkout it can also
 be started with `python -m truenas_tui.main`.
 
 ```
