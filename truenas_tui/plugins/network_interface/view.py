@@ -29,7 +29,7 @@ from typing import Any, Callable
 from truenas_tui.localization import TRANSLATE
 from truenas_tui.plugins.base import BasePlugin
 from truenas_tui.session import Session
-from truenas_tui.tui import HardExit, colors, format_error
+from truenas_tui.tui import HardExit, colors, format_error, set_cursor
 from truenas_tui.tui.colors import pair
 from truenas_tui.tui.dialogs import confirm_dialog, message_dialog
 from truenas_tui.tui.forms import (
@@ -218,7 +218,7 @@ class NetworkInterfacePlugin(BasePlugin):
         ifaces = None  # None → reload the list and status before drawing
         status = ""
         stdscr.keypad(True)
-        curses.curs_set(0)
+        set_cursor(0)
 
         while True:
             if ifaces is None:

@@ -9,7 +9,7 @@ import curses
 
 from truenas_tui.localization import TRANSLATE
 
-from . import HardExit, colors
+from . import HardExit, colors, set_cursor
 from .colors import pair
 
 MIN_PASSWORD_LEN = 8
@@ -92,7 +92,7 @@ def message_dialog(
         except curses.error:
             pass
 
-    curses.curs_set(0)
+    set_cursor(0)
     win.timeout(1000 if timeout_secs else -1)  # tick once a second for the countdown
     remaining = timeout_secs
     while True:
@@ -120,7 +120,7 @@ def message_dialog(
                 break
 
     _restore_screen(stdscr, saved)
-    curses.curs_set(1)
+    set_cursor(1)
 
 
 def confirm_dialog(
@@ -157,7 +157,7 @@ def confirm_dialog(
             pass
 
     choice = 0  # 0 = Yes, 1 = No
-    curses.curs_set(0)
+    set_cursor(0)
 
     while True:
         yes_attr = (
@@ -196,7 +196,7 @@ def confirm_dialog(
             break
 
     _restore_screen(stdscr, saved)
-    curses.curs_set(1)
+    set_cursor(1)
     return choice == 0
 
 
@@ -242,7 +242,7 @@ def input_dialog(
     except curses.error:
         pass
 
-    curses.curs_set(1)
+    set_cursor(1)
     win.keypad(True)
 
     buf = list(default)
@@ -381,7 +381,7 @@ def select_dialog(
     except curses.error:
         pass
 
-    curses.curs_set(0)
+    set_cursor(0)
     win.keypad(True)
 
     current = selected
@@ -431,5 +431,5 @@ def select_dialog(
                 break
 
     _restore_screen(stdscr, saved)
-    curses.curs_set(1)
+    set_cursor(1)
     return result

@@ -1,3 +1,6 @@
+import curses
+
+
 class HardExit(BaseException):
     """
     Raised when Ctrl+D is pressed anywhere in the TUI.
@@ -24,3 +27,14 @@ def format_error(exc: Exception) -> str:
     if len(msg) > 200:
         msg = msg[:197] + "..."
     return msg or type(exc).__name__
+
+
+def set_cursor(visibility: int) -> None:
+    """
+    Hide (0) or show (1) the cursor. Some terminals cannot, such as vt220 on the
+    serial console, so ignore the error there.
+    """
+    try:
+        curses.curs_set(visibility)
+    except curses.error:
+        pass

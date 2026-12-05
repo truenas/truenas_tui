@@ -50,7 +50,7 @@ from typing import Any, Callable
 
 from truenas_tui.localization import TRANSLATE
 
-from . import HardExit, colors
+from . import HardExit, colors, set_cursor
 from .colors import pair
 from .dialogs import confirm_dialog, input_dialog, message_dialog, select_dialog
 
@@ -178,10 +178,10 @@ class Form:
             cur = self._cursor_field
 
             if key == 4:  # Ctrl+D → hard exit
-                curses.curs_set(0)
+                set_cursor(0)
                 raise HardExit()
             if key == 27 or (key in _ENTER and cur == cancel_idx):  # Esc / Cancel
-                curses.curs_set(0)
+                set_cursor(0)
                 return None
             if key in (curses.KEY_UP, curses.KEY_BTAB):
                 self._cursor_field = self._advance(cur, -1)
@@ -191,7 +191,7 @@ class Form:
                 result = self._collect()
                 self._error = self._validate(result)
                 if not self._error:
-                    curses.curs_set(0)
+                    set_cursor(0)
                     return result
             elif cur < save_idx:
                 self._field_key(cur, key)
@@ -376,13 +376,13 @@ class Form:
 
         # Show / hide hardware cursor
         if cursor_y >= 0:
-            curses.curs_set(1)
+            set_cursor(1)
             try:
                 stdscr.move(cursor_y, cursor_x)
             except curses.error:
                 pass
         else:
-            curses.curs_set(0)
+            set_cursor(0)
 
         stdscr.refresh()
 
@@ -440,7 +440,7 @@ class Form:
         current = 0
         scroll_top = 0
         stdscr = self.stdscr
-        curses.curs_set(0)
+        set_cursor(0)
         stdscr.keypad(True)
 
         while True:
@@ -508,7 +508,7 @@ class Form:
             key = stdscr.getch()
 
             if key == 4:  # Ctrl+D
-                curses.curs_set(1)
+                set_cursor(1)
                 raise HardExit()
             elif key == 27:  # Esc – done
                 break
@@ -547,7 +547,7 @@ class Form:
                     else:
                         items[current] = val
 
-        curses.curs_set(1)
+        set_cursor(1)
         return items
 
     def _collect(self) -> dict[str, Any]:

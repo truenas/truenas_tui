@@ -13,6 +13,7 @@ DIM = 8
 TITLE = 9
 
 _active_theme: str = "default"
+_has_colors = False
 
 # Pairs that get A_REVERSE injected in high_contrast mode
 _HIGH_CONTRAST_REVERSE = frozenset({HEADER, MENU_SELECTED, ERROR})
@@ -20,10 +21,18 @@ _HIGH_CONTRAST_REVERSE = frozenset({HEADER, MENU_SELECTED, ERROR})
 
 def init_colors(theme: str = "default") -> None:
     """Initialise curses color pairs. Safe to call multiple times (live reload)."""
-    global _active_theme
+    global _active_theme, _has_colors
 
-    curses.start_color()
-    curses.use_default_colors()
+    try:
+        curses.start_color()
+        curses.use_default_colors()
+    except curses.error:
+        # The terminal has no colours, such as vt220 on the serial console. The
+        # high contrast theme needs no colours. It uses reverse video.
+        _has_colors = False
+        _active_theme = "high_contrast"
+        return
+    _has_colors = True
 
     W = curses.COLOR_WHITE
     BL = curses.COLOR_BLUE
@@ -70,7 +79,7 @@ def init_colors(theme: str = "default") -> None:
 
 def pair(color_id: int) -> int:
     """Return the curses attribute for color_id, including theme-specific adjustments."""
-    attr = curses.color_pair(color_id)
+    attr = curses.color_pair(color_id) if _has_colors else 0
     if _active_theme == "high_contrast" and color_id in _HIGH_CONTRAST_REVERSE:
         attr |= curses.A_REVERSE
     return attr

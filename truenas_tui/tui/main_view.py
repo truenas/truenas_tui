@@ -57,7 +57,7 @@ from truenas_tui.plugins.base import BasePlugin
 from truenas_tui.plugins.tui_settings.view import TuiSettingsPlugin
 from truenas_tui.session import Session
 
-from . import HardExit, colors, format_error
+from . import HardExit, colors, format_error, set_cursor
 from .colors import pair
 from .dialogs import message_dialog
 
@@ -109,7 +109,7 @@ class MainView:
         signal.signal(signal.SIGUSR1, self._handle_reload)
 
     def run(self) -> None:
-        curses.curs_set(0)
+        set_cursor(0)
         self.stdscr.keypad(True)
         # A signal writes a byte to this pipe, so that select() in _wait_for_key wakes up.
         read_fd, write_fd = os.pipe()
@@ -234,14 +234,14 @@ class MainView:
         self._info_next_refresh = time.monotonic() + _INFO_REFRESH_SECS
 
     def _run_plugin(self, plugin: BasePlugin) -> None:
-        curses.curs_set(1)
+        set_cursor(1)
         self.stdscr.timeout(1000)  # The plugins expect a key or -1 every second.
         try:
             plugin.run(self.stdscr, self.session)
         except Exception as e:
             message_dialog(self.stdscr, "Error", format_error(e))
         finally:
-            curses.curs_set(0)
+            set_cursor(0)
             curses.flushinp()  # Drop the keys that a held key queued meanwhile.
             self.stdscr.clear()
 
