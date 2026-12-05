@@ -128,7 +128,6 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--config",
-        "-c",
         metavar="FILE",
         default=None,
         help="Path to config file (default: ~/.config/truenas_tui.conf)",
@@ -138,7 +137,14 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help="Legacy midcli-compatible numbered menu mode",
     )
-    return parser.parse_args(argv)
+    # midcli flags. The tty1 getty service sends --pager. sshd calls a login shell
+    # with -c and the command.
+    parser.add_argument("--pager", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("-c", "--command", help=argparse.SUPPRESS)
+    args = parser.parse_args(argv)
+    if args.command is not None:
+        parser.exit(1, "The command line CLI was removed. Use midclt call.\n")
+    return args
 
 
 def _tui_main(stdscr: curses.window, session: Session, menu_mode: bool = False) -> None:
