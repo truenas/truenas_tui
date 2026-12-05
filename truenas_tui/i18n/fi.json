@@ -117,15 +117,12 @@
   "No provisioning URI returned from server.": "Palvelimelta ei palautettu hallinta-URI-osoitetta.",
   "No static routes configured.": "Staattisia reittejä ei ole määritetty.",
   "No terminal QR code tool was found on this system.\n\nInstall \"qr\" or \"qrcode-terminal\" to use this feature.": "Tästä järjestelmästä ei löytynyt päätteen QR-koodityökalua.\n\nAsenna \"qr\" tai \"qrcode-terminal\" käyttääksesi tätä ominaisuutta.",
-  "Not Found": "Ei löydy",
   "Not a valid member: {v}": "Ei kelvollinen jäsen: {v}",
   "Not a valid port: {v}": "Ei kelvollinen portti: {v}",
   "One-Time Password": "Kertakäyttöinen salasana",
   "One-time password for \"{u}\":\n\n  {otp}\n\nThis password can only be used once.\nDialog closes automatically after {t} seconds.": "Kertaluonteinen salasana kohteelle \"{u}\":\n\n  {otp}\n\nTätä salasanaa voi käyttää vain kerran.\nValintaikkuna sulkeutuu automaattisesti {t} sekunnin kuluttua.",
   "Open Linux Shell": "Avaa Linux Shell",
-  "Open TrueNAS CLI Shell": "Avaa TrueNAS CLI Shell",
   "Open a Linux shell (bash/zsh).\n\nSuspends the TUI and opens your login shell.\nType \"exit\" or press Ctrl+D to return to the TUI.": "Avaa Linux-kuori (bash/zsh).\n\nKeskeyttää TUI:n ja avaa kirjautumiskuoresi.\nKirjoita \"exit\" tai paina Ctrl+D palataksesi TUI:hen.",
-  "Open the TrueNAS interactive CLI shell (midcli).\n\nReplaces the TUI with the full midcli command-line\ninterface. The TUI restarts after you exit midcli.": "Avaa TrueNAS-vuorovaikutteinen CLI-kuori (midcli).\n\nKorvaa TUI:n täydellä midcli-komentorivillä\nkäyttöliittymä. TUI käynnistyy uudelleen, kun poistut midcli:stä.",
   "Other Settings": "Muut asetukset",
   "Parent Interface": "Vanhemman käyttöliittymä",
   "Password changed successfully.": "Salasanan vaihto onnistui.",
@@ -205,6 +202,5 @@
   "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back": "[↑↓] Navigoi [Enter] Muokkaa [a] Lisää [d] Poista [q] Takaisin",
   "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back": "[↑↓] Navigoi [Syötä] Muokkaa [n] Uusi [d] Poista [a] Käytä [p] Pysy [q] Takaisin",
   "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done": "[↑↓] Valitse [Enter] Muokkaa [a] Lisää [d] Poista [Esc] Valmis",
-  "midcli is not available on this system.": "midcli ei ole käytettävissä tässä järjestelmässä.",
   "↑↓ Navigate  Enter Select  Esc Cancel": "↑↓ Navigoi Enter Valitse Esc Peruuta"
 }

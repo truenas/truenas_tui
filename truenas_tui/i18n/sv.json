@@ -117,15 +117,12 @@
   "No provisioning URI returned from server.": "Ingen provisionerings-URI returnerades från servern.",
   "No static routes configured.": "Inga statiska rutter har konfigurerats.",
   "No terminal QR code tool was found on this system.\n\nInstall \"qr\" or \"qrcode-terminal\" to use this feature.": "Inget terminal QR-kodverktyg hittades på detta system.\n\nInstallera \"qr\" eller \"qrcode-terminal\" för att använda den här funktionen.",
-  "Not Found": "Hittade inte",
   "Not a valid member: {v}": "Inte en giltig medlem: {v}",
   "Not a valid port: {v}": "Inte en giltig port: {v}",
   "One-Time Password": "Engångslösenord",
   "One-time password for \"{u}\":\n\n  {otp}\n\nThis password can only be used once.\nDialog closes automatically after {t} seconds.": "Engångslösenord för \"{u}\":\n\n  {otp}\n\nDetta lösenord kan endast användas en gång.\nDialogrutan stängs automatiskt efter {t} sekunder.",
   "Open Linux Shell": "Öppna Linux Shell",
-  "Open TrueNAS CLI Shell": "Öppna TrueNAS CLI Shell",
   "Open a Linux shell (bash/zsh).\n\nSuspends the TUI and opens your login shell.\nType \"exit\" or press Ctrl+D to return to the TUI.": "Öppna ett Linux-skal (bash/zsh).\n\nStänger av TUI och öppnar ditt inloggningsskal.\nSkriv \"exit\" eller tryck på Ctrl+D för att återgå till TUI.",
-  "Open the TrueNAS interactive CLI shell (midcli).\n\nReplaces the TUI with the full midcli command-line\ninterface. The TUI restarts after you exit midcli.": "Öppna TrueNAS interaktiva CLI-skal (midcli).\n\nErsätter TUI med hela midcli-kommandoraden\ngränssnitt. TUI:n startar om efter att du avslutat midcli.",
   "Other Settings": "Andra inställningar",
   "Parent Interface": "Föräldragränssnitt",
   "Password changed successfully.": "Lösenordet har ändrats.",
@@ -205,6 +202,5 @@
   "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back": "[↑↓] Navigera [Enter] Redigera [a] Lägg till [d] Ta bort [q] Tillbaka",
   "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back": "[↑↓] Navigera [Enter] Redigera [n] Ny [d] Ta bort [a] Använd [p] Fortsätt [q] Tillbaka",
   "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done": "[↑↓] Välj [Enter] Redigera [a] Lägg till [d] Ta bort [Esc] Klar",
-  "midcli is not available on this system.": "midcli är inte tillgängligt på detta system.",
   "↑↓ Navigate  Enter Select  Esc Cancel": "↑↓ Navigera Enter Välj Esc Avbryt"
 }

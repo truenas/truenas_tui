@@ -117,15 +117,12 @@
   "No provisioning URI returned from server.": "சேவையகத்திலிருந்து URI வழங்கப்படவில்லை.",
   "No static routes configured.": "நிலையான வழிகள் எதுவும் கட்டமைக்கப்படவில்லை.",
   "No terminal QR code tool was found on this system.\n\nInstall \"qr\" or \"qrcode-terminal\" to use this feature.": "இந்த அமைப்பில் டெர்மினல் QR குறியீடு கருவி எதுவும் காணப்படவில்லை.\n\nஇந்த அம்சத்தைப் பயன்படுத்த \"qr\" அல்லது \"qrcode-terminal\" ஐ நிறுவவும்.",
-  "Not Found": "கிடைக்கவில்லை",
   "Not a valid member: {v}": "சரியான உறுப்பினர் இல்லை: {v}",
   "Not a valid port: {v}": "சரியான போர்ட் இல்லை: {v}",
   "One-Time Password": "ஒரு முறை கடவுச்சொல்",
   "One-time password for \"{u}\":\n\n  {otp}\n\nThis password can only be used once.\nDialog closes automatically after {t} seconds.": "\"{u}\"க்கான ஒரு முறை கடவுச்சொல்:\n\n  {otp}\n\nஇந்த கடவுச்சொல்லை ஒருமுறை மட்டுமே பயன்படுத்த முடியும்.\n{t} வினாடிகளுக்குப் பிறகு உரையாடல் தானாகவே மூடப்படும்.",
   "Open Linux Shell": "லினக்ஸ் ஷெல்லைத் திறக்கவும்",
-  "Open TrueNAS CLI Shell": "TrueNAS CLI ஷெல்லைத் திறக்கவும்",
   "Open a Linux shell (bash/zsh).\n\nSuspends the TUI and opens your login shell.\nType \"exit\" or press Ctrl+D to return to the TUI.": "லினக்ஸ் ஷெல்லை (bash/zsh) திறக்கவும்.\n\nTUI ஐ இடைநிறுத்தி, உங்கள் உள்நுழைவு ஷெல்லைத் திறக்கிறது.\nTUI க்கு திரும்ப \"வெளியேறு\" என தட்டச்சு செய்யவும் அல்லது Ctrl+D ஐ அழுத்தவும்.",
-  "Open the TrueNAS interactive CLI shell (midcli).\n\nReplaces the TUI with the full midcli command-line\ninterface. The TUI restarts after you exit midcli.": "TrueNAS இன்டராக்டிவ் CLI ஷெல்லை (மிட்க்லி) திறக்கவும்.\n\nமுழு midcli கட்டளை வரியுடன் TUI ஐ மாற்றுகிறது\nஇடைமுகம். நீங்கள் மிட்கிலியிலிருந்து வெளியேறிய பிறகு TUI மறுதொடக்கம் செய்யப்படுகிறது.",
   "Other Settings": "பிற அமைப்புகள்",
   "Parent Interface": "பெற்றோர் இடைமுகம்",
   "Password changed successfully.": "கடவுச்சொல் வெற்றிகரமாக மாற்றப்பட்டது.",
@@ -205,6 +202,5 @@
   "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back": "[↑↓] வழிசெலுத்து [Enter] திருத்து [a] சேர் [d] நீக்கு [q] பின்",
   "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back": "[↑↓] வழிசெலுத்து [உள்ளிடவும்] திருத்து [n] புதியது [d] நீக்கு [a] விண்ணப்பிக்கவும் [p] தொடர்ந்து [q] பின்",
   "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done": "[↑↓] தேர்ந்தெடு [Enter] திருத்து [a] சேர் [d] நீக்கு [Esc] முடிந்தது",
-  "midcli is not available on this system.": "இந்த அமைப்பில் midcli கிடைக்கவில்லை.",
   "↑↓ Navigate  Enter Select  Esc Cancel": "↑↓ செல்லவும் உள்ளிடவும் தேர்ந்தெடு Esc ரத்துசெய்"
 }

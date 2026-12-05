@@ -117,15 +117,12 @@
   "No provisioning URI returned from server.": "לא הוחזר URI להקצאה מהשרת.",
   "No static routes configured.": "לא הוגדרו מסלולים סטטיים.",
   "No terminal QR code tool was found on this system.\n\nInstall \"qr\" or \"qrcode-terminal\" to use this feature.": "לא נמצא כלי קוד QR מסוף במערכת זו.\n\nהתקן \"qr\" או \"qrcode-terminal\" כדי להשתמש בתכונה זו.",
-  "Not Found": "לא נמצא",
   "Not a valid member: {v}": "לא חבר חוקי: {v}",
   "Not a valid port: {v}": "לא יציאה חוקית: {v}",
   "One-Time Password": "סיסמא חד פעמית",
   "One-time password for \"{u}\":\n\n  {otp}\n\nThis password can only be used once.\nDialog closes automatically after {t} seconds.": "סיסמה חד פעמית עבור \"{u}\":\n\n  {otp}\n\nניתן להשתמש בסיסמה זו פעם אחת בלבד.\nתיבת הדו-שיח נסגרת אוטומטית לאחר {t} שניות.",
   "Open Linux Shell": "פתח את מעטפת לינוקס",
-  "Open TrueNAS CLI Shell": "פתח את TrueNAS CLI Shell",
   "Open a Linux shell (bash/zsh).\n\nSuspends the TUI and opens your login shell.\nType \"exit\" or press Ctrl+D to return to the TUI.": "פתח מעטפת לינוקס (bash/zsh).\n\nמשעה את ה-TUI ופותח את מעטפת הכניסה שלך.\nהקלד \"יציאה\" או הקש Ctrl+D כדי לחזור ל-TUI.",
-  "Open the TrueNAS interactive CLI shell (midcli).\n\nReplaces the TUI with the full midcli command-line\ninterface. The TUI restarts after you exit midcli.": "פתח את מעטפת ה-CLI האינטראקטיבית של TrueNAS (midcli).\n\nמחליף את ה-TUI בשורת הפקודה המלאה של midcli\nממשק. ה-TUI מופעל מחדש לאחר שתצא מאמצעקלי.",
   "Other Settings": "הגדרות אחרות",
   "Parent Interface": "ממשק הורים",
   "Password changed successfully.": "הסיסמה שונתה בהצלחה.",
@@ -205,6 +202,5 @@
   "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back": "[↑↓] ניווט [Enter] ערוך [א] הוסף [ד] מחק [q] חזרה",
   "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back": "[↑↓] ניווט [Enter] ערוך [n] חדש [ד] מחק [א] החל [p] התמיד [ש] חזרה",
   "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done": "[↑↓] בחר [Enter] ערוך [א] הוסף [ד] מחק [Esc] בוצע",
-  "midcli is not available on this system.": "midcli אינו זמין במערכת זו.",
   "↑↓ Navigate  Enter Select  Esc Cancel": "↑↓ ניווט אנטר בחר Esc ביטול"
 }

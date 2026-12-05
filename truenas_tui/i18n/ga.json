@@ -117,15 +117,12 @@
   "No provisioning URI returned from server.": "Níor cuireadh URI soláthair ar ais ón bhfreastalaí.",
   "No static routes configured.": "Níl aon bhealaí statacha cumraithe.",
   "No terminal QR code tool was found on this system.\n\nInstall \"qr\" or \"qrcode-terminal\" to use this feature.": "Ní bhfuarthas aon uirlis cóid QR teirminéil ar an gcóras seo.\n\nSuiteáil \"qr\" nó \"qrcode-terminal\" chun an ghné seo a úsáid.",
-  "Not Found": "Gan Aimsiú",
   "Not a valid member: {v}": "Ní ball bailí é: {v}",
   "Not a valid port: {v}": "Ní port bailí é: {v}",
   "One-Time Password": "Pasfhocal Aon-uaire",
   "One-time password for \"{u}\":\n\n  {otp}\n\nThis password can only be used once.\nDialog closes automatically after {t} seconds.": "Pasfhocal aonuaire le haghaidh \"{u}\":\n\n  {otp}\n\nNí féidir an pasfhocal seo a úsáid ach uair amháin.\nDúnann an dialóg go huathoibríoch tar éis {t} soicind.",
   "Open Linux Shell": "Oscail Linux Shell",
-  "Open TrueNAS CLI Shell": "Oscail TrueNAS CLI Shell",
   "Open a Linux shell (bash/zsh).\n\nSuspends the TUI and opens your login shell.\nType \"exit\" or press Ctrl+D to return to the TUI.": "Oscail sliogán Linux (bash/zsh).\n\nCuireann sé an TUI ar fionraí agus osclaíonn sé do bhlaosc logáil isteach.\nClóscríobh \"exit\" nó brúigh Ctrl+D chun filleadh ar an TUI.",
-  "Open the TrueNAS interactive CLI shell (midcli).\n\nReplaces the TUI with the full midcli command-line\ninterface. The TUI restarts after you exit midcli.": "Oscail an bhlaosc idirghníomhach TrueNAS CLI (midcli).\n\nCuirtear an líne ordaithe midcli iomlán in ionad an TUI\ncomhéadan. Atosóidh an TUI tar éis duit midcli a fhágáil.",
   "Other Settings": "Socruithe Eile",
   "Parent Interface": "Comhéadan Tuismitheoir",
   "Password changed successfully.": "D'éirigh le hathrú pasfhocal.",
@@ -205,6 +202,5 @@
   "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back": "[↑↓] Déan nascleanúint [Iontráil] Cuir [a] Cuir [d] Scrios [q] Ar ais",
   "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back": "[↑↓] Déan nascleanúint [Iontráil] Cuir in Eagar [n] Nua [d] Scrios [a] Cuir i bhfeidhm [p] Seas [q] Ar ais",
   "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done": "[↑↓] Roghnaigh [Iontráil] Cuir in Eagar [a] Cuir [d] Scrios [Esc] Arna dhéanamh",
-  "midcli is not available on this system.": "níl midcli ar fáil ar an gcóras seo.",
   "↑↓ Navigate  Enter Select  Esc Cancel": "↑↓ Navigate Enter Roghnaigh Esc Cealaigh"
 }

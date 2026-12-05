@@ -117,15 +117,12 @@
   "No provisioning URI returned from server.": "Ze serveru se nevrátilo žádné zřizovací URI.",
   "No static routes configured.": "Nejsou nakonfigurovány žádné statické trasy.",
   "No terminal QR code tool was found on this system.\n\nInstall \"qr\" or \"qrcode-terminal\" to use this feature.": "V tomto systému nebyl nalezen žádný nástroj pro terminálový QR kód.\n\nChcete-li tuto funkci používat, nainstalujte „qr“ nebo „qrcode-terminal“.",
-  "Not Found": "Nenalezeno",
   "Not a valid member: {v}": "Neplatný člen: {v}",
   "Not a valid port: {v}": "Neplatný port: {v}",
   "One-Time Password": "Jednorázové heslo",
   "One-time password for \"{u}\":\n\n  {otp}\n\nThis password can only be used once.\nDialog closes automatically after {t} seconds.": "Jednorázové heslo pro „{u}“:\n\n  {otp}\n\nToto heslo lze použít pouze jednou.\nDialog se automaticky zavře po {t} sekundách.",
   "Open Linux Shell": "Otevřete Linux Shell",
-  "Open TrueNAS CLI Shell": "Otevřete prostředí TrueNAS CLI Shell",
   "Open a Linux shell (bash/zsh).\n\nSuspends the TUI and opens your login shell.\nType \"exit\" or press Ctrl+D to return to the TUI.": "Otevřete linuxový shell (bash/zsh).\n\nPozastaví TUI a otevře váš přihlašovací shell.\nNapište „exit“ nebo stiskněte Ctrl+D pro návrat do TUI.",
-  "Open the TrueNAS interactive CLI shell (midcli).\n\nReplaces the TUI with the full midcli command-line\ninterface. The TUI restarts after you exit midcli.": "Otevřete interaktivní CLI shell TrueNAS (midcli).\n\nNahradí TUI úplným příkazovým řádkem midcli\nrozhraní. Po ukončení midcli se TUI restartuje.",
   "Other Settings": "Další nastavení",
   "Parent Interface": "Nadřazené rozhraní",
   "Password changed successfully.": "Heslo bylo úspěšně změněno.",
@@ -205,6 +202,5 @@
   "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back": "[↑↓] Navigace [Enter] Upravit [a] Přidat [d] Smazat [q] Zpět",
   "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back": "[↑↓] Navigace [Enter] Upravit [n] Nový [d] Smazat [a] Použít [p] Přetrvávat [q] Zpět",
   "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done": "[↑↓] Vyberte [Enter] Upravit [a] Přidat [d] Smazat [Esc] Hotovo",
-  "midcli is not available on this system.": "midcli není v tomto systému k dispozici.",
   "↑↓ Navigate  Enter Select  Esc Cancel": "↑↓ Navigace Enter Vyberte Esc Storno"
 }

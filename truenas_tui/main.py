@@ -14,8 +14,8 @@ If --config is not specified the default path is used:
 If that file does not exist (or the [truenas] section has no 'server' key)
 the client will attempt a local AF_UNIX connection to the middleware socket.
 
---menu enables the legacy midcli-compatible numbered menu mode (number-key
-shortcuts, footer "Enter an option from 1-N:").  Without --menu the cleaner
+--menu enables the legacy midcli-compatible numbered menu mode (type a number
+and Enter, footer "Enter an option from 1-N:").  Without --menu the cleaner
 default mode is used (arrow keys + Enter, no number labels).
 """
 
@@ -31,9 +31,8 @@ from truenas_api_client.exc import ClientException
 from . import console
 from .config import Config
 from .plugins.base import BasePlugin
-from .plugins.legacy_cli_shell.view import CliShellPlugin
 from .plugins.legacy_linux_shell.view import LinuxShellPlugin
-from .plugins.legacy_password.view import PasswordPlugin
+from .plugins.legacy_password.view import PasswordPlugin, SetupAdministratorPlugin
 from .plugins.legacy_reboot.view import RebootPlugin
 from .plugins.legacy_reset_config.view import ResetConfigPlugin
 from .plugins.legacy_shutdown.view import ShutdownPlugin
@@ -64,7 +63,6 @@ LEGACY_MENU: list[type[BasePlugin]] = [
     PasswordPlugin,
     OnetimePasswordPlugin,
     ResetConfigPlugin,
-    CliShellPlugin,
     LinuxShellPlugin,
     RebootPlugin,
     ShutdownPlugin,
@@ -72,13 +70,31 @@ LEGACY_MENU: list[type[BasePlugin]] = [
 
 
 def menu_plugins(session: Session, menu_mode: bool) -> list[BasePlugin]:
-    """Instantiate the menu for this mode, hiding LOCAL_ONLY items on remote sessions."""
+    """
+    Instantiate the menu for this mode, hiding LOCAL_ONLY items on remote sessions.
+
+    When there is no local administrator, the legacy menu offers to set one up and
+    hides the one-time password, as midcli does.
+    """
     menu = LEGACY_MENU if menu_mode else DEFAULT_MENU
+    if menu_mode and not _has_local_administrator(session):
+        menu = [
+            SetupAdministratorPlugin if cls is PasswordPlugin else cls
+            for cls in menu
+            if cls is not OnetimePasswordPlugin
+        ]
     plugins: list[BasePlugin] = []
     for cls in menu:
         if not (cls.LOCAL_ONLY and session.config.server):
             plugins.append(cls())
     return plugins
+
+
+def _has_local_administrator(session: Session) -> bool:
+    try:
+        return bool(session.call("user.has_local_administrator_set_up"))
+    except Exception:
+        return True  # PasswordPlugin also assumes an administrator when the call fails.
 
 
 def _print_ui_urls(session: Session) -> None:

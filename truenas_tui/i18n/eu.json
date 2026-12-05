@@ -117,15 +117,12 @@
   "No provisioning URI returned from server.": "Ez da hornidura-URIrik itzuli zerbitzaritik.",
   "No static routes configured.": "Ez dago bide estatikorik konfiguratuta.",
   "No terminal QR code tool was found on this system.\n\nInstall \"qr\" or \"qrcode-terminal\" to use this feature.": "Ez da terminaleko QR kodea tresnarik aurkitu sistema honetan.\n\nEzaugarri hau erabiltzeko, instalatu \"qr\" edo \"qrcode-terminal\".",
-  "Not Found": "Ez da aurkitu",
   "Not a valid member: {v}": "Ez da baliozko kidea: {v}",
   "Not a valid port: {v}": "Ez da baliozko ataka: {v}",
   "One-Time Password": "Behin-behineko pasahitza",
   "One-time password for \"{u}\":\n\n  {otp}\n\nThis password can only be used once.\nDialog closes automatically after {t} seconds.": "\"{u}\"-ren pasahitz bakarra:\n\n  {otp}\n\nPasahitz hau behin bakarrik erabil daiteke.\nElkarrizketa automatikoki ixten da {t} segundoren buruan.",
   "Open Linux Shell": "Ireki Linux Shell",
-  "Open TrueNAS CLI Shell": "Ireki TrueNAS CLI Shell",
   "Open a Linux shell (bash/zsh).\n\nSuspends the TUI and opens your login shell.\nType \"exit\" or press Ctrl+D to return to the TUI.": "Ireki Linux shell bat (bash/zsh).\n\nTUI eteten du eta zure saioa hasteko shell irekitzen du.\nIdatzi \"irten\" edo sakatu Ctrl+D TUIra itzultzeko.",
-  "Open the TrueNAS interactive CLI shell (midcli).\n\nReplaces the TUI with the full midcli command-line\ninterface. The TUI restarts after you exit midcli.": "Ireki TrueNAS CLI shell interaktiboa (midcli).\n\nTUI midcli komando-lerro osoarekin ordezkatzen du\ninterfazea. TUI midclitik irten ondoren berrabiaraziko da.",
   "Other Settings": "Beste ezarpen batzuk",
   "Parent Interface": "Gurasoen Interfazea",
   "Password changed successfully.": "Pasahitza behar bezala aldatu da.",
@@ -205,6 +202,5 @@
   "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back": "[↑↓] Nabigatu [Sartu] Editatu [a] Gehitu [d] Ezabatu [q] Atzera",
   "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back": "[↑↓] Nabigatu [Sartu] Editatu [n] Berria [d] Ezabatu [a] Aplikatu [p] Jarraitu [q] Atzera",
   "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done": "[↑↓] Hautatu [Sartu] Editatu [a] Gehitu [d] Ezabatu [Esc] Eginda",
-  "midcli is not available on this system.": "midcli ez dago sistema honetan erabilgarri.",
   "↑↓ Navigate  Enter Select  Esc Cancel": "↑↓ Nabigatu Sartu Hautatu Esc Utzi"
 }

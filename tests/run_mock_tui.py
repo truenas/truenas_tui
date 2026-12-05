@@ -7,9 +7,9 @@ Invoke directly:
 
 Flags:
     --local   Set session.config.server = None so LOCAL_ONLY plugins appear
-              (CliShell, LinuxShell).  Default is remote mode (server set).
-    --menu    Enable legacy midcli-compatible numbered menu mode (number-key
-              shortcuts, footer "Enter an option from 1-N:").  Without this
+              (LinuxShell).  Default is remote mode (server set).
+    --menu    Enable legacy midcli-compatible numbered menu mode (type a
+              number and Enter, footer "Enter an option from 1-N:").  Without this
               flag the default mode is used (arrow keys only).
 
 Used by test_expect_compat.py and E2E tests as the subprocess target.

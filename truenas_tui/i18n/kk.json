@@ -117,15 +117,12 @@
   "No provisioning URI returned from server.": "Серверден ешбір дайындау URI қайтарылмаған.",
   "No static routes configured.": "Ешбір статикалық бағыттар конфигурацияланбаған.",
   "No terminal QR code tool was found on this system.\n\nInstall \"qr\" or \"qrcode-terminal\" to use this feature.": "Бұл жүйеде терминалдың QR коды құралы табылмады.\n\nБұл мүмкіндікті пайдалану үшін «qr» немесе «qrcode-terminal» орнатыңыз.",
-  "Not Found": "Табылмады",
   "Not a valid member: {v}": "Жарамды мүше емес: {v}",
   "Not a valid port: {v}": "Жарамсыз порт: {v}",
   "One-Time Password": "Бір реттік құпия сөз",
   "One-time password for \"{u}\":\n\n  {otp}\n\nThis password can only be used once.\nDialog closes automatically after {t} seconds.": "\"{u}\" үшін бір реттік құпия сөз:\n\n  {otp}\n\nБұл құпия сөзді тек бір рет пайдалануға болады.\nДиалог {t} секундтан кейін автоматты түрде жабылады.",
   "Open Linux Shell": "Linux Shell бағдарламасын ашыңыз",
-  "Open TrueNAS CLI Shell": "TrueNAS CLI Shell ашыңыз",
   "Open a Linux shell (bash/zsh).\n\nSuspends the TUI and opens your login shell.\nType \"exit\" or press Ctrl+D to return to the TUI.": "Linux қабығын ашыңыз (bash/zsh).\n\nTUI қызметін тоқтатады және кіру қабығын ашады.\nTUI-ге оралу үшін \"exit\" деп теріңіз немесе Ctrl+D пернелер тіркесімін басыңыз.",
-  "Open the TrueNAS interactive CLI shell (midcli).\n\nReplaces the TUI with the full midcli command-line\ninterface. The TUI restarts after you exit midcli.": "TrueNAS интерактивті CLI қабығын ашыңыз (midcli).\n\nTUI толық midcli пәрмен жолымен ауыстырады\nинтерфейс. TUI midcli-ден шыққаннан кейін қайта іске қосылады.",
   "Other Settings": "Басқа параметрлер",
   "Parent Interface": "Ата-аналық интерфейс",
   "Password changed successfully.": "Құпия сөз сәтті өзгертілді.",
@@ -205,6 +202,5 @@
   "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back": "[↑↓] Шарлау [Enter] Өңдеу [a] Қосу [d] Жою [q] Артқа",
   "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back": "[↑↓] Шарлау [Enter] Өңдеу [n] Жаңа [d] Жою [a] Қолдану [p] Тұрақты [q] Артқа",
   "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done": "[↑↓] Таңдаңыз [Enter] Өңдеу [a] Қосу [d] Жою [Esc] Дайын",
-  "midcli is not available on this system.": "midcli бұл жүйеде қолжетімді емес.",
   "↑↓ Navigate  Enter Select  Esc Cancel": "↑↓ Шарлау Енгізу Esc Cancel таңдаңыз"
 }

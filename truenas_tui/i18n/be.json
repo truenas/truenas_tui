@@ -117,15 +117,12 @@
   "No provisioning URI returned from server.": "Сервер не вяртае URI забеспячэння.",
   "No static routes configured.": "Статычныя маршруты не настроены.",
   "No terminal QR code tool was found on this system.\n\nInstall \"qr\" or \"qrcode-terminal\" to use this feature.": "У гэтай сістэме не знойдзены тэрмінальны QR-код.\n\nУсталюйце \"qr\" або \"qrcode-terminal\", каб выкарыстоўваць гэту функцыю.",
-  "Not Found": "Не знойдзены",
   "Not a valid member: {v}": "Недапушчальны ўдзельнік: {v}",
   "Not a valid port: {v}": "Няправільны порт: {v}",
   "One-Time Password": "Аднаразовы пароль",
   "One-time password for \"{u}\":\n\n  {otp}\n\nThis password can only be used once.\nDialog closes automatically after {t} seconds.": "Аднаразовы пароль для \"{u}\":\n\n  {otp}\n\nГэты пароль можна выкарыстоўваць толькі адзін раз.\nДыялогавае акно зачыняецца аўтаматычна праз {t} секунд.",
   "Open Linux Shell": "Адкрыйце абалонку Linux",
-  "Open TrueNAS CLI Shell": "Адкрыйце TrueNAS CLI Shell",
   "Open a Linux shell (bash/zsh).\n\nSuspends the TUI and opens your login shell.\nType \"exit\" or press Ctrl+D to return to the TUI.": "Адкрыйце абалонку Linux (bash/zsh).\n\nПрыпыняе TUI і адкрывае вашу абалонку ўваходу.\nУвядзіце «exit» або націсніце Ctrl+D, каб вярнуцца ў TUI.",
-  "Open the TrueNAS interactive CLI shell (midcli).\n\nReplaces the TUI with the full midcli command-line\ninterface. The TUI restarts after you exit midcli.": "Адкрыйце інтэрактыўную абалонку CLI TrueNAS (midcli).\n\nЗамяняе TUI поўным камандным радком midcli\nінтэрфейс. TUI перазапускаецца пасля выхаду з midcli.",
   "Other Settings": "Іншыя налады",
   "Parent Interface": "Бацькоўскі інтэрфейс",
   "Password changed successfully.": "Пароль паспяхова зменены.",
@@ -205,6 +202,5 @@
   "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back": "[↑↓] Пераход [Enter] Рэдагаванне [a] Дадаць [d] Выдаліць [q] Назад",
   "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back": "[↑↓] Пераход [Enter] Рэдагаванне [n] Новы [d] Выдаліць [a] Ужыць [p] Захаваць [q] Назад",
   "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done": "[↑↓] Выберыце [Enter] Рэдагаваць [a] Дадаць [d] Выдаліць [Esc] Гатова",
-  "midcli is not available on this system.": "midcli недаступны ў гэтай сістэме.",
   "↑↓ Navigate  Enter Select  Esc Cancel": "↑↓ Перайдзіце Enter Выберыце Esc Адмена"
 }

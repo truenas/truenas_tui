@@ -117,15 +117,12 @@
   "No provisioning URI returned from server.": "Asnjë URI siguruese nuk u kthye nga serveri.",
   "No static routes configured.": "Asnjë rrugë statike nuk është konfiguruar.",
   "No terminal QR code tool was found on this system.\n\nInstall \"qr\" or \"qrcode-terminal\" to use this feature.": "Asnjë mjet i kodit QR terminal nuk u gjet në këtë sistem.\n\nInstaloni \"qr\" ose \"qrcode-terminal\" për të përdorur këtë funksion.",
-  "Not Found": "Nuk u gjet",
   "Not a valid member: {v}": "Jo një anëtar i vlefshëm: {v}",
   "Not a valid port: {v}": "Jo një port i vlefshëm: {v}",
   "One-Time Password": "Fjalëkalimi i njëhershëm",
   "One-time password for \"{u}\":\n\n  {otp}\n\nThis password can only be used once.\nDialog closes automatically after {t} seconds.": "Fjalëkalimi një herë për \"{u}\":\n\n  {otp}\n\nKy fjalëkalim mund të përdoret vetëm një herë.\nDialogu mbyllet automatikisht pas {t} sekondash.",
   "Open Linux Shell": "Hapni Linux Shell",
-  "Open TrueNAS CLI Shell": "Hapni TrueNAS CLI Shell",
   "Open a Linux shell (bash/zsh).\n\nSuspends the TUI and opens your login shell.\nType \"exit\" or press Ctrl+D to return to the TUI.": "Hapni një guaskë Linux (bash/zsh).\n\nPezullon TUI dhe hap guaskën tuaj të hyrjes.\nShkruani \"exit\" ose shtypni Ctrl+D për t'u kthyer në TUI.",
-  "Open the TrueNAS interactive CLI shell (midcli).\n\nReplaces the TUI with the full midcli command-line\ninterface. The TUI restarts after you exit midcli.": "Hapni predhën interaktive të TrueNAS CLI (midcli).\n\nZëvendëson TUI-në me linjën e plotë të komandës midcli\nndërfaqe. TUI riniset pasi të dilni nga midcli.",
   "Other Settings": "Cilësimet e tjera",
   "Parent Interface": "Ndërfaqja e prindërve",
   "Password changed successfully.": "Fjalëkalimi u ndryshua me sukses.",
@@ -205,6 +202,5 @@
   "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back": "[↑↓] Navigoni [Enter] Edit [a] Shto [d] Fshi [q] Prapa",
   "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back": "[↑↓] Navigoni [Enter] Edit [n] I ri [d] Fshi [a] Aplikoni [p] Vazhdoni [q] Prapa",
   "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done": "[↑↓] Zgjidh [Enter] Edit [a] Shto [d] Fshi [Esc] U krye",
-  "midcli is not available on this system.": "midcli nuk është i disponueshëm në këtë sistem.",
   "↑↓ Navigate  Enter Select  Esc Cancel": "↑↓ Navigoni Enter Zgjidhni Esc Cancel"
 }

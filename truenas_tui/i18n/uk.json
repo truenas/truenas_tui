@@ -117,15 +117,12 @@
   "No provisioning URI returned from server.": "Сервер не повертає URI надання.",
   "No static routes configured.": "Немає налаштованих статичних маршрутів.",
   "No terminal QR code tool was found on this system.\n\nInstall \"qr\" or \"qrcode-terminal\" to use this feature.": "У цій системі не знайдено інструмент QR-коду терміналу.\n\nУстановіть \"qr\" або \"qrcode-terminal\", щоб використовувати цю функцію.",
-  "Not Found": "Не знайдено",
   "Not a valid member: {v}": "Недійсний учасник: {v}",
   "Not a valid port: {v}": "Недійсний порт: {v}",
   "One-Time Password": "Одноразовий пароль",
   "One-time password for \"{u}\":\n\n  {otp}\n\nThis password can only be used once.\nDialog closes automatically after {t} seconds.": "Одноразовий пароль для \"{u}\":\n\n  {otp}\n\nЦей пароль можна використати лише один раз.\nДіалогове вікно закривається автоматично через {t} секунд.",
   "Open Linux Shell": "Відкрийте оболонку Linux",
-  "Open TrueNAS CLI Shell": "Відкрийте TrueNAS CLI Shell",
   "Open a Linux shell (bash/zsh).\n\nSuspends the TUI and opens your login shell.\nType \"exit\" or press Ctrl+D to return to the TUI.": "Відкрийте оболонку Linux (bash/zsh).\n\nПризупиняє TUI і відкриває вашу оболонку входу.\nВведіть «вихід» або натисніть Ctrl+D, щоб повернутися до TUI.",
-  "Open the TrueNAS interactive CLI shell (midcli).\n\nReplaces the TUI with the full midcli command-line\ninterface. The TUI restarts after you exit midcli.": "Відкрийте інтерактивну оболонку CLI TrueNAS (midcli).\n\nЗамінює TUI повним командним рядком midcli\nінтерфейс. TUI перезапускається після виходу з midcli.",
   "Other Settings": "Інші налаштування",
   "Parent Interface": "Батьківський інтерфейс",
   "Password changed successfully.": "Пароль успішно змінено.",
@@ -205,6 +202,5 @@
   "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back": "[↑↓] Навігація [Enter] Редагувати [a] Додати [d] Видалити [q] Назад",
   "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back": "[↑↓] Навігація [Enter] Редагувати [n] Новий [d] Видалити [a] Застосувати [p] Зберегти [q] Назад",
   "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done": "[↑↓] Виберіть [Enter] Редагувати [a] Додати [d] Видалити [Esc] Готово",
-  "midcli is not available on this system.": "midcli недоступний у цій системі.",
   "↑↓ Navigate  Enter Select  Esc Cancel": "↑↓ Навігація Enter Виберіть Esc Скасувати"
 }

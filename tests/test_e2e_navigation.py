@@ -7,7 +7,7 @@ only the main view shell behaviour.
 
 Legacy mode (--menu):
   Remote: 8 plugins numbered 1-8, footer "1-8:"
-  Local:  10 plugins (indices 1-10), footer "1-10:"
+  Local:  9 plugins (indices 1-9), footer "1-9:"
 
 Default mode (no --menu):
   Remote: 3 plugins (Network sub-menu, My Account, Power Control), no numbered footer prompt
@@ -97,11 +97,11 @@ class TestFooterOptionCount:
         finally:
             child.close(force=True)
 
-    def test_legacy_local_shows_1_to_10(self):
-        """Legacy local: all 10 items visible, footer shows 1-10."""
+    def test_legacy_local_shows_1_to_9(self):
+        """Legacy local: all 9 items visible, footer shows 1-9."""
         child = _spawn(local=True, menu=True)
         try:
-            child.expect(r"Enter an option from 1-10:", timeout=TIMEOUT)
+            child.expect(r"Enter an option from 1-9:", timeout=TIMEOUT)
         finally:
             child.close(force=True)
 
@@ -153,7 +153,7 @@ class TestExitPaths:
         child = _spawn(menu=True)
         try:
             _boot_legacy(child)
-            child.send("1")  # activate first plugin
+            child.send("1\r")  # activate first plugin
             child.send(CTRL_D)
             child.expect(pexpect.EOF, timeout=5)
         finally:
@@ -171,21 +171,21 @@ class TestExitPaths:
 
 class TestNumberKeyNavigation:
     def test_key_1_activates_first_plugin(self):
-        """Pressing '1' opens the first legacy item (network interfaces)."""
+        """Typing '1' and Enter opens the first legacy item (network interfaces)."""
         child = _spawn(menu=True)
         try:
             _boot_legacy(child)
-            child.send("1")
+            child.send("1\r")
             child.expect("eno", timeout=TIMEOUT)
         finally:
             child.close(force=True)
 
     def test_key_5_activates_otp_plugin(self):
-        """Pressing '5' opens the fifth legacy item (OTP)."""
+        """Typing '5' and Enter opens the fifth legacy item (OTP)."""
         child = _spawn(menu=True)
         try:
             _boot_legacy(child)
-            child.send("5")
+            child.send("5\r")
             child.expect("mock-otp-abc123", timeout=TIMEOUT)
         finally:
             child.close(force=True)
@@ -210,7 +210,7 @@ class TestEscKey:
         child = _spawn(menu=True)
         try:
             _boot_legacy(child)
-            child.send("3")  # StaticRoutes: shows empty list, 'q' exits
+            child.send("3\r")  # StaticRoutes: shows empty list, 'q' exits
             child.expect("No static routes", timeout=TIMEOUT)
             child.send("q")
             child.expect("Enter an option from 1-", timeout=TIMEOUT)

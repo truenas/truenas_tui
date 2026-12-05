@@ -117,15 +117,12 @@
   "No provisioning URI returned from server.": "Серверээс ямар ч нөөцийн URI буцаж ирээгүй.",
   "No static routes configured.": "Ямар ч статик маршрутыг тохируулаагүй байна.",
   "No terminal QR code tool was found on this system.\n\nInstall \"qr\" or \"qrcode-terminal\" to use this feature.": "Энэ систем дээр терминалын QR кодын хэрэгсэл олдсонгүй.\n\nЭнэ функцийг ашиглахын тулд \"qr\" эсвэл \"qrcode-terminal\" суулгана уу.",
-  "Not Found": "Олдсонгүй",
   "Not a valid member: {v}": "Хүчин төгөлдөр гишүүн биш: {v}",
   "Not a valid port: {v}": "Зөв порт биш: {v}",
   "One-Time Password": "Нэг удаагийн нууц үг",
   "One-time password for \"{u}\":\n\n  {otp}\n\nThis password can only be used once.\nDialog closes automatically after {t} seconds.": "\"{u}\"-н нэг удаагийн нууц үг:\n\n  {otp}\n\nЭнэ нууц үгийг зөвхөн нэг удаа ашиглах боломжтой.\nХарилцах цонх {t} секундын дараа автоматаар хаагдана.",
   "Open Linux Shell": "Linux Shell-ийг нээнэ үү",
-  "Open TrueNAS CLI Shell": "TrueNAS CLI Shell-ийг нээнэ үү",
   "Open a Linux shell (bash/zsh).\n\nSuspends the TUI and opens your login shell.\nType \"exit\" or press Ctrl+D to return to the TUI.": "Линукс бүрхүүлийг нээх (bash/zsh).\n\nTUI-г түр зогсоож, таны нэвтрэх бүрхүүлийг нээнэ.\nTUI руу буцахын тулд \"exit\" гэж бичнэ үү эсвэл Ctrl+D дарна уу.",
-  "Open the TrueNAS interactive CLI shell (midcli).\n\nReplaces the TUI with the full midcli command-line\ninterface. The TUI restarts after you exit midcli.": "TrueNAS интерактив CLI бүрхүүлийг (midcli) нээнэ үү.\n\nTUI-г бүрэн midcli командын мөрөөр орлуулна\nинтерфейс. Таныг midcli-ээс гарсны дараа TUI дахин эхэлнэ.",
   "Other Settings": "Бусад тохиргоо",
   "Parent Interface": "Эцэг эхийн интерфейс",
   "Password changed successfully.": "Нууц үг амжилттай өөрчлөгдсөн.",
@@ -205,6 +202,5 @@
   "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back": "[↑↓] Чиглүүлэх [Enter] Засварлах [a] Нэмэх [d] Устгах [q] Буцах",
   "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back": "[↑↓] Навигац хийх [Enter] Засах [n] Шинэ [d] Устгах [a] Хэрэглэх [p] Үргэлжлүүлэх [q] Буцах",
   "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done": "[↑↓] Сонгох [Enter] Засах [a] Нэмэх [d] Устгах [Esc] Дууссан",
-  "midcli is not available on this system.": "midcli энэ систем дээр байхгүй.",
   "↑↓ Navigate  Enter Select  Esc Cancel": "↑↓ Enter-г сонгох Esc Cancel-г сонгоно"
 }

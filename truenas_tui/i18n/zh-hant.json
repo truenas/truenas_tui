@@ -117,15 +117,12 @@
   "No provisioning URI returned from server.": "伺服器未傳回配置 URI。",
   "No static routes configured.": "沒有配置靜態路由。",
   "No terminal QR code tool was found on this system.\n\nInstall \"qr\" or \"qrcode-terminal\" to use this feature.": "該系統未找到終端二維碼工具。\n\n安裝“qr”或“qrcode-terminal”即可使用此功能。",
-  "Not Found": "未找到",
   "Not a valid member: {v}": "不是有效會員：{v}",
   "Not a valid port: {v}": "不是有效連接埠：{v}",
   "One-Time Password": "一次性密碼",
   "One-time password for \"{u}\":\n\n  {otp}\n\nThis password can only be used once.\nDialog closes automatically after {t} seconds.": "「{u}」的一次性密碼：\n\n  {otp}\n\n此密碼只能使用一次。\n對話框在 {t} 秒後自動關閉。",
   "Open Linux Shell": "打開 Linux 保護殼",
-  "Open TrueNAS CLI Shell": "打開 TrueNAS CLI Shell",
   "Open a Linux shell (bash/zsh).\n\nSuspends the TUI and opens your login shell.\nType \"exit\" or press Ctrl+D to return to the TUI.": "開啟 Linux shell (bash/zsh)。\n\n掛起 TUI 並開啟您的登入 shell。\n輸入“exit”或按 Ctrl+D 返回 TUI。",
-  "Open the TrueNAS interactive CLI shell (midcli).\n\nReplaces the TUI with the full midcli command-line\ninterface. The TUI restarts after you exit midcli.": "開啟 TrueNAS 互動式 CLI shell (midcli)。\n\n將 TUI 替換為完整的 midcli 命令列\n介面。退出 midcli 後，TUI 將重新啟動。",
   "Other Settings": "其他設定",
   "Parent Interface": "父介面",
   "Password changed successfully.": "密碼更改成功。",
@@ -205,6 +202,5 @@
   "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back": "[↑↓] 導覽 [Enter] 編輯 [a] 新增 [d] 刪除 [q] 返回",
   "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back": "[↑↓] 導覽 [Enter] 編輯 [n] 新建 [d] 刪除 [a] 應用 [p] 保留 [q] 返回",
   "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done": "[↑↓] 選擇 [Enter] 編輯 [a] 新增 [d] 刪除 [Esc] 完成",
-  "midcli is not available on this system.": "midcli 在此系統上不可用。",
   "↑↓ Navigate  Enter Select  Esc Cancel": "↑↓ 導覽 Enter 選擇 Esc 取消"
 }

@@ -117,15 +117,12 @@
   "No provisioning URI returned from server.": "Hakuna URI ya utoaji iliyorejeshwa kutoka kwa seva.",
   "No static routes configured.": "Hakuna njia tuli zilizosanidiwa.",
   "No terminal QR code tool was found on this system.\n\nInstall \"qr\" or \"qrcode-terminal\" to use this feature.": "Hakuna zana ya mwisho ya msimbo wa QR iliyopatikana kwenye mfumo huu.\n\nSakinisha \"qr\" au \"qrcode-terminal\" ili kutumia kipengele hiki.",
-  "Not Found": "Haijapatikana",
   "Not a valid member: {v}": "Si mwanachama halali: {v}",
   "Not a valid port: {v}": "Si lango halali: {v}",
   "One-Time Password": "Nenosiri la Mara Moja",
   "One-time password for \"{u}\":\n\n  {otp}\n\nThis password can only be used once.\nDialog closes automatically after {t} seconds.": "Nenosiri la mara moja la \"{u}\":\n\n  {otp}\n\nNenosiri hili linaweza kutumika mara moja pekee.\nKidirisha hujifunga kiotomatiki baada ya sekunde {t}.",
   "Open Linux Shell": "Fungua Shell ya Linux",
-  "Open TrueNAS CLI Shell": "Fungua Shell ya TrueNAS CLI",
   "Open a Linux shell (bash/zsh).\n\nSuspends the TUI and opens your login shell.\nType \"exit\" or press Ctrl+D to return to the TUI.": "Fungua ganda la Linux (bash/zsh).\n\nInasimamisha TUI na kufungua ganda lako la kuingia.\nAndika \"toka\" au ubofye Ctrl+D ili kurudi kwenye TUI.",
-  "Open the TrueNAS interactive CLI shell (midcli).\n\nReplaces the TUI with the full midcli command-line\ninterface. The TUI restarts after you exit midcli.": "Fungua ganda la CLI linaloingiliana la TrueNAS (midcli).\n\nHubadilisha TUI na safu kamili ya amri ya midcli\nkiolesura. TUI huanza tena baada ya kutoka katikati.",
   "Other Settings": "Mipangilio Mingine",
   "Parent Interface": "Kiolesura cha Mzazi",
   "Password changed successfully.": "Nenosiri limebadilishwa.",
@@ -205,6 +202,5 @@
   "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back": "[↑↓] Nenda [Enter] Hariri [a] Ongeza [d] Futa [q] Nyuma",
   "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back": "[↑↓] Nenda [Enter] Hariri [n] Mpya [d] Futa [a] Tumia [p] Endelea [q] Rudi",
   "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done": "[↑↓] Chagua [Enter] Hariri [a] Ongeza [d] Futa [Esc] Imekamilika",
-  "midcli is not available on this system.": "midcli haipatikani kwenye mfumo huu.",
   "↑↓ Navigate  Enter Select  Esc Cancel": "↑↓ Nenda kwa Ingiza Chagua Esc Ghairi"
 }

@@ -117,15 +117,12 @@
   "No provisioning URI returned from server.": "সার্ভার থেকে কোনো প্রভিশনিং URI ফেরত আসেনি।",
   "No static routes configured.": "কোনো স্ট্যাটিক রুট কনফিগার করা নেই।",
   "No terminal QR code tool was found on this system.\n\nInstall \"qr\" or \"qrcode-terminal\" to use this feature.": "এই সিস্টেমে কোন টার্মিনাল QR কোড টুল পাওয়া যায়নি।\n\nএই বৈশিষ্ট্যটি ব্যবহার করতে \"qr\" বা \"qrcode-terminal\" ইনস্টল করুন।",
-  "Not Found": "পাওয়া যায়নি",
   "Not a valid member: {v}": "বৈধ সদস্য নয়: {v}",
   "Not a valid port: {v}": "একটি বৈধ পোর্ট নয়: {v}",
   "One-Time Password": "ওয়ান-টাইম পাসওয়ার্ড",
   "One-time password for \"{u}\":\n\n  {otp}\n\nThis password can only be used once.\nDialog closes automatically after {t} seconds.": "\"{u}\" এর জন্য এককালীন পাসওয়ার্ড:\n\n  {otp}\n\nএই পাসওয়ার্ড শুধুমাত্র একবার ব্যবহার করা যেতে পারে.\nডায়ালগ {t} সেকেন্ড পরে স্বয়ংক্রিয়ভাবে বন্ধ হয়ে যায়৷",
   "Open Linux Shell": "লিনাক্স শেল খুলুন",
-  "Open TrueNAS CLI Shell": "TrueNAS CLI শেল খুলুন",
   "Open a Linux shell (bash/zsh).\n\nSuspends the TUI and opens your login shell.\nType \"exit\" or press Ctrl+D to return to the TUI.": "একটি লিনাক্স শেল খুলুন (bash/zsh)।\n\nTUI সাসপেন্ড করে এবং আপনার লগইন শেল খোলে।\nTUI-তে ফিরে যেতে \"প্রস্থান করুন\" টাইপ করুন বা Ctrl+D টিপুন।",
-  "Open the TrueNAS interactive CLI shell (midcli).\n\nReplaces the TUI with the full midcli command-line\ninterface. The TUI restarts after you exit midcli.": "TrueNAS ইন্টারেক্টিভ CLI শেল (midcli) খুলুন।\n\nসম্পূর্ণ midcli কমান্ড-লাইন দিয়ে TUI প্রতিস্থাপন করে\nইন্টারফেস আপনি midcli থেকে প্রস্থান করার পরে TUI পুনরায় চালু হবে।",
   "Other Settings": "অন্যান্য সেটিংস",
   "Parent Interface": "অভিভাবক ইন্টারফেস",
   "Password changed successfully.": "পাসওয়ার্ড সফলভাবে পরিবর্তন করা হয়েছে।",
@@ -205,6 +202,5 @@
   "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back": "[↑↓] নেভিগেট [এন্টার] সম্পাদনা [ক] যোগ করুন [ঘ] মুছুন [q] পিছনে",
   "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back": "[↑↓] নেভিগেট [এন্টার] সম্পাদনা [n] নতুন [ডি] মুছুন [ক] প্রয়োগ করুন [p] স্থির থাকুন [q] পিছনে",
   "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done": "[↑↓] নির্বাচন করুন [এন্টার] সম্পাদনা করুন [ক] যোগ করুন [ঘ] মুছুন [Esc] সম্পন্ন",
-  "midcli is not available on this system.": "এই সিস্টেমে midcli পাওয়া যায় না।",
   "↑↓ Navigate  Enter Select  Esc Cancel": "↑↓ নেভিগেট করুন এন্টার Esc Cancel নির্বাচন করুন"
 }

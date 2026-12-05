@@ -117,15 +117,12 @@
   "No provisioning URI returned from server.": "A kiszolgálótól nem érkezett vissza kiépítési URI.",
   "No static routes configured.": "Nincsenek statikus útvonalak konfigurálva.",
   "No terminal QR code tool was found on this system.\n\nInstall \"qr\" or \"qrcode-terminal\" to use this feature.": "Ezen a rendszeren nem található terminál QR-kód eszköz.\n\nA funkció használatához telepítse a \"qr\" vagy a \"qrcode-terminal\" elemet.",
-  "Not Found": "Nem található",
   "Not a valid member: {v}": "Nem érvényes tag: {v}",
   "Not a valid port: {v}": "Nem érvényes port: {v}",
   "One-Time Password": "Egyszeri jelszó",
   "One-time password for \"{u}\":\n\n  {otp}\n\nThis password can only be used once.\nDialog closes automatically after {t} seconds.": "Egyszeri jelszó a következőhöz: \"{u}\":\n\n  {otp}\n\nEz a jelszó csak egyszer használható.\nA párbeszédablak automatikusan bezárul {t} másodperc után.",
   "Open Linux Shell": "Nyissa meg a Linux Shell-t",
-  "Open TrueNAS CLI Shell": "Nyissa meg a TrueNAS CLI Shell-t",
   "Open a Linux shell (bash/zsh).\n\nSuspends the TUI and opens your login shell.\nType \"exit\" or press Ctrl+D to return to the TUI.": "Nyisson meg egy Linux shellt (bash/zsh).\n\nFelfüggeszti a TUI-t, és megnyitja a bejelentkezési rendszerhéjat.\nÍrja be az „exit” parancsot, vagy nyomja meg a Ctrl+D billentyűkombinációt a TUI-hoz való visszatéréshez.",
-  "Open the TrueNAS interactive CLI shell (midcli).\n\nReplaces the TUI with the full midcli command-line\ninterface. The TUI restarts after you exit midcli.": "Nyissa meg a TrueNAS interaktív CLI-héjat (midcli).\n\nA TUI-t a teljes midcli parancssorra cseréli\ninterfész. A TUI újraindul, miután kilép a midcli-ből.",
   "Other Settings": "Egyéb beállítások",
   "Parent Interface": "Szülői felület",
   "Password changed successfully.": "A jelszó sikeresen megváltozott.",
@@ -205,6 +202,5 @@
   "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back": "[↑↓] Navigálás [Enter] Szerkesztés [a] Hozzáadás [d] Törlés [q] Vissza",
   "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back": "[↑↓] Navigálás [Enter] Szerkesztés [n] Új [d] Törlés [a] Alkalmaz [p] Megtart [q] Vissza",
   "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done": "[↑↓] Válassza az [Enter] lehetőséget Szerkesztés [a] Hozzáadás [d] Törlés [Esc] Kész",
-  "midcli is not available on this system.": "A midcli nem érhető el ezen a rendszeren.",
   "↑↓ Navigate  Enter Select  Esc Cancel": "↑↓ Navigálás Enter Válassza az Esc Mégse lehetőséget"
 }

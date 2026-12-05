@@ -21,9 +21,8 @@ Legacy plugin map (remote, --menu; the shell items are hidden):
   8 – ShutdownPlugin           (reason input)
 
 Legacy plugin map (local, --menu):
-  7 – CliShellPlugin           (midcli not found → error dialog)
-  8 – LinuxShellPlugin         (spawns shell → exits → TUI restores)
-  9 – RebootPlugin, 10 – ShutdownPlugin
+  7 – LinuxShellPlugin         (spawns shell → exits → TUI restores)
+  8 – RebootPlugin, 9 – ShutdownPlugin
 """
 
 import os
@@ -64,10 +63,10 @@ def _boot_default(child):
 
 
 def _open_plugin(key: str, local=False):
-    """Boot the legacy TUI and send key to open a plugin. Returns the child."""
+    """Boot the legacy TUI, type the number of a plugin and Enter. Returns the child."""
     child = _spawn(local=local, menu=True)
     _boot(child)
-    child.send(key)
+    child.send(key + "\r")
     return child
 
 
@@ -206,42 +205,6 @@ class TestRebootPlugin:
             child.close(force=True)
 
 
-class TestCliShellPlugin:
-    def test_shows_not_found_when_midcli_absent(self):
-        """
-        If midcli is not on the system, the plugin shows an error dialog.
-        If midcli IS present, execv replaces the process — pexpect sees EOF.
-        We accept either outcome.
-        """
-        child = _spawn(local=True, menu=True)
-        try:
-            child.expect(r"Enter an option from 1-10:", timeout=TIMEOUT)
-            child.send("7")
-            idx = child.expect(
-                ["Not Found", "midcli", pexpect.EOF],
-                timeout=TIMEOUT,
-            )
-            assert idx in (0, 1, 2)
-        finally:
-            child.close(force=True)
-
-    @pytest.mark.skipif(
-        shutil.which("midcli") is not None,
-        reason="midcli is installed; execv would replace the process",
-    )
-    def test_not_found_dialog_dismisses_on_enter(self):
-        """Only runs when midcli is absent."""
-        child = _spawn(local=True, menu=True)
-        try:
-            child.expect(r"Enter an option from 1-10:", timeout=TIMEOUT)
-            child.send("7")
-            child.expect("Not Found", timeout=TIMEOUT)
-            child.send("\n")
-            child.expect(r"Enter an option from 1-10:", timeout=TIMEOUT)
-        finally:
-            child.close(force=True)
-
-
 class TestLinuxShellPlugin:
     @pytest.mark.skipif(
         shutil.which("zsh") is None and shutil.which("bash") is None,
@@ -255,11 +218,11 @@ class TestLinuxShellPlugin:
         """
         child = _spawn(local=True, menu=True)
         try:
-            child.expect(r"Enter an option from 1-10:", timeout=TIMEOUT)
-            child.send("8")
+            child.expect(r"Enter an option from 1-9:", timeout=TIMEOUT)
+            child.send("7\r")
             child.expect(r"[$#%>]", timeout=TIMEOUT)
             child.sendline("exit")
-            child.expect(r"Enter an option from 1-10:", timeout=TIMEOUT)
+            child.expect(r"Enter an option from 1-9:", timeout=TIMEOUT)
         finally:
             child.close(force=True)
 
@@ -271,11 +234,11 @@ class TestLinuxShellPlugin:
         """Ctrl+D from the shell (EOF) also closes the shell and restores TUI."""
         child = _spawn(local=True, menu=True)
         try:
-            child.expect(r"Enter an option from 1-10:", timeout=TIMEOUT)
-            child.send("8")
+            child.expect(r"Enter an option from 1-9:", timeout=TIMEOUT)
+            child.send("7\r")
             child.expect(r"[$#%>]", timeout=TIMEOUT)
             child.send(CTRL_D)  # EOF to shell
-            child.expect(r"Enter an option from 1-10:", timeout=TIMEOUT)
+            child.expect(r"Enter an option from 1-9:", timeout=TIMEOUT)
         finally:
             child.close(force=True)
 

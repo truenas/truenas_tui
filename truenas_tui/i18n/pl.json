@@ -117,15 +117,12 @@
   "No provisioning URI returned from server.": "Z serwera nie zwrócono żadnego identyfikatora URI udostępniania.",
   "No static routes configured.": "Nie skonfigurowano tras statycznych.",
   "No terminal QR code tool was found on this system.\n\nInstall \"qr\" or \"qrcode-terminal\" to use this feature.": "W tym systemie nie znaleziono żadnego terminalowego narzędzia do kodowania QR.\n\nAby móc korzystać z tej funkcji, zainstaluj „qr” lub „qrcode-terminal”.",
-  "Not Found": "Nie znaleziono",
   "Not a valid member: {v}": "Nieprawidłowy członek: {v}",
   "Not a valid port: {v}": "Nieprawidłowy port: {v}",
   "One-Time Password": "Jednorazowe hasło",
   "One-time password for \"{u}\":\n\n  {otp}\n\nThis password can only be used once.\nDialog closes automatically after {t} seconds.": "Hasło jednorazowe dla \"{u}\":\n\n  {otp}\n\nTego hasła można użyć tylko raz.\nOkno dialogowe zamyka się automatycznie po {t} sekundach.",
   "Open Linux Shell": "Otwórz powłokę Linuksa",
-  "Open TrueNAS CLI Shell": "Otwórz powłokę TrueNAS CLI",
   "Open a Linux shell (bash/zsh).\n\nSuspends the TUI and opens your login shell.\nType \"exit\" or press Ctrl+D to return to the TUI.": "Otwórz powłokę Linuksa (bash/zsh).\n\nZawiesza TUI i otwiera powłokę logowania.\nWpisz „exit” lub naciśnij Ctrl+D, aby powrócić do TUI.",
-  "Open the TrueNAS interactive CLI shell (midcli).\n\nReplaces the TUI with the full midcli command-line\ninterface. The TUI restarts after you exit midcli.": "Otwórz interaktywną powłokę CLI TrueNAS (midcli).\n\nZastępuje TUI pełnym wierszem poleceń midcli\ninterfejs. TUI uruchamia się ponownie po wyjściu z Midcli.",
   "Other Settings": "Inne ustawienia",
   "Parent Interface": "Interfejs nadrzędny",
   "Password changed successfully.": "Hasło zostało pomyślnie zmienione.",
@@ -205,6 +202,5 @@
   "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back": "[↑↓] Nawiguj [Enter] Edytuj [a] Dodaj [d] Usuń [q] Wróć",
   "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back": "[↑↓] Nawiguj [Enter] Edytuj [n] Nowy [d] Usuń [a] Zastosuj [p] Utrzymaj [q] Wstecz",
   "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done": "[↑↓] Wybierz [Enter] Edytuj [a] Dodaj [d] Usuń [Esc] Gotowe",
-  "midcli is not available on this system.": "midcli nie jest dostępne w tym systemie.",
   "↑↓ Navigate  Enter Select  Esc Cancel": "↑↓ Nawiguj Enter Wybierz Esc Anuluj"
 }

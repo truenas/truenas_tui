@@ -117,15 +117,12 @@
   "No provisioning URI returned from server.": "서버에서 프로비저닝 URI가 반환되지 않았습니다.",
   "No static routes configured.": "구성된 고정 경로가 없습니다.",
   "No terminal QR code tool was found on this system.\n\nInstall \"qr\" or \"qrcode-terminal\" to use this feature.": "이 시스템에서는 터미널 QR 코드 도구를 찾을 수 없습니다.\n\n이 기능을 사용하려면 \"qr\" 또는 \"qrcode-terminal\"을 설치하세요.",
-  "Not Found": "찾을 수 없음",
   "Not a valid member: {v}": "유효한 회원이 아닙니다: {v}",
   "Not a valid port: {v}": "유효한 포트가 아닙니다: {v}",
   "One-Time Password": "일회용 비밀번호",
   "One-time password for \"{u}\":\n\n  {otp}\n\nThis password can only be used once.\nDialog closes automatically after {t} seconds.": "\"{u}\"의 일회용 비밀번호:\n\n  {otp}\n\n이 비밀번호는 한 번만 사용할 수 있습니다.\n대화상자는 {t}초 후에 자동으로 닫힙니다.",
   "Open Linux Shell": "리눅스 셸 열기",
-  "Open TrueNAS CLI Shell": "TrueNAS CLI 셸 열기",
   "Open a Linux shell (bash/zsh).\n\nSuspends the TUI and opens your login shell.\nType \"exit\" or press Ctrl+D to return to the TUI.": "Linux 셸(bash/zsh)을 엽니다.\n\nTUI를 일시 중단하고 로그인 셸을 엽니다.\n\"exit\"를 입력하거나 Ctrl+D를 눌러 TUI로 돌아갑니다.",
-  "Open the TrueNAS interactive CLI shell (midcli).\n\nReplaces the TUI with the full midcli command-line\ninterface. The TUI restarts after you exit midcli.": "TrueNAS 대화형 CLI 셸(midcli)을 엽니다.\n\nTUI를 전체 midcli 명령줄로 대체합니다.\n인터페이스. midcli를 종료하면 TUI가 다시 시작됩니다.",
   "Other Settings": "기타 설정",
   "Parent Interface": "상위 인터페이스",
   "Password changed successfully.": "비밀번호가 성공적으로 변경되었습니다.",
@@ -205,6 +202,5 @@
   "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back": "[↑↓] 탐색 [Enter] 편집 [a] 추가 [d] 삭제 [q] 뒤로",
   "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back": "[↑↓] 탐색 [Enter] 편집 [n] 새로 만들기 [d] 삭제 [a] 적용 [p] 지속 [q] 뒤로",
   "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done": "[↑↓] 선택 [Enter] 편집 [a] 추가 [d] 삭제 [Esc] 완료",
-  "midcli is not available on this system.": "이 시스템에서는 midcli를 사용할 수 없습니다.",
   "↑↓ Navigate  Enter Select  Esc Cancel": "↑↓ 탐색 Enter 선택 Esc 취소"
 }

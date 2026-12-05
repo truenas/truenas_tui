@@ -117,15 +117,12 @@
   "No provisioning URI returned from server.": "Ingen klargørende URI returneret fra serveren.",
   "No static routes configured.": "Ingen statiske ruter konfigureret.",
   "No terminal QR code tool was found on this system.\n\nInstall \"qr\" or \"qrcode-terminal\" to use this feature.": "Der blev ikke fundet noget terminal QR-kodeværktøj på dette system.\n\nInstaller \"qr\" eller \"qrcode-terminal\" for at bruge denne funktion.",
-  "Not Found": "Ikke fundet",
   "Not a valid member: {v}": "Ikke et gyldigt medlem: {v}",
   "Not a valid port: {v}": "Ikke en gyldig port: {v}",
   "One-Time Password": "Engangskodeord",
   "One-time password for \"{u}\":\n\n  {otp}\n\nThis password can only be used once.\nDialog closes automatically after {t} seconds.": "Engangsadgangskode til \"{u}\":\n\n  {otp}\n\nDenne adgangskode kan kun bruges én gang.\nDialogboksen lukker automatisk efter {t} sekunder.",
   "Open Linux Shell": "Åbn Linux Shell",
-  "Open TrueNAS CLI Shell": "Åbn TrueNAS CLI Shell",
   "Open a Linux shell (bash/zsh).\n\nSuspends the TUI and opens your login shell.\nType \"exit\" or press Ctrl+D to return to the TUI.": "Åbn en Linux-skal (bash/zsh).\n\nSuspenderer TUI'en og åbner din login-shell.\nSkriv \"exit\" eller tryk på Ctrl+D for at vende tilbage til TUI.",
-  "Open the TrueNAS interactive CLI shell (midcli).\n\nReplaces the TUI with the full midcli command-line\ninterface. The TUI restarts after you exit midcli.": "Åbn TrueNAS interaktive CLI-skal (midcli).\n\nErstatter TUI'en med den fulde midcli-kommandolinje\ninterface. TUI'en genstarter, når du forlader midcli.",
   "Other Settings": "Andre indstillinger",
   "Parent Interface": "Forældregrænseflade",
   "Password changed successfully.": "Adgangskoden blev ændret.",
@@ -205,6 +202,5 @@
   "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back": "[↑↓] Naviger [Enter] Rediger [a] Tilføj [d] Slet [q] Tilbage",
   "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back": "[↑↓] Naviger [Enter] Rediger [n] Ny [d] Slet [a] Anvend [p] Bevar [q] Tilbage",
   "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done": "[↑↓] Vælg [Enter] Rediger [a] Tilføj [d] Slet [Esc] Udført",
-  "midcli is not available on this system.": "midcli er ikke tilgængelig på dette system.",
   "↑↓ Navigate  Enter Select  Esc Cancel": "↑↓ Naviger Enter Vælg Esc Annuller"
 }

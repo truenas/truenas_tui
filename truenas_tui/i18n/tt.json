@@ -117,15 +117,12 @@
   "No provisioning URI returned from server.": "Сервердан URI тәэмин итү юк.",
   "No static routes configured.": "Статик маршрутлар конфигурацияләнмәгән.",
   "No terminal QR code tool was found on this system.\n\nInstall \"qr\" or \"qrcode-terminal\" to use this feature.": "Бу системада QR код терминалы табылмады.\n\nБу функцияне куллану өчен \"qr\" яки \"qrcode-терминал\" урнаштырыгыз.",
-  "Not Found": "Табылмады",
   "Not a valid member: {v}": "Дөрес әгъза түгел: {v}",
   "Not a valid port: {v}": "Дөрес порт түгел: {v}",
   "One-Time Password": "Бер тапкыр серсүз",
   "One-time password for \"{u}\":\n\n  {otp}\n\nThis password can only be used once.\nDialog closes automatically after {t} seconds.": "\"{U}\" өчен бер тапкыр серсүз:\n\n  {otp}\n\nБу серсүзне бер генә тапкыр кулланырга мөмкин.\nДиалог {t} секундтан соң автоматик рәвештә ябыла.",
   "Open Linux Shell": "Linux кабыгын ачу",
-  "Open TrueNAS CLI Shell": "TrueNAS CLI кабыгын ачу",
   "Open a Linux shell (bash/zsh).\n\nSuspends the TUI and opens your login shell.\nType \"exit\" or press Ctrl+D to return to the TUI.": "Linux кабыгын ачыгыз (bash / zsh).\n\nTUIны туктата һәм сезнең логин кабыгыгызны ача.\nTUI-ка кире кайту өчен \"чыгу\" языгыз яки Ctrl + D басыгыз.",
-  "Open the TrueNAS interactive CLI shell (midcli).\n\nReplaces the TUI with the full midcli command-line\ninterface. The TUI restarts after you exit midcli.": "TrueNAS интерактив CLI кабыгын ачыгыз (midcli).\n\nTUI-ны тулы midcli командование белән алыштыра\nинтерфейс. TUI midcli чыкканнан соң яңадан башлана.",
   "Other Settings": "Башка көйләүләр",
   "Parent Interface": "Ата-аналар интерфейсы",
   "Password changed successfully.": "Серсүз уңышлы үзгәрде.",
@@ -205,6 +202,5 @@
   "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back": "[↑↓] Навигация [Керү] Редакцияләү [a] Кушу [d] Бетерү [q] Артка",
   "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back": "[↑↓] Навигация [Керү] Редакцияләү [n] Яңа [г] Бетерү [а] Куллану [р] Туктау",
   "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done": "[↑↓] Сайлагыз [Enter] Edit [a] Add [d] Delete [Esc] Done",
-  "midcli is not available on this system.": "midcli бу системада мөмкин түгел.",
   "↑↓ Navigate  Enter Select  Esc Cancel": "Enter Enter Navigate Enter Esc Cancel сайлагыз"
 }

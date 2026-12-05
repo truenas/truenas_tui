@@ -117,15 +117,12 @@
   "No provisioning URI returned from server.": "Neniu provizanta URI resendita de servilo.",
   "No static routes configured.": "Neniuj senmovaj itineroj agordis.",
   "No terminal QR code tool was found on this system.\n\nInstall \"qr\" or \"qrcode-terminal\" to use this feature.": "Neniu fina QR-koda ilo estis trovita en ĉi tiu sistemo.\n\nInstalu \"qr\" aŭ \"qrcode-terminal\" por uzi ĉi tiun funkcion.",
-  "Not Found": "Ne Trovita",
   "Not a valid member: {v}": "Ne valida membro: {v}",
   "Not a valid port: {v}": "Ne valida haveno: {v}",
   "One-Time Password": "Unufoja Pasvorto",
   "One-time password for \"{u}\":\n\n  {otp}\n\nThis password can only be used once.\nDialog closes automatically after {t} seconds.": "Unufoja pasvorto por \"{u}\":\n\n  {otp}\n\nĈi tiu pasvorto povas esti uzata nur unufoje.\nDialogo fermiĝas aŭtomate post {t} sekundoj.",
   "Open Linux Shell": "Malfermu Linuksan Ŝelon",
-  "Open TrueNAS CLI Shell": "Malfermu TrueNAS CLI Shell",
   "Open a Linux shell (bash/zsh).\n\nSuspends the TUI and opens your login shell.\nType \"exit\" or press Ctrl+D to return to the TUI.": "Malfermu Linuksan ŝelon (bash/zsh).\n\nMalakceptas la TUI kaj malfermas vian ensalutan ŝelon.\nTajpu \"elirejon\" aŭ premu Ctrl+D por reveni al la TUI.",
-  "Open the TrueNAS interactive CLI shell (midcli).\n\nReplaces the TUI with the full midcli command-line\ninterface. The TUI restarts after you exit midcli.": "Malfermu la interagan CLI-ŝelon de TrueNAS (midcli).\n\nAnstataŭigas la TUI per la plena midcli komandlinio\ninterfaco. La TUI rekomencas post kiam vi eliras midcli.",
   "Other Settings": "Aliaj Agordoj",
   "Parent Interface": "Gepatra Interfaco",
   "Password changed successfully.": "Pasvorto ŝanĝiĝis sukcese.",
@@ -205,6 +202,5 @@
   "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back": "[↑↓] Navigu [Enigi] Redakti [a] Aldoni [d] Forigi [q] Reen",
   "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back": "[↑↓] Navigi [Enigi] Redakti [n] Nova [d] Forigi [a] Apliki [p] Daŭri [q] Reen",
   "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done": "[↑↓] Elektu [Enigi] Redakti [a] Aldoni [d] Forigi [Esc] Farita",
-  "midcli is not available on this system.": "midcli ne estas disponebla en ĉi tiu sistemo.",
   "↑↓ Navigate  Enter Select  Esc Cancel": "↑↓ Navigu Enigu Elektu Esc Nuligi"
 }

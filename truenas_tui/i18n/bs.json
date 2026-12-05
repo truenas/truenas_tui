@@ -117,15 +117,12 @@
   "No provisioning URI returned from server.": "Nije vraćen URI za proviziju sa servera.",
   "No static routes configured.": "Nema konfiguriranih statičkih ruta.",
   "No terminal QR code tool was found on this system.\n\nInstall \"qr\" or \"qrcode-terminal\" to use this feature.": "Na ovom sistemu nije pronađen nijedan terminalski QR kod alat.\n\nInstalirajte \"qr\" ili \"qrcode-terminal\" da koristite ovu funkciju.",
-  "Not Found": "Nije pronađeno",
   "Not a valid member: {v}": "Nije važeći član: {v}",
   "Not a valid port: {v}": "Nije važeći port: {v}",
   "One-Time Password": "Jednokratna lozinka",
   "One-time password for \"{u}\":\n\n  {otp}\n\nThis password can only be used once.\nDialog closes automatically after {t} seconds.": "Jednokratna lozinka za \"{u}\":\n\n  {otp}\n\nOva lozinka se može koristiti samo jednom.\nDijalog se automatski zatvara nakon {t} sekundi.",
   "Open Linux Shell": "Otvorite Linux Shell",
-  "Open TrueNAS CLI Shell": "Otvorite TrueNAS CLI Shell",
   "Open a Linux shell (bash/zsh).\n\nSuspends the TUI and opens your login shell.\nType \"exit\" or press Ctrl+D to return to the TUI.": "Otvorite Linux ljusku (bash/zsh).\n\nSuspendira TUI i otvara vašu ljusku za prijavu.\nUpišite \"exit\" ili pritisnite Ctrl+D da se vratite na TUI.",
-  "Open the TrueNAS interactive CLI shell (midcli).\n\nReplaces the TUI with the full midcli command-line\ninterface. The TUI restarts after you exit midcli.": "Otvorite TrueNAS interaktivnu CLI ljusku (midcli).\n\nZamjenjuje TUI s punom komandnom linijom midcli\ninterfejs. TUI se ponovo pokreće nakon što izađete iz midcli-a.",
   "Other Settings": "Ostale postavke",
   "Parent Interface": "Roditeljski interfejs",
   "Password changed successfully.": "Lozinka je uspješno promijenjena.",
@@ -205,6 +202,5 @@
   "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back": "[↑↓] Navigacija [Enter] Uredi [a] Dodaj [d] Izbriši [q] Natrag",
   "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back": "[↑↓] Navigacija [Enter] Uredi [n] Novo [d] Obriši [a] Primijeni [p] Nastavi [q] Natrag",
   "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done": "[↑↓] Odaberite [Enter] Uredi [a] Dodaj [d] Izbriši [Esc] Gotovo",
-  "midcli is not available on this system.": "midcli nije dostupan na ovom sistemu.",
   "↑↓ Navigate  Enter Select  Esc Cancel": "↑↓ Navigacija Enter Odaberite Esc Cancel"
 }

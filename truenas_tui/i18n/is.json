@@ -117,15 +117,12 @@
   "No provisioning URI returned from server.": "Engin úthlutunar-URI skilaði af þjóni.",
   "No static routes configured.": "Engar fastar leiðir stilltar.",
   "No terminal QR code tool was found on this system.\n\nInstall \"qr\" or \"qrcode-terminal\" to use this feature.": "Ekkert QR kóða tól fyrir flugstöð fannst á þessu kerfi.\n\nSettu upp „qr“ eða „qrcode-terminal“ til að nota þennan eiginleika.",
-  "Not Found": "Fannst ekki",
   "Not a valid member: {v}": "Ekki gildur meðlimur: {v}",
   "Not a valid port: {v}": "Ekki gilt gátt: {v}",
   "One-Time Password": "Eingöngu lykilorð",
   "One-time password for \"{u}\":\n\n  {otp}\n\nThis password can only be used once.\nDialog closes automatically after {t} seconds.": "Eingöngu lykilorð fyrir \"{u}\":\n\n  {otp}\n\nÞetta lykilorð er aðeins hægt að nota einu sinni.\nGluggi lokar sjálfkrafa eftir {t} sekúndur.",
   "Open Linux Shell": "Opnaðu Linux Shell",
-  "Open TrueNAS CLI Shell": "Opnaðu TrueNAS CLI Shell",
   "Open a Linux shell (bash/zsh).\n\nSuspends the TUI and opens your login shell.\nType \"exit\" or press Ctrl+D to return to the TUI.": "Opnaðu Linux skel (bash/zsh).\n\nLokar TUI og opnar innskráningarskelina þína.\nSláðu inn „exit“ eða ýttu á Ctrl+D til að fara aftur í TUI.",
-  "Open the TrueNAS interactive CLI shell (midcli).\n\nReplaces the TUI with the full midcli command-line\ninterface. The TUI restarts after you exit midcli.": "Opnaðu TrueNAS gagnvirka CLI skelina (midcli).\n\nKemur í stað TUI fyrir fulla midcli skipanalínuna\nviðmót. TUI endurræsir eftir að þú hættir í midcli.",
   "Other Settings": "Aðrar stillingar",
   "Parent Interface": "Foreldraviðmót",
   "Password changed successfully.": "Lykilorðinu var breytt.",
@@ -205,6 +202,5 @@
   "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back": "[↑↓] Vafra [Enter] Breyta [a] Bæta við [d] Eyða [q] Til baka",
   "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back": "[↑↓] Vafra [Enter] Breyta [n] Nýtt [d] Eyða [a] Nota [p] Viðvarandi [q] Til baka",
   "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done": "[↑↓] Veldu [Enter] Breyta [a] Bæta við [d] Eyða [Esc] Lokið",
-  "midcli is not available on this system.": "midcli er ekki í boði á þessu kerfi.",
   "↑↓ Navigate  Enter Select  Esc Cancel": "↑↓ Navigate Enter Veldu Esc Cancel"
 }

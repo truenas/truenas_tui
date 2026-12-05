@@ -117,15 +117,12 @@
   "No provisioning URI returned from server.": "ไม่มีการส่งคืน URI การจัดเตรียมจากเซิร์ฟเวอร์",
   "No static routes configured.": "ไม่มีการกำหนดค่าเส้นทางแบบคงที่",
   "No terminal QR code tool was found on this system.\n\nInstall \"qr\" or \"qrcode-terminal\" to use this feature.": "ไม่พบเครื่องมือรหัส QR เทอร์มินัลบนระบบนี้\n\nติดตั้ง \"qr\" หรือ \"qrcode-terminal\" เพื่อใช้คุณสมบัตินี้",
-  "Not Found": "ไม่พบ",
   "Not a valid member: {v}": "ไม่ใช่สมาชิกที่ถูกต้อง: {v}",
   "Not a valid port: {v}": "ไม่ใช่พอร์ตที่ถูกต้อง: {v}",
   "One-Time Password": "รหัสผ่านแบบใช้ครั้งเดียว",
   "One-time password for \"{u}\":\n\n  {otp}\n\nThis password can only be used once.\nDialog closes automatically after {t} seconds.": "รหัสผ่านครั้งเดียวสำหรับ \"{u}\":\n\n  {otp}\n\nรหัสผ่านนี้สามารถใช้ได้เพียงครั้งเดียวเท่านั้น\nกล่องโต้ตอบจะปิดโดยอัตโนมัติหลังจาก {t} วินาที",
   "Open Linux Shell": "เปิดลินุกซ์เชลล์",
-  "Open TrueNAS CLI Shell": "เปิดเชลล์ TrueNAS CLI",
   "Open a Linux shell (bash/zsh).\n\nSuspends the TUI and opens your login shell.\nType \"exit\" or press Ctrl+D to return to the TUI.": "เปิดเชลล์ Linux (bash/zsh)\n\nระงับ TUI และเปิดเชลล์การเข้าสู่ระบบของคุณ\nพิมพ์ \"exit\" หรือกด Ctrl+D เพื่อกลับไปยัง TUI",
-  "Open the TrueNAS interactive CLI shell (midcli).\n\nReplaces the TUI with the full midcli command-line\ninterface. The TUI restarts after you exit midcli.": "เปิดเชลล์ CLI แบบโต้ตอบ TrueNAS (midcli)\n\nแทนที่ TUI ด้วยบรรทัดคำสั่ง midcli แบบเต็ม\nอินเตอร์เฟซ TUI จะรีสตาร์ทหลังจากที่คุณออกจาก midcli",
   "Other Settings": "การตั้งค่าอื่นๆ",
   "Parent Interface": "อินเทอร์เฟซผู้ปกครอง",
   "Password changed successfully.": "เปลี่ยนรหัสผ่านเรียบร้อยแล้ว",
@@ -205,6 +202,5 @@
   "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back": "[↑↓] นำทาง [Enter] แก้ไข [a] เพิ่ม [d] ลบ [q] ย้อนกลับ",
   "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back": "[↑↓] นำทาง [Enter] แก้ไข [n] ใหม่ [d] ลบ [a] ใช้ [p] คงอยู่ [q] กลับ",
   "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done": "[↑↓] เลือก [Enter] แก้ไข [a] เพิ่ม [d] ลบ [Esc] เสร็จสิ้น",
-  "midcli is not available on this system.": "midcli ไม่พร้อมใช้งานบนระบบนี้",
   "↑↓ Navigate  Enter Select  Esc Cancel": "↑↓ นำทาง เข้าสู่ เลือก Esc ยกเลิก"
 }

@@ -91,7 +91,9 @@ is opened with the `s` hotkey.
 └──────────────────────────────────────────────────────────────────┘
 ```
 
-**Legacy mode** (`--menu`, 10 items local / 8 remote, numbered in order):
+**Legacy mode** (`--menu`, 9 items local / 8 remote, numbered in order). Type a number and
+Enter, as in midcli. With no local administrator, item 4 is "Set up local administrator"
+and the one-time password item is hidden, as in midcli:
 
 ```
 ┌─ TrueNAS 25.10.0 - hostname (server)  User: admin [FULL_ADMIN] ─┐
@@ -99,9 +101,9 @@ is opened with the `s` hotkey.
 │  1. Network interfaces       │                                   │
 │  2. Network settings         │  <right pane>                     │
 │  ...                         │                                   │
-│ 10. Reboot                   │                                   │
+│  9. Shutdown                 │                                   │
 ├──────────────────────────────────────────────────────────────────┤
-│ Enter an option from 1-10: ↑↓/Enter Navigate/Select  ^D/q Quit  │
+│ Enter an option from 1-9: ↑↓/Enter Navigate/Select  ^D/q Quit   │
 └──────────────────────────────────────────────────────────────────┘
 ```
 
@@ -114,7 +116,7 @@ is opened with the `s` hotkey.
 
 | Key | Action |
 |-----|--------|
-| `1`–`9` | Directly select and activate that menu item (`--menu` mode only, expect-script compatible) |
+| a number, then `Enter` | Activate that menu item, as in midcli (`--menu` mode only). `Backspace` corrects the number |
 | `↑` / `↓` | Move selection |
 | `Enter` | Activate selected item |
 | `r` | Force-refresh system info |

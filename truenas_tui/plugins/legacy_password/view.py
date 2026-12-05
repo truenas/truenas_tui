@@ -110,3 +110,9 @@ class PasswordPlugin(BasePlugin):
             )
         except Exception as e:
             message_dialog(stdscr, TRANSLATE("Error"), format_error(e))
+
+
+class SetupAdministratorPlugin(PasswordPlugin):
+    """The menu item that midcli shows when there is no local administrator."""
+
+    LABEL = "Set up local administrator"

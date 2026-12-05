@@ -117,15 +117,12 @@
   "No provisioning URI returned from server.": "Keng Bestëmmung URI vum Server zréck.",
   "No static routes configured.": "Keng statesch routes konfiguréiert.",
   "No terminal QR code tool was found on this system.\n\nInstall \"qr\" or \"qrcode-terminal\" to use this feature.": "Keen Terminal QR Code Tool gouf op dësem System fonnt.\n\nInstalléiert \"qr\" oder \"qrcode-Terminal\" fir dës Fonktioun ze benotzen.",
-  "Not Found": "Net fonnt",
   "Not a valid member: {v}": "Net gëltege Member: {v}",
   "Not a valid port: {v}": "Net e gültege Port: {v}",
   "One-Time Password": "One-Time Passwuert",
   "One-time password for \"{u}\":\n\n  {otp}\n\nThis password can only be used once.\nDialog closes automatically after {t} seconds.": "Eemol Passwuert fir \"{u}\":\n\n  {otp}\n\nDëst Passwuert kann nëmmen eemol benotzt ginn.\nDialog mécht automatesch no {t} Sekonnen zou.",
   "Open Linux Shell": "Open Linux Shell",
-  "Open TrueNAS CLI Shell": "Open TrueNAS CLI Shell",
   "Open a Linux shell (bash/zsh).\n\nSuspends the TUI and opens your login shell.\nType \"exit\" or press Ctrl+D to return to the TUI.": "Öffnen eng Linux Shell (bash / zsh).\n\nSuspendéiert den TUI an mécht Är Login Shell op.\nTyp \"exit\" oder dréckt Ctrl + D fir zréck op den TUI.",
-  "Open the TrueNAS interactive CLI shell (midcli).\n\nReplaces the TUI with the full midcli command-line\ninterface. The TUI restarts after you exit midcli.": "Öffnen d'TrueNAS interaktiv CLI Shell (midcli).\n\nErsetzt den TUI mat der voller Midcli Kommandozeil\nInterface. D'TUI restarts nodeems Dir midcli fortgaang ass.",
   "Other Settings": "Aner Astellungen",
   "Parent Interface": "Elteren Interface",
   "Password changed successfully.": "Passwuert erfollegräich geännert.",
@@ -205,6 +202,5 @@
   "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back": "[↑↓] Navigéieren [Enter] Edit [a] Add [d] Läschen [q] Back",
   "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back": "[↑↓] Navigéieren [Enter] Änneren [n] Neien [d] Läschen [a] Bewerben [p] Persist [q] Back",
   "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done": "[↑↓] Wielt [Enter] Edit [a] Add [d] Delete [Esc] Done",
-  "midcli is not available on this system.": "midcli ass net op dësem System verfügbar.",
   "↑↓ Navigate  Enter Select  Esc Cancel": "↑↓ Navigéieren Enter Wielt Esc Ofbriechen"
 }

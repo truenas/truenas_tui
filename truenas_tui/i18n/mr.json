@@ -117,15 +117,12 @@
   "No provisioning URI returned from server.": "सर्व्हरवरून कोणतीही तरतूद URI परत केली नाही.",
   "No static routes configured.": "कोणतेही स्थिर मार्ग कॉन्फिगर केलेले नाहीत.",
   "No terminal QR code tool was found on this system.\n\nInstall \"qr\" or \"qrcode-terminal\" to use this feature.": "या प्रणालीवर कोणतेही टर्मिनल QR कोड साधन आढळले नाही.\n\nहे वैशिष्ट्य वापरण्यासाठी \"qr\" किंवा \"qrcode-terminal\" स्थापित करा.",
-  "Not Found": "सापडले नाही",
   "Not a valid member: {v}": "वैध सदस्य नाही: {v}",
   "Not a valid port: {v}": "वैध पोर्ट नाही: {v}",
   "One-Time Password": "वन-टाइम पासवर्ड",
   "One-time password for \"{u}\":\n\n  {otp}\n\nThis password can only be used once.\nDialog closes automatically after {t} seconds.": "\"{u}\" साठी वन-टाइम पासवर्ड:\n\n  {otp}\n\nहा पासवर्ड फक्त एकदाच वापरता येईल.\nडायलॉग {t} सेकंदांनंतर आपोआप बंद होतो.",
   "Open Linux Shell": "लिनक्स शेल उघडा",
-  "Open TrueNAS CLI Shell": "TrueNAS CLI शेल उघडा",
   "Open a Linux shell (bash/zsh).\n\nSuspends the TUI and opens your login shell.\nType \"exit\" or press Ctrl+D to return to the TUI.": "लिनक्स शेल उघडा (bash/zsh).\n\nTUI निलंबित करते आणि तुमचे लॉगिन शेल उघडते.\nTUI वर परत येण्यासाठी \"exit\" टाइप करा किंवा Ctrl+D दाबा.",
-  "Open the TrueNAS interactive CLI shell (midcli).\n\nReplaces the TUI with the full midcli command-line\ninterface. The TUI restarts after you exit midcli.": "TrueNAS परस्पर CLI शेल (midcli) उघडा.\n\nपूर्ण midcli कमांड-लाइनसह TUI पुनर्स्थित करते\nइंटरफेस तुम्ही midcli मधून बाहेर पडल्यानंतर TUI रीस्टार्ट होते.",
   "Other Settings": "इतर सेटिंग्ज",
   "Parent Interface": "पालक इंटरफेस",
   "Password changed successfully.": "पासवर्ड यशस्वीरित्या बदलला.",
@@ -205,6 +202,5 @@
   "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back": "[↑↓] नेव्हिगेट [एंटर] संपादित करा [अ] जोडा [डी] हटवा [क्यू] मागे",
   "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back": "[↑↓] नेव्हिगेट [एंटर] संपादित करा [n] नवीन [d] हटवा [a] लागू करा [p] कायम राहा [q] मागे",
   "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done": "[↑↓] निवडा [एंटर] संपादित करा [अ] जोडा [डी] हटवा [Esc] पूर्ण झाले",
-  "midcli is not available on this system.": "midcli या प्रणालीवर उपलब्ध नाही.",
   "↑↓ Navigate  Enter Select  Esc Cancel": "↑↓ नेव्हिगेट करा एंटर निवडा Esc रद्द करा"
 }

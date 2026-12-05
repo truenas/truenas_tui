@@ -106,15 +106,12 @@
   "No": "Non",
   "No local administrators found.": "Non se atoparon administradores locais.",
   "No static routes configured.": "Non se configuraron rutas estáticas.",
-  "Not Found": "Non atopado",
   "Not a valid member: {v}": "Non é un membro válido: {v}",
   "Not a valid port: {v}": "Non é un porto válido: {v}",
   "One-Time Password": "Contrasinal único",
   "One-time password for \"{u}\":\n\n  {otp}\n\nThis password can only be used once.\nDialog closes automatically after {t} seconds.": "Contrasinal único para \"{u}\":\n\n  {otp}\n\nEste contrasinal só se pode usar unha vez.\nO diálogo pecharase automaticamente despois de {t} segundos.",
   "Open Linux Shell": "Abre Linux Shell",
-  "Open TrueNAS CLI Shell": "Abra TrueNAS CLI Shell",
   "Open a Linux shell (bash/zsh).\n\nSuspends the TUI and opens your login shell.\nType \"exit\" or press Ctrl+D to return to the TUI.": "Abre un shell de Linux (bash/zsh).\n\nSuspende a TUI e abre o teu shell de inicio de sesión.\nEscriba \"saír\" ou prema Ctrl+D para volver á TUI.",
-  "Open the TrueNAS interactive CLI shell (midcli).\n\nReplaces the TUI with the full midcli command-line\ninterface. The TUI restarts after you exit midcli.": "Abra o shell interactivo de TrueNAS CLI (midcli).\n\nSubstitúe a TUI coa liña de comandos midcli completa\ninterface. A TUI reinicia despois de saír de midcli.",
   "Other Settings": "Outras configuracións",
   "Parent Interface": "Interface para pais",
   "Password changed successfully.": "O contrasinal cambiou correctamente.",
@@ -186,6 +183,5 @@
   "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back": "[↑↓] Navegar [Intro] Editar [a] Engadir [d] Eliminar [q] Atrás",
   "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back": "[↑↓] Navegar [Intro] Editar [n] Novo [d] Eliminar [a] Aplicar [p] Persistir [q] Atrás",
   "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done": "[↑↓] Seleccione [Intro] Editar [a] Engadir [d] Eliminar [Esc] Feito",
-  "midcli is not available on this system.": "midcli non está dispoñible neste sistema.",
   "↑↓ Navigate  Enter Select  Esc Cancel": "↑↓ Navegar Intro Seleccione Esc Cancelar"
 }

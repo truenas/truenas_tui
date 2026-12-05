@@ -117,15 +117,12 @@
   "No provisioning URI returned from server.": "サーバーからプロビジョニング URI が返されませんでした。",
   "No static routes configured.": "静的ルートが設定されていません。",
   "No terminal QR code tool was found on this system.\n\nInstall \"qr\" or \"qrcode-terminal\" to use this feature.": "このシステムでは端末 QR コード ツールが見つかりませんでした。\n\nこの機能を利用するには「qr」または「qrcode-terminal」をインストールしてください。",
-  "Not Found": "見つかりません",
   "Not a valid member: {v}": "有効なメンバーではありません: {v}",
   "Not a valid port: {v}": "有効なポートではありません: {v}",
   "One-Time Password": "ワンタイムパスワード",
   "One-time password for \"{u}\":\n\n  {otp}\n\nThis password can only be used once.\nDialog closes automatically after {t} seconds.": "「{u}」のワンタイムパスワード:\n\n  {otp}\n\nこのパスワードは 1 回のみ使用できます。\nダイアログは {t} 秒後に自動的に閉じます。",
   "Open Linux Shell": "Linux シェルを開く",
-  "Open TrueNAS CLI Shell": "TrueNAS CLI シェルを開く",
   "Open a Linux shell (bash/zsh).\n\nSuspends the TUI and opens your login shell.\nType \"exit\" or press Ctrl+D to return to the TUI.": "Linux シェル (bash/zsh) を開きます。\n\nTUI を一時停止し、ログイン シェルを開きます。\n「exit」と入力するか、Ctrl+D を押して TUI に戻ります。",
-  "Open the TrueNAS interactive CLI shell (midcli).\n\nReplaces the TUI with the full midcli command-line\ninterface. The TUI restarts after you exit midcli.": "TrueNAS インタラクティブ CLI シェル (midcli) を開きます。\n\nTUI を完全な Midcli コマンドラインに置き換えます。\nインターフェース。 TUI は、midcli を終了すると再起動します。",
   "Other Settings": "その他の設定",
   "Parent Interface": "親インターフェイス",
   "Password changed successfully.": "パスワードが正常に変更されました。",
@@ -205,6 +202,5 @@
   "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back": "[↑↓] 移動 [Enter] 編集 [a] 追加 [d] 削除 [q] 戻る",
   "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back": "[↑↓] 移動 [Enter] 編集 [n] 新規 [d] 削除 [a] 適用 [p] 永続 [q] 戻る",
   "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done": "[↑↓] 選択 [Enter] 編集 [a] 追加 [d] 削除 [Esc] 完了",
-  "midcli is not available on this system.": "このシステムでは、midcli は使用できません。",
   "↑↓ Navigate  Enter Select  Esc Cancel": "↑↓ ナビゲート Enter 選択 Esc キャンセル"
 }

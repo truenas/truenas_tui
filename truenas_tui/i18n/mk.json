@@ -117,15 +117,12 @@
   "No provisioning URI returned from server.": "Не е вратен URI за обезбедување од серверот.",
   "No static routes configured.": "Нема конфигурирани статични правци.",
   "No terminal QR code tool was found on this system.\n\nInstall \"qr\" or \"qrcode-terminal\" to use this feature.": "Не беше пронајдена алатка за терминални QR код на овој систем.\n\nИнсталирајте „qr“ или „qrcode-terminal“ за да ја користите оваа функција.",
-  "Not Found": "Не е пронајдено",
   "Not a valid member: {v}": "Не е валиден член: {v}",
   "Not a valid port: {v}": "Не е валидна порта: {v}",
   "One-Time Password": "Еднократна лозинка",
   "One-time password for \"{u}\":\n\n  {otp}\n\nThis password can only be used once.\nDialog closes automatically after {t} seconds.": "Еднократна лозинка за „{u}“:\n\n  {otp}\n\nОваа лозинка може да се користи само еднаш.\nДијалогот автоматски се затвора по {t} секунди.",
   "Open Linux Shell": "Отворете го Linux Shell",
-  "Open TrueNAS CLI Shell": "Отворете го TrueNAS CLI Shell",
   "Open a Linux shell (bash/zsh).\n\nSuspends the TUI and opens your login shell.\nType \"exit\" or press Ctrl+D to return to the TUI.": "Отворете линукс школка (bash/zsh).\n\nГо суспендира TUI и ја отвора вашата школка за најавување.\nВнесете „излез“ или притиснете Ctrl+D за да се вратите во TUI.",
-  "Open the TrueNAS interactive CLI shell (midcli).\n\nReplaces the TUI with the full midcli command-line\ninterface. The TUI restarts after you exit midcli.": "Отворете ја интерактивната CLI школка TrueNAS (midcli).\n\nГо заменува TUI со целосната командна линија midcli\nинтерфејс. TUI се рестартира откако ќе излезете од midcli.",
   "Other Settings": "Други поставки",
   "Parent Interface": "Родителски интерфејс",
   "Password changed successfully.": "Лозинката е успешно променета.",
@@ -205,6 +202,5 @@
   "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back": "[↑↓] Навигација [Enter] Уреди [a] Додај [d] Избриши [q] Назад",
   "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back": "[↑↓] Навигација [Enter] Уреди [n] Ново [d] Избриши [a] Примени [p] Постојано [q] Назад",
   "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done": "[↑↓] Изберете [Enter] Уреди [a] Додај [d] Избриши [Esc] Готово",
-  "midcli is not available on this system.": "midcli не е достапен на овој систем.",
   "↑↓ Navigate  Enter Select  Esc Cancel": "↑↓ Навигација Enter Изберете Esc Cancel"
 }

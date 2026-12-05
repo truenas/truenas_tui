@@ -117,15 +117,12 @@
   "No provisioning URI returned from server.": "لم يتم إرجاع URI للتوفير من الخادم.",
   "No static routes configured.": "لم يتم تكوين أي مسارات ثابتة.",
   "No terminal QR code tool was found on this system.\n\nInstall \"qr\" or \"qrcode-terminal\" to use this feature.": "لم يتم العثور على أداة رمز الاستجابة السريعة الطرفية في هذا النظام.\n\nقم بتثبيت \"qr\" أو \"qrcode-terminal\" لاستخدام هذه الميزة.",
-  "Not Found": "لم يتم العثور عليه",
   "Not a valid member: {v}": "ليس عضوًا صالحًا: {v}",
   "Not a valid port: {v}": "منفذ غير صالح: {v}",
   "One-Time Password": "كلمة المرور لمرة واحدة",
   "One-time password for \"{u}\":\n\n  {otp}\n\nThis password can only be used once.\nDialog closes automatically after {t} seconds.": "كلمة المرور لمرة واحدة لـ \"{u}\":\n\n  {otp}\n\nلا يمكن استخدام كلمة المرور هذه إلا مرة واحدة.\nيتم إغلاق الحوار تلقائيًا بعد {t} ثانية.",
   "Open Linux Shell": "افتح لينكس شل",
-  "Open TrueNAS CLI Shell": "افتح TrueNAS CLI Shell",
   "Open a Linux shell (bash/zsh).\n\nSuspends the TUI and opens your login shell.\nType \"exit\" or press Ctrl+D to return to the TUI.": "افتح غلاف Linux (bash/zsh).\n\nيعلق TUI ويفتح غلاف تسجيل الدخول الخاص بك.\nاكتب \"exit\" أو اضغط على Ctrl+D للعودة إلى TUI.",
-  "Open the TrueNAS interactive CLI shell (midcli).\n\nReplaces the TUI with the full midcli command-line\ninterface. The TUI restarts after you exit midcli.": "افتح غلاف TrueNAS CLI التفاعلي (midcli).\n\nيستبدل TUI بسطر أوامر midcli الكامل\nواجهة. تتم إعادة تشغيل TUI بعد الخروج من midcli.",
   "Other Settings": "إعدادات أخرى",
   "Parent Interface": "واجهة الوالدين",
   "Password changed successfully.": "تم تغيير كلمة المرور بنجاح.",
@@ -205,6 +202,5 @@
   "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back": "[↑↓] التنقل [أدخل] تحرير [أ] إضافة [د] حذف [ف] رجوع",
   "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back": "[↑↓] التنقل [أدخل] تحرير [n] جديد [d] حذف [a] تطبيق [p] استمرار [q] رجوع",
   "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done": "[↑↓] حدد [أدخل] تحرير [أ] إضافة [د] حذف [خروج] تم",
-  "midcli is not available on this system.": "midcli غير متوفر في هذا النظام.",
   "↑↓ Navigate  Enter Select  Esc Cancel": "↑↓ انتقل أدخل حدد خروج إلغاء"
 }

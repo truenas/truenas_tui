@@ -117,15 +117,12 @@
   "No provisioning URI returned from server.": "ဆာဗာမှပြန်လာသော URI စီမံဆောင်ရွက်ပေးခြင်းမရှိပါ။",
   "No static routes configured.": "အငြိမ်လမ်းကြောင်းများကို ပြင်ဆင်သတ်မှတ်ထားခြင်းမရှိပါ။",
   "No terminal QR code tool was found on this system.\n\nInstall \"qr\" or \"qrcode-terminal\" to use this feature.": "ဤစနစ်တွင် Terminal QR ကုဒ်တူးလ်ကို ရှာမတွေ့ပါ။\n\nဤအင်္ဂါရပ်ကိုအသုံးပြုရန် \"qr\" သို့မဟုတ် \"qrcode-terminal\" ကို ထည့်သွင်းပါ။",
-  "Not Found": "မတွေ့ပါ။",
   "Not a valid member: {v}": "တရားဝင်အဖွဲ့ဝင်မဟုတ်ပါ- {v}",
   "Not a valid port: {v}": "မှန်ကန်သော ဆိပ်ကမ်းမဟုတ်ပါ- {v}",
   "One-Time Password": "တစ်ကြိမ်သုံးစကားဝှက်",
   "One-time password for \"{u}\":\n\n  {otp}\n\nThis password can only be used once.\nDialog closes automatically after {t} seconds.": "\"{u}\" အတွက် တစ်ကြိမ်သုံး စကားဝှက်-\n\n  {otp}\n\nဤစကားဝှက်ကို တစ်ကြိမ်သာ အသုံးပြုနိုင်သည်။\nဒိုင်ယာလော့ဂ်သည် {t} စက္ကန့်အကြာတွင် အလိုအလျောက်ပိတ်သည်။",
   "Open Linux Shell": "Linux Shell ကိုဖွင့်ပါ။",
-  "Open TrueNAS CLI Shell": "TrueNAS CLI Shell ကိုဖွင့်ပါ။",
   "Open a Linux shell (bash/zsh).\n\nSuspends the TUI and opens your login shell.\nType \"exit\" or press Ctrl+D to return to the TUI.": "Linux shell (bash/zsh) ကိုဖွင့်ပါ။\n\nTUI ကို ဆိုင်းငံ့ပြီး သင်၏ login shell ကိုဖွင့်ပါ။\nTUI သို့ပြန်သွားရန် \"ထွက်\" ဟုရိုက်ပါ သို့မဟုတ် Ctrl+D ကိုနှိပ်ပါ။",
-  "Open the TrueNAS interactive CLI shell (midcli).\n\nReplaces the TUI with the full midcli command-line\ninterface. The TUI restarts after you exit midcli.": "TrueNAS အပြန်အလှန်တုံ့ပြန်မှု CLI အခွံ (midcli) ကိုဖွင့်ပါ။\n\nTUI ကို midcli command-line အပြည့်အစုံဖြင့် အစားထိုးသည်။\nအင်တာဖေ့စ်။ သင် midcli မှထွက်ပြီးနောက် TUI သည် ပြန်လည်စတင်သည်။",
   "Other Settings": "အခြားဆက်တင်များ",
   "Parent Interface": "မိဘအင်တာဖေ့စ်",
   "Password changed successfully.": "စကားဝှက်ကို အောင်မြင်စွာ ပြောင်းလဲခဲ့သည်။",
@@ -205,6 +202,5 @@
   "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back": "[↑↓] လမ်းညွှန် [Enter] တည်းဖြတ် [a] Add [d] Delete [q] Back",
   "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back": "[↑↓] လမ်းညွှန် [Enter] Edit [n] New [d] Delete [a] Apply [p] Persist [q] Back",
   "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done": "[↑↓] [Enter] ကိုရွေးချယ်ပါ တည်းဖြတ် [a] Add [d] Delete [Esc] ပြီးပြီ",
-  "midcli is not available on this system.": "midcli ကို ဤစနစ်တွင် မရရှိနိုင်ပါ။",
   "↑↓ Navigate  Enter Select  Esc Cancel": "↑↓ သွားလာရန် Enter Esc Cancel ကိုရွေးချယ်ပါ။"
 }

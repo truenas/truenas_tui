@@ -106,15 +106,12 @@
   "No": "არა",
   "No local administrators found.": "ადგილობრივი ადმინისტრატორები ვერ მოიძებნა.",
   "No static routes configured.": "არ არის კონფიგურირებული სტატიკური მარშრუტები.",
-  "Not Found": "არ მოიძებნა",
   "Not a valid member: {v}": "არ არის სწორი წევრი: {v}",
   "Not a valid port: {v}": "არასწორი პორტი: {v}",
   "One-Time Password": "ერთჯერადი პაროლი",
   "One-time password for \"{u}\":\n\n  {otp}\n\nThis password can only be used once.\nDialog closes automatically after {t} seconds.": "ერთჯერადი პაროლი \"{u}\"-ისთვის:\n\n  {otp}\n\nამ პაროლის გამოყენება შესაძლებელია მხოლოდ ერთხელ.\nდიალოგი ავტომატურად იხურება {t} წამის შემდეგ.",
   "Open Linux Shell": "გახსენით Linux Shell",
-  "Open TrueNAS CLI Shell": "გახსენით TrueNAS CLI Shell",
   "Open a Linux shell (bash/zsh).\n\nSuspends the TUI and opens your login shell.\nType \"exit\" or press Ctrl+D to return to the TUI.": "გახსენით Linux გარსი (bash/zsh).\n\nაჩერებს TUI-ს და ხსნის თქვენს შესვლის გარსს.\nჩაწერეთ \"გასვლა\" ან დააჭირეთ Ctrl+D TUI-ში დასაბრუნებლად.",
-  "Open the TrueNAS interactive CLI shell (midcli).\n\nReplaces the TUI with the full midcli command-line\ninterface. The TUI restarts after you exit midcli.": "გახსენით TrueNAS ინტერაქტიული CLI გარსი (midcli).\n\nცვლის TUI-ს სრული midcli ბრძანების ხაზით\nინტერფეისი. TUI გადაიტვირთება midcli-დან გასვლის შემდეგ.",
   "Other Settings": "სხვა პარამეტრები",
   "Parent Interface": "მშობლის ინტერფეისი",
   "Password changed successfully.": "პაროლი წარმატებით შეიცვალა.",
@@ -186,6 +183,5 @@
   "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back": "[↑↓] ნავიგაცია [Enter] რედაქტირება [a] დამატება [d] წაშლა [q] უკან",
   "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back": "[↑↓] ნავიგაცია [Enter] Edit [n] ახალი [d] წაშლა [a] Apply [p] Persist [q] უკან",
   "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done": "[↑↓] აირჩიეთ [Enter] რედაქტირება [a] დამატება [d] წაშლა [Esc] შესრულებულია",
-  "midcli is not available on this system.": "midcli არ არის ხელმისაწვდომი ამ სისტემაში.",
   "↑↓ Navigate  Enter Select  Esc Cancel": "↑↓ ნავიგაცია Enter აირჩიეთ Esc Cancel"
 }

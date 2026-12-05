@@ -117,15 +117,12 @@
   "No provisioning URI returned from server.": "Gjin foarsjennings-URI werom fan tsjinner.",
   "No static routes configured.": "Gjin statyske rûtes ynsteld.",
   "No terminal QR code tool was found on this system.\n\nInstall \"qr\" or \"qrcode-terminal\" to use this feature.": "Gjin terminal QR-koade-ark is fûn op dit systeem.\n\nYnstallearje \"qr\" of \"qrcode-terminal\" om dizze funksje te brûken.",
-  "Not Found": "Net fûn",
   "Not a valid member: {v}": "Net in jildich lid: {v}",
   "Not a valid port: {v}": "Net in jildige poarte: {v}",
   "One-Time Password": "One-Time Wachtwurd",
   "One-time password for \"{u}\":\n\n  {otp}\n\nThis password can only be used once.\nDialog closes automatically after {t} seconds.": "Ienmalige wachtwurd foar \"{u}\":\n\n  {otp}\n\nDit wachtwurd kin mar ien kear brûkt wurde.\nIt dialoochfinster slút automatysk nei {t} sekonden.",
   "Open Linux Shell": "Iepenje Linux Shell",
-  "Open TrueNAS CLI Shell": "Iepenje TrueNAS CLI Shell",
   "Open a Linux shell (bash/zsh).\n\nSuspends the TUI and opens your login shell.\nType \"exit\" or press Ctrl+D to return to the TUI.": "Iepenje in Linux-shell (bash / zsh).\n\nSlút de TUI op en iepenet jo oanmeldshell.\nTyp \"ôfslute\" of druk op Ctrl+D om werom te gean nei de TUI.",
-  "Open the TrueNAS interactive CLI shell (midcli).\n\nReplaces the TUI with the full midcli command-line\ninterface. The TUI restarts after you exit midcli.": "Iepenje de TrueNAS ynteraktive CLI-shell (midcli).\n\nFerfangt de TUI mei de folsleine midcli kommando-rigel\nynterface. De TUI begjint op 'e nij nei't jo midcli ferlitte.",
   "Other Settings": "Oare ynstellings",
   "Parent Interface": "Parent Interface",
   "Password changed successfully.": "Wachtwurd mei súkses feroare.",
@@ -205,6 +202,5 @@
   "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back": "[↑↓] Navigearje [Enter] Bewurkje [a] Add [d] Wiskje [q] Back",
   "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back": "[↑↓] Navigearje [Enter] Bewurkje [n] Nij [d] Wiskje [a] Tapasse [p] Oanhâlde [q] Back",
   "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done": "[↑↓] Selektearje [Enter] Bewurkje [a] Add [d] Wiskje [Esc] Dien",
-  "midcli is not available on this system.": "midcli is net beskikber op dit systeem.",
   "↑↓ Navigate  Enter Select  Esc Cancel": "↑↓ Navigearje Enter Selektearje Esc Cancel"
 }

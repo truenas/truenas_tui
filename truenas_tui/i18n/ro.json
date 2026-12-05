@@ -117,15 +117,12 @@
   "No provisioning URI returned from server.": "Nu a fost returnat niciun URI de furnizare de la server.",
   "No static routes configured.": "Nu au fost configurate rute statice.",
   "No terminal QR code tool was found on this system.\n\nInstall \"qr\" or \"qrcode-terminal\" to use this feature.": "Nu a fost găsit niciun instrument de cod QR pentru terminal pe acest sistem.\n\nInstalați „qr” sau „qrcode-terminal” pentru a utiliza această caracteristică.",
-  "Not Found": "Nu a fost găsit",
   "Not a valid member: {v}": "Nu este un membru valid: {v}",
   "Not a valid port: {v}": "Nu este un port valid: {v}",
   "One-Time Password": "Parolă unică",
   "One-time password for \"{u}\":\n\n  {otp}\n\nThis password can only be used once.\nDialog closes automatically after {t} seconds.": "Parolă unică pentru „{u}”:\n\n  {otp}\n\nAceastă parolă poate fi folosită o singură dată.\nDialogul se închide automat după {t} secunde.",
   "Open Linux Shell": "Deschideți Linux Shell",
-  "Open TrueNAS CLI Shell": "Deschideți TrueNAS CLI Shell",
   "Open a Linux shell (bash/zsh).\n\nSuspends the TUI and opens your login shell.\nType \"exit\" or press Ctrl+D to return to the TUI.": "Deschideți un shell Linux (bash/zsh).\n\nSuspend TUI și deschide shell-ul de conectare.\nTastați „exit” sau apăsați Ctrl+D pentru a reveni la TUI.",
-  "Open the TrueNAS interactive CLI shell (midcli).\n\nReplaces the TUI with the full midcli command-line\ninterface. The TUI restarts after you exit midcli.": "Deschideți shell-ul CLI interactiv TrueNAS (midcli).\n\nÎnlocuiește TUI-ul cu linia de comandă midcli completă\ninterfață. TUI repornește după ce părăsiți midcli.",
   "Other Settings": "Alte setări",
   "Parent Interface": "Interfață părinte",
   "Password changed successfully.": "Parola a fost schimbată cu succes.",
@@ -205,6 +202,5 @@
   "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back": "[↑↓] Navigați [Enter] Editați [a] Adăugați [d] ștergeți [q] Înapoi",
   "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back": "[↑↓] Navigați [Enter] Editați [n] Nou [d] Ștergeți [a] Aplicați [p] Persiste [q] Înapoi",
   "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done": "[↑↓] Selectați [Enter] Editare [a] Adaugă [d] Șterge [Esc] Terminat",
-  "midcli is not available on this system.": "midcli nu este disponibil pe acest sistem.",
   "↑↓ Navigate  Enter Select  Esc Cancel": "↑↓ Navigați Enter Selectați Esc Cancel"
 }

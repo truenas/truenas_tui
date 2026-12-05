@@ -117,15 +117,12 @@
   "No provisioning URI returned from server.": "Dim URI darpariaethol wedi'i ddychwelyd o'r gweinydd.",
   "No static routes configured.": "Dim llwybrau sefydlog wedi'u ffurfweddu.",
   "No terminal QR code tool was found on this system.\n\nInstall \"qr\" or \"qrcode-terminal\" to use this feature.": "Ni chanfuwyd teclyn cod QR terfynell ar y system hon.\n\nGosod \"qr\" neu \"qrcode-terminal\" i ddefnyddio'r nodwedd hon.",
-  "Not Found": "Heb ei Ddarganfod",
   "Not a valid member: {v}": "Ddim yn aelod dilys: {v}",
   "Not a valid port: {v}": "Ddim yn borth dilys: {v}",
   "One-Time Password": "Cyfrinair Un Amser",
   "One-time password for \"{u}\":\n\n  {otp}\n\nThis password can only be used once.\nDialog closes automatically after {t} seconds.": "Cyfrinair un-tro ar gyfer \"{u}\":\n\n  {otp}\n\nDim ond unwaith y gellir defnyddio'r cyfrinair hwn.\nMae deialog yn cau'n awtomatig ar ôl {t} eiliad.",
   "Open Linux Shell": "Agor Linux Shell",
-  "Open TrueNAS CLI Shell": "Agor TrueNAS CLI Shell",
   "Open a Linux shell (bash/zsh).\n\nSuspends the TUI and opens your login shell.\nType \"exit\" or press Ctrl+D to return to the TUI.": "Agorwch gragen Linux (bash/zsh).\n\nYn atal y TUI ac yn agor eich cragen mewngofnodi.\nTeipiwch \"exit\" neu pwyswch Ctrl+D i ddychwelyd i'r TUI.",
-  "Open the TrueNAS interactive CLI shell (midcli).\n\nReplaces the TUI with the full midcli command-line\ninterface. The TUI restarts after you exit midcli.": "Agorwch gragen CLI ryngweithiol TrueNAS (midcli).\n\nYn disodli'r TUI gyda'r llinell orchymyn midcli lawn\nrhyngwyneb. Mae'r TUI yn ailgychwyn ar ôl i chi adael midcli.",
   "Other Settings": "Gosodiadau Eraill",
   "Parent Interface": "Rhyngwyneb Rhiant",
   "Password changed successfully.": "Cyfrinair wedi newid yn llwyddiannus.",
@@ -205,6 +202,5 @@
   "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back": "[↑↓] Navigate [Enter] Golygu [a] Ychwanegu [d] Dileu [q] Yn ôl",
   "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back": "[↑↓] Navigate [Enter] Golygu [n] Newydd [d] Dileu [a] Gwneud cais [p] Parhewch [q] Yn ôl",
   "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done": "[↑↓] Dewiswch [Rhowch] Golygu [a] Ychwanegu [d] Dileu [Esc] Wedi'i wneud",
-  "midcli is not available on this system.": "nid yw midcli ar gael ar y system hon.",
   "↑↓ Navigate  Enter Select  Esc Cancel": "↑↓ Navigate Enter Dewiswch Esc Diddymu"
 }

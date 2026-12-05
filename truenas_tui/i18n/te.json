@@ -117,15 +117,12 @@
   "No provisioning URI returned from server.": "సర్వర్ నుండి ఎటువంటి ప్రొవిజనింగ్ URI అందించబడలేదు.",
   "No static routes configured.": "స్థిర మార్గాలు ఏవీ కాన్ఫిగర్ చేయబడలేదు.",
   "No terminal QR code tool was found on this system.\n\nInstall \"qr\" or \"qrcode-terminal\" to use this feature.": "ఈ సిస్టమ్‌లో టెర్మినల్ QR కోడ్ సాధనం కనుగొనబడలేదు.\n\nఈ లక్షణాన్ని ఉపయోగించడానికి \"qr\" లేదా \"qrcode-terminal\"ని ఇన్‌స్టాల్ చేయండి.",
-  "Not Found": "దొరకలేదు",
   "Not a valid member: {v}": "చెల్లుబాటు అయ్యే సభ్యుడు కాదు: {v}",
   "Not a valid port: {v}": "చెల్లుబాటు అయ్యే పోర్ట్ కాదు: {v}",
   "One-Time Password": "వన్-టైమ్ పాస్‌వర్డ్",
   "One-time password for \"{u}\":\n\n  {otp}\n\nThis password can only be used once.\nDialog closes automatically after {t} seconds.": "\"{u}\" కోసం వన్-టైమ్ పాస్‌వర్డ్:\n\n  {otp}\n\nఈ పాస్‌వర్డ్‌ని ఒకసారి మాత్రమే ఉపయోగించవచ్చు.\nడైలాగ్ {t} సెకన్ల తర్వాత స్వయంచాలకంగా మూసివేయబడుతుంది.",
   "Open Linux Shell": "Linux షెల్ తెరవండి",
-  "Open TrueNAS CLI Shell": "TrueNAS CLI షెల్ తెరవండి",
   "Open a Linux shell (bash/zsh).\n\nSuspends the TUI and opens your login shell.\nType \"exit\" or press Ctrl+D to return to the TUI.": "Linux షెల్ (bash/zsh) తెరవండి.\n\nTUIని సస్పెండ్ చేస్తుంది మరియు మీ లాగిన్ షెల్‌ను తెరుస్తుంది.\nTUIకి తిరిగి రావడానికి \"నిష్క్రమించు\" అని టైప్ చేయండి లేదా Ctrl+D నొక్కండి.",
-  "Open the TrueNAS interactive CLI shell (midcli).\n\nReplaces the TUI with the full midcli command-line\ninterface. The TUI restarts after you exit midcli.": "TrueNAS ఇంటరాక్టివ్ CLI షెల్ (మిడ్‌క్లి) తెరవండి.\n\nTUIని పూర్తి midcli కమాండ్-లైన్‌తో భర్తీ చేస్తుంది\nఇంటర్ఫేస్. మీరు midcli నుండి నిష్క్రమించిన తర్వాత TUI పునఃప్రారంభించబడుతుంది.",
   "Other Settings": "ఇతర సెట్టింగ్‌లు",
   "Parent Interface": "పేరెంట్ ఇంటర్ఫేస్",
   "Password changed successfully.": "పాస్‌వర్డ్ విజయవంతంగా మార్చబడింది.",
@@ -205,6 +202,5 @@
   "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back": "[↑↓] నావిగేట్ [నమోదు] సవరించు [a] జోడించు [d] తొలగించు [q] వెనుకకు",
   "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back": "[↑↓] నావిగేట్ [నమోదు] సవరించు [n] కొత్త [d] తొలగించు [a] వర్తించు [p] కొనసాగించు [q] వెనుకకు",
   "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done": "[↑↓] ఎంచుకోండి [నమోదు చేయండి] సవరించండి [a] జోడించండి [d] తొలగించండి [Esc] పూర్తయింది",
-  "midcli is not available on this system.": "ఈ సిస్టమ్‌లో midcli అందుబాటులో లేదు.",
   "↑↓ Navigate  Enter Select  Esc Cancel": "↑↓ నావిగేట్ చేయండి ఎంటర్ ఎంచుకోండి Esc రద్దు చేయండి"
 }

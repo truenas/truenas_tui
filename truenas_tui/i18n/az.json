@@ -117,15 +117,12 @@
   "No provisioning URI returned from server.": "Serverdən heç bir təminat URI qaytarılmadı.",
   "No static routes configured.": "Statik marşrutlar konfiqurasiya edilməyib.",
   "No terminal QR code tool was found on this system.\n\nInstall \"qr\" or \"qrcode-terminal\" to use this feature.": "Bu sistemdə terminal QR kod aləti tapılmadı.\n\nBu funksiyadan istifadə etmək üçün \"qr\" və ya \"qrcode-terminal\" quraşdırın.",
-  "Not Found": "Tapılmadı",
   "Not a valid member: {v}": "Etibarlı üzv deyil: {v}",
   "Not a valid port: {v}": "Etibarlı port deyil: {v}",
   "One-Time Password": "Birdəfəlik parol",
   "One-time password for \"{u}\":\n\n  {otp}\n\nThis password can only be used once.\nDialog closes automatically after {t} seconds.": "\"{u}\" üçün birdəfəlik parol:\n\n  {otp}\n\nBu parol yalnız bir dəfə istifadə edilə bilər.\nDialoq {t} saniyədən sonra avtomatik bağlanır.",
   "Open Linux Shell": "Linux Shell-i açın",
-  "Open TrueNAS CLI Shell": "TrueNAS CLI Shell-i açın",
   "Open a Linux shell (bash/zsh).\n\nSuspends the TUI and opens your login shell.\nType \"exit\" or press Ctrl+D to return to the TUI.": "Linux qabığını açın (bash/zsh).\n\nTUI-ni dayandırır və giriş qabığını açır.\nTUI-yə qayıtmaq üçün \"exit\" yazın və ya Ctrl+D düymələrini basın.",
-  "Open the TrueNAS interactive CLI shell (midcli).\n\nReplaces the TUI with the full midcli command-line\ninterface. The TUI restarts after you exit midcli.": "TrueNAS interaktiv CLI qabığını (midcli) açın.\n\nTUI-ni tam midcli əmr xətti ilə əvəz edir\ninterfeys. Siz midcli-dən çıxdıqdan sonra TUI yenidən işə düşür.",
   "Other Settings": "Digər Parametrlər",
   "Parent Interface": "Ana İnterfeys",
   "Password changed successfully.": "Parol uğurla dəyişdirildi.",
@@ -205,6 +202,5 @@
   "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back": "[↑↓] Naviqasiya edin [Enter] Redaktə et [a] Əlavə et [d] Sil [q] Geri",
   "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back": "[↑↓] Naviqasiya edin [Daxil et] Redaktə et [n] Yeni [d] Sil [a] Tətbiq et [p] Davam et [q] Geri",
   "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done": "[↑↓] Seçin [Enter] Redaktə et [a] Əlavə et [d] Sil [Esc] Tamamlandı",
-  "midcli is not available on this system.": "midcli bu sistemdə mövcud deyil.",
   "↑↓ Navigate  Enter Select  Esc Cancel": "↑↓ Naviqasiya Daxil edin Esc Ləğv et seçin"
 }

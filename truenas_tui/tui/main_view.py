@@ -9,9 +9,9 @@ Layout (legacy --menu mode)::
   │ >  1. Network interfaces     │                                           │
   │    2. Network settings       │  <right pane – plugin desc or sysinfo>    │
   │    ...                       │                                           │
-  │   10. Shutdown               │                                           │
+  │    9. Shutdown               │                                           │
   ├──────────────────────────────────────────────────────────────────────────┤
-  │ Enter an option from 1-10:  ↑↓ Navigate  Enter Select  ^D/q Quit        │
+  │ Enter an option from 1-9:  ↑↓ Navigate  Enter Select  ^D/q Quit         │
   └──────────────────────────────────────────────────────────────────────────┘
 
 Layout (default mode)::
@@ -33,7 +33,7 @@ Right-pane modes:
 
 Keyboard shortcuts:
   Legacy mode only:
-    1–9     – activate the menu item with that number
+    a number, then Enter – activate the menu item with that number, as in midcli
   Default mode only:
     s       – open the TUI settings form
   Both modes:
@@ -98,6 +98,7 @@ class MainView:
         self._info_next_refresh = time.monotonic() + _INFO_REFRESH_SECS
         self._resize_pending = False
         self._reload_pending = False
+        self._typed = ""  # The digits of a menu number, in --menu mode.
         self._kernel_messages = kernel_messages
         self._kmsg_redraw_at: float | None = None
         self._wakeup_fd = -1
@@ -133,6 +134,7 @@ class MainView:
             elif key in (ord("q"), ord("Q")):  # quit
                 break
             elif key == 27:  # Esc – back to info view
+                self._typed = ""
                 self._info_mode = True
                 self._info_next_refresh = time.monotonic() + _INFO_REFRESH_SECS
             elif key == curses.KEY_UP:
@@ -143,16 +145,23 @@ class MainView:
                 self.selected = min(len(self.plugins) - 1, self.selected + 1)
             elif key in (ord("\n"), ord("\r"), curses.KEY_ENTER):
                 self._info_mode = False
-                if self.plugins:
+                if self._typed:
+                    # A typed number selects that item, as in midcli. midcli also
+                    # ignores a number that is not in the menu.
+                    idx = int(self._typed) - 1
+                    self._typed = ""
+                    if 0 <= idx < len(self.plugins):
+                        self.selected = idx
+                        self._run_plugin(self.plugins[idx])
+                elif self.plugins:
                     self._run_plugin(self.plugins[self.selected])
             elif key in (ord("r"), ord("R")):
                 self._refresh_info()
-            elif self._menu_mode and ord("1") <= key <= ord("9"):
-                idx = key - ord("1")
-                if idx < len(self.plugins):
-                    self._info_mode = False
-                    self.selected = idx
-                    self._run_plugin(self.plugins[idx])
+            elif self._menu_mode and ord("0") <= key <= ord("9"):
+                if len(self._typed) < len(str(len(self.plugins))):
+                    self._typed += chr(key)
+            elif self._menu_mode and key in (curses.KEY_BACKSPACE, 127, 8):
+                self._typed = self._typed[:-1]
             elif key in (ord("s"), ord("S")) and not self._menu_mode:
                 self._run_plugin(TuiSettingsPlugin())
 
@@ -447,7 +456,7 @@ class MainView:
 
     def _draw_footer(self, sh: int, sw: int) -> None:
         if self._menu_mode:
-            prompt = f" Enter an option from 1-{len(self.plugins)}: "
+            prompt = f" Enter an option from 1-{len(self.plugins)}: {self._typed}"
             if self._info_mode:
                 keys = "↑↓/Enter Navigate/Select   r Refresh   ^D/q Quit"
             else:

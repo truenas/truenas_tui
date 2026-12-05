@@ -117,15 +117,12 @@
   "No provisioning URI returned from server.": "സെർവറിൽ നിന്ന് പ്രൊവിഷനിംഗ് യുആർഐ ഒന്നും നൽകിയിട്ടില്ല.",
   "No static routes configured.": "സ്റ്റാറ്റിക് റൂട്ടുകളൊന്നും കോൺഫിഗർ ചെയ്തിട്ടില്ല.",
   "No terminal QR code tool was found on this system.\n\nInstall \"qr\" or \"qrcode-terminal\" to use this feature.": "ഈ സിസ്റ്റത്തിൽ ടെർമിനൽ QR കോഡ് ടൂളൊന്നും കണ്ടെത്തിയില്ല.\n\nഈ സവിശേഷത ഉപയോഗിക്കുന്നതിന് \"qr\" അല്ലെങ്കിൽ \"qrcode-terminal\" ഇൻസ്റ്റാൾ ചെയ്യുക.",
-  "Not Found": "കണ്ടെത്തിയില്ല",
   "Not a valid member: {v}": "സാധുവായ അംഗമല്ല: {v}",
   "Not a valid port: {v}": "സാധുവായ പോർട്ട് അല്ല: {v}",
   "One-Time Password": "ഒറ്റത്തവണ പാസ്‌വേഡ്",
   "One-time password for \"{u}\":\n\n  {otp}\n\nThis password can only be used once.\nDialog closes automatically after {t} seconds.": "\"{u}\" എന്നതിനായുള്ള ഒറ്റത്തവണ പാസ്‌വേഡ്:\n\n  {otp}\n\nഈ പാസ്‌വേഡ് ഒരു തവണ മാത്രമേ ഉപയോഗിക്കാൻ കഴിയൂ.\n{t} സെക്കൻഡുകൾക്ക് ശേഷം ഡയലോഗ് സ്വയമേവ അടയുന്നു.",
   "Open Linux Shell": "Linux Shell തുറക്കുക",
-  "Open TrueNAS CLI Shell": "TrueNAS CLI ഷെൽ തുറക്കുക",
   "Open a Linux shell (bash/zsh).\n\nSuspends the TUI and opens your login shell.\nType \"exit\" or press Ctrl+D to return to the TUI.": "ഒരു Linux ഷെൽ തുറക്കുക (bash/zsh).\n\nTUI താൽക്കാലികമായി നിർത്തി നിങ്ങളുടെ ലോഗിൻ ഷെൽ തുറക്കുന്നു.\nTUI-ലേക്ക് മടങ്ങാൻ \"എക്സിറ്റ്\" എന്ന് ടൈപ്പ് ചെയ്യുക അല്ലെങ്കിൽ Ctrl+D അമർത്തുക.",
-  "Open the TrueNAS interactive CLI shell (midcli).\n\nReplaces the TUI with the full midcli command-line\ninterface. The TUI restarts after you exit midcli.": "TrueNAS ഇൻ്ററാക്ടീവ് CLI ഷെൽ (മിഡ്ക്ലി) തുറക്കുക.\n\nപൂർണ്ണ മിഡ്‌ക്ലി കമാൻഡ്-ലൈൻ ഉപയോഗിച്ച് TUI മാറ്റിസ്ഥാപിക്കുന്നു\nഇൻ്റർഫേസ്. നിങ്ങൾ മിഡ്‌ക്ലിയിൽ നിന്ന് പുറത്തുകടന്നതിന് ശേഷം TUI പുനരാരംഭിക്കുന്നു.",
   "Other Settings": "മറ്റ് ക്രമീകരണങ്ങൾ",
   "Parent Interface": "പാരൻ്റ് ഇൻ്റർഫേസ്",
   "Password changed successfully.": "പാസ്‌വേഡ് വിജയകരമായി മാറ്റി.",
@@ -205,6 +202,5 @@
   "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back": "[↑↓] നാവിഗേറ്റ് [എൻറർ] എഡിറ്റ് [a] ചേർക്കുക [d] ഇല്ലാതാക്കുക [q] തിരികെ",
   "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back": "[↑↓] നാവിഗേറ്റ് ചെയ്യുക [എൻറർ] എഡിറ്റ് ചെയ്യുക [n] പുതിയത് [d] ഇല്ലാതാക്കുക [a] പ്രയോഗിക്കുക [p] തുടരുക [q] തിരികെ",
   "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done": "[↑↓] തിരഞ്ഞെടുക്കുക [Enter] എഡിറ്റ് ചെയ്യുക [a] ചേർക്കുക [d] ഇല്ലാതാക്കുക [Esc] ചെയ്തു",
-  "midcli is not available on this system.": "midcli ഈ സിസ്റ്റത്തിൽ ലഭ്യമല്ല.",
   "↑↓ Navigate  Enter Select  Esc Cancel": "↑↓ നാവിഗേറ്റ് ചെയ്യുക എൻ്റർ തിരഞ്ഞെടുക്കുക Esc റദ്ദാക്കുക"
 }

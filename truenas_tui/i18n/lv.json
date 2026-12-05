@@ -117,15 +117,12 @@
   "No provisioning URI returned from server.": "No servera netika atgriezts nodrošinājuma URI.",
   "No static routes configured.": "Nav konfigurētu statisku maršrutu.",
   "No terminal QR code tool was found on this system.\n\nInstall \"qr\" or \"qrcode-terminal\" to use this feature.": "Šajā sistēmā netika atrasts neviens termināļa QR koda rīks.\n\nLai izmantotu šo funkciju, instalējiet \"qr\" vai \"qrcode-terminal\".",
-  "Not Found": "Nav atrasts",
   "Not a valid member: {v}": "Nav derīgs dalībnieks: {v}",
   "Not a valid port: {v}": "Nav derīgs ports: {v}",
   "One-Time Password": "Vienreizēja parole",
   "One-time password for \"{u}\":\n\n  {otp}\n\nThis password can only be used once.\nDialog closes automatically after {t} seconds.": "Vienreizēja parole \"{u}\":\n\n  {otp}\n\nŠo paroli var izmantot tikai vienu reizi.\nDialogs tiek automātiski aizvērts pēc {t} sekundēm.",
   "Open Linux Shell": "Atveriet Linux Shell",
-  "Open TrueNAS CLI Shell": "Atveriet TrueNAS CLI apvalku",
   "Open a Linux shell (bash/zsh).\n\nSuspends the TUI and opens your login shell.\nType \"exit\" or press Ctrl+D to return to the TUI.": "Atveriet Linux apvalku (bash/zsh).\n\nAptur TUI darbību un atver jūsu pieteikšanās čaulu.\nIerakstiet \"exit\" vai nospiediet Ctrl+D, lai atgrieztos TUI.",
-  "Open the TrueNAS interactive CLI shell (midcli).\n\nReplaces the TUI with the full midcli command-line\ninterface. The TUI restarts after you exit midcli.": "Atveriet TrueNAS interaktīvo CLI apvalku (midcli).\n\nAizstāj TUI ar pilnu midcli komandrindu\nsaskarne. TUI tiek restartēts pēc midcli iziešanas.",
   "Other Settings": "Citi iestatījumi",
   "Parent Interface": "Vecāku saskarne",
   "Password changed successfully.": "Parole veiksmīgi nomainīta.",
@@ -205,6 +202,5 @@
   "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back": "[↑↓] Navigēt [Ievadīt] Rediģēt [a] Pievienot [d] Dzēst [q] Atpakaļ",
   "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back": "[↑↓] Pārvietoties [Ievadīt] Rediģēt [n] Jauns [d] Dzēst [a] Lietot [p] Pastāvēt [q] Atpakaļ",
   "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done": "[↑↓] Izvēlieties [Enter] Rediģēt [a] Pievienot [d] Dzēst [Esc] Gatavs",
-  "midcli is not available on this system.": "midcli šajā sistēmā nav pieejams.",
   "↑↓ Navigate  Enter Select  Esc Cancel": "↑↓ Pārvietojieties Enter Izvēlieties Esc Atcelt"
 }

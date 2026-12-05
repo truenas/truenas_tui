@@ -276,8 +276,8 @@ def test_number_key_activates_plugin(stdscr):
     session = _make_session()
     plugin = _make_plugin()
     view = _make_view(stdscr, session, [plugin], menu_mode=True)
-    # '1' activates the first plugin, then 'q' quits
-    stdscr.getch.side_effect = [ord("1"), ord("q")]
+    # '1' and Enter activate the first plugin, then 'q' quits
+    stdscr.getch.side_effect = [ord("1"), ord("\n"), ord("q")]
 
     with (
         patch("curses.curs_set"),
@@ -533,3 +533,40 @@ def test_closed_terminal_exits(stdscr):
         view._wait_for_key()
         with pytest.raises(HardExit):
             view._wait_for_key()
+
+
+def _menu_view(stdscr, count):
+    session = _make_session()
+    plugins = [_make_plugin(f"Item {i}") for i in range(count)]
+    return _make_view(stdscr, session, plugins, menu_mode=True), session, plugins
+
+
+def test_two_digit_number_activates_plugin(stdscr):
+    view, session, plugins = _menu_view(stdscr, 12)
+    stdscr.getch.side_effect = [ord("1"), ord("1"), ord("\n"), ord("q")]
+    _run_with_patches(view, stdscr)
+    plugins[10].run.assert_called_once_with(stdscr, session)
+
+
+@pytest.mark.parametrize("number", ["0", "3"])
+def test_number_not_in_menu_is_ignored(stdscr, number):
+    view, _, plugins = _menu_view(stdscr, 2)
+    stdscr.getch.side_effect = [ord(number), ord("\n"), ord("q")]
+    _run_with_patches(view, stdscr)
+    for plugin in plugins:
+        plugin.run.assert_not_called()
+
+
+def test_backspace_corrects_the_number(stdscr):
+    view, session, plugins = _menu_view(stdscr, 3)
+    stdscr.getch.side_effect = [ord("3"), 127, ord("2"), ord("\n"), ord("q")]
+    _run_with_patches(view, stdscr)
+    plugins[1].run.assert_called_once_with(stdscr, session)
+    plugins[2].run.assert_not_called()
+
+
+def test_digit_alone_does_not_activate(stdscr):
+    view, _, plugins = _menu_view(stdscr, 3)
+    stdscr.getch.side_effect = [ord("2"), ord("q")]
+    _run_with_patches(view, stdscr)
+    plugins[1].run.assert_not_called()

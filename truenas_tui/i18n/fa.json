@@ -117,15 +117,12 @@
   "No provisioning URI returned from server.": "هیچ URI تامینی از سرور برگردانده نشد.",
   "No static routes configured.": "هیچ مسیر ثابتی پیکربندی نشده است.",
   "No terminal QR code tool was found on this system.\n\nInstall \"qr\" or \"qrcode-terminal\" to use this feature.": "هیچ ابزار کد QR ترمینال در این سیستم یافت نشد.\n\nبرای استفاده از این ویژگی، «qr» یا «qrcode-terminal» را نصب کنید.",
-  "Not Found": "یافت نشد",
   "Not a valid member: {v}": "عضو معتبری نیست: {v}",
   "Not a valid port: {v}": "پورت معتبر نیست: {v}",
   "One-Time Password": "رمز یکبار مصرف",
   "One-time password for \"{u}\":\n\n  {otp}\n\nThis password can only be used once.\nDialog closes automatically after {t} seconds.": "رمز عبور یکبار مصرف برای \"{u}\":\n\n  {otp}\n\nاین رمز عبور فقط یک بار قابل استفاده است.\nگفتگو پس از {t} ثانیه به طور خودکار بسته می شود.",
   "Open Linux Shell": "لینوکس شل را باز کنید",
-  "Open TrueNAS CLI Shell": "TrueNAS CLI Shell را باز کنید",
   "Open a Linux shell (bash/zsh).\n\nSuspends the TUI and opens your login shell.\nType \"exit\" or press Ctrl+D to return to the TUI.": "یک پوسته لینوکس (bash/zsh) را باز کنید.\n\nTUI را به حالت تعلیق در می آورد و پوسته ورود شما را باز می کند.\n\"exit\" را تایپ کنید یا Ctrl+D را فشار دهید تا به TUI برگردید.",
-  "Open the TrueNAS interactive CLI shell (midcli).\n\nReplaces the TUI with the full midcli command-line\ninterface. The TUI restarts after you exit midcli.": "پوسته CLI تعاملی TrueNAS (midcli) را باز کنید.\n\nTUI را با خط فرمان کامل midcli جایگزین می کند\nرابط. پس از خروج از midcli، TUI مجدداً راه اندازی می شود.",
   "Other Settings": "تنظیمات دیگر",
   "Parent Interface": "رابط والدین",
   "Password changed successfully.": "رمز عبور با موفقیت تغییر کرد.",
@@ -205,6 +202,5 @@
   "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back": "[↑↓] پیمایش [ورود] ویرایش [a] افزودن [d] حذف [q] برگشت",
   "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back": "[↑↓] پیمایش [ورود] ویرایش [n] جدید [d] حذف [a] اعمال [p] ادامه [q] برگشت",
   "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done": "[↑↓] [Enter] را انتخاب کنید ویرایش [a] افزودن [d] حذف [Esc] انجام شد",
-  "midcli is not available on this system.": "midcli در این سیستم موجود نیست.",
   "↑↓ Navigate  Enter Select  Esc Cancel": "↑↓ پیمایش Enter را انتخاب کنید Esc Cancel"
 }

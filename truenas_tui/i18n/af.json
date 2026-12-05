@@ -117,15 +117,12 @@
   "No provisioning URI returned from server.": "Geen voorsiening-URI is van bediener af teruggestuur nie.",
   "No static routes configured.": "Geen statiese roetes opgestel nie.",
   "No terminal QR code tool was found on this system.\n\nInstall \"qr\" or \"qrcode-terminal\" to use this feature.": "Geen terminale QR-kode-instrument is op hierdie stelsel gevind nie.\n\nInstalleer \"qr\" of \"qrcode-terminal\" om hierdie kenmerk te gebruik.",
-  "Not Found": "Nie gevind nie",
   "Not a valid member: {v}": "Nie 'n geldige lid nie: {v}",
   "Not a valid port: {v}": "Nie 'n geldige poort nie: {v}",
   "One-Time Password": "Eenmalige wagwoord",
   "One-time password for \"{u}\":\n\n  {otp}\n\nThis password can only be used once.\nDialog closes automatically after {t} seconds.": "Eenmalige wagwoord vir \"{u}\":\n\n  {otp}\n\nHierdie wagwoord kan slegs een keer gebruik word.\nDialoog sluit outomaties na {t} sekondes.",
   "Open Linux Shell": "Maak Linux Shell oop",
-  "Open TrueNAS CLI Shell": "Maak TrueNAS CLI Shell oop",
   "Open a Linux shell (bash/zsh).\n\nSuspends the TUI and opens your login shell.\nType \"exit\" or press Ctrl+D to return to the TUI.": "Maak 'n Linux-dop oop (bash/zsh).\n\nSkors die TUI op en maak jou aanmelddop oop.\nTik \"exit\" of druk Ctrl+D om terug te keer na die TUI.",
-  "Open the TrueNAS interactive CLI shell (midcli).\n\nReplaces the TUI with the full midcli command-line\ninterface. The TUI restarts after you exit midcli.": "Maak die TrueNAS interaktiewe CLI-dop (midcli) oop.\n\nVervang die TUI met die volledige midcli-opdragreël\nkoppelvlak. Die TUI begin weer nadat jy midcli verlaat het.",
   "Other Settings": "Ander instellings",
   "Parent Interface": "Ouer-koppelvlak",
   "Password changed successfully.": "Wagwoord suksesvol verander.",
@@ -205,6 +202,5 @@
   "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back": "[↑↓] Navigeer [Enter] Wysig [a] Voeg by [d] Skrap [q] Terug",
   "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back": "[↑↓] Navigeer [Enter] Wysig [n] Nuut [d] Skrap [a] Pas toe [p] Volhard [q] Terug",
   "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done": "[↑↓] Kies [Enter] Wysig [a] Voeg [d] Skrap [Esc] Klaar",
-  "midcli is not available on this system.": "midcli is nie op hierdie stelsel beskikbaar nie.",
   "↑↓ Navigate  Enter Select  Esc Cancel": "↑↓ Navigeer Enter Kies Esc Kanselleer"
 }

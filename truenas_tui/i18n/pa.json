@@ -117,15 +117,12 @@
   "No provisioning URI returned from server.": "ਸਰਵਰ ਤੋਂ ਕੋਈ ਪ੍ਰੋਵਿਜ਼ਨਿੰਗ URI ਵਾਪਸ ਨਹੀਂ ਆਇਆ।",
   "No static routes configured.": "ਕੋਈ ਸਥਿਰ ਰੂਟ ਕੌਂਫਿਗਰ ਨਹੀਂ ਕੀਤੇ ਗਏ ਹਨ।",
   "No terminal QR code tool was found on this system.\n\nInstall \"qr\" or \"qrcode-terminal\" to use this feature.": "ਇਸ ਸਿਸਟਮ 'ਤੇ ਕੋਈ ਟਰਮੀਨਲ QR ਕੋਡ ਟੂਲ ਨਹੀਂ ਮਿਲਿਆ।\n\nਇਸ ਵਿਸ਼ੇਸ਼ਤਾ ਦੀ ਵਰਤੋਂ ਕਰਨ ਲਈ \"qr\" ਜਾਂ \"qrcode-terminal\" ਸਥਾਪਤ ਕਰੋ।",
-  "Not Found": "ਨਹੀਂ ਲਭਿਆ",
   "Not a valid member: {v}": "ਵੈਧ ਮੈਂਬਰ ਨਹੀਂ ਹੈ: {v}",
   "Not a valid port: {v}": "ਵੈਧ ਪੋਰਟ ਨਹੀਂ ਹੈ: {v}",
   "One-Time Password": "ਵਨ-ਟਾਈਮ ਪਾਸਵਰਡ",
   "One-time password for \"{u}\":\n\n  {otp}\n\nThis password can only be used once.\nDialog closes automatically after {t} seconds.": "\"{u}\" ਲਈ ਵਨ-ਟਾਈਮ ਪਾਸਵਰਡ:\n\n  {otp}\n\nਇਹ ਪਾਸਵਰਡ ਸਿਰਫ਼ ਇੱਕ ਵਾਰ ਵਰਤਿਆ ਜਾ ਸਕਦਾ ਹੈ।\nਡਾਇਲਾਗ {t} ਸਕਿੰਟਾਂ ਬਾਅਦ ਆਪਣੇ ਆਪ ਬੰਦ ਹੋ ਜਾਂਦਾ ਹੈ।",
   "Open Linux Shell": "ਲੀਨਕਸ ਸ਼ੈੱਲ ਖੋਲ੍ਹੋ",
-  "Open TrueNAS CLI Shell": "TrueNAS CLI ਸ਼ੈੱਲ ਖੋਲ੍ਹੋ",
   "Open a Linux shell (bash/zsh).\n\nSuspends the TUI and opens your login shell.\nType \"exit\" or press Ctrl+D to return to the TUI.": "ਲੀਨਕਸ ਸ਼ੈੱਲ ਖੋਲ੍ਹੋ (bash/zsh)।\n\nTUI ਨੂੰ ਮੁਅੱਤਲ ਕਰਦਾ ਹੈ ਅਤੇ ਤੁਹਾਡੇ ਲੌਗਇਨ ਸ਼ੈੱਲ ਨੂੰ ਖੋਲ੍ਹਦਾ ਹੈ।\nTUI 'ਤੇ ਵਾਪਸ ਜਾਣ ਲਈ \"ਐਗਜ਼ਿਟ\" ਟਾਈਪ ਕਰੋ ਜਾਂ Ctrl+D ਦਬਾਓ।",
-  "Open the TrueNAS interactive CLI shell (midcli).\n\nReplaces the TUI with the full midcli command-line\ninterface. The TUI restarts after you exit midcli.": "TrueNAS ਇੰਟਰਐਕਟਿਵ CLI ਸ਼ੈੱਲ (midcli) ਖੋਲ੍ਹੋ।\n\nTUI ਨੂੰ ਪੂਰੀ midcli ਕਮਾਂਡ-ਲਾਈਨ ਨਾਲ ਬਦਲਦਾ ਹੈ\nਇੰਟਰਫੇਸ. ਤੁਹਾਡੇ ਮਿਡਕਲੀ ਤੋਂ ਬਾਹਰ ਆਉਣ ਤੋਂ ਬਾਅਦ TUI ਮੁੜ ਚਾਲੂ ਹੋ ਜਾਂਦਾ ਹੈ।",
   "Other Settings": "ਹੋਰ ਸੈਟਿੰਗਾਂ",
   "Parent Interface": "ਪੇਰੈਂਟ ਇੰਟਰਫੇਸ",
   "Password changed successfully.": "ਪਾਸਵਰਡ ਸਫਲਤਾਪੂਰਵਕ ਬਦਲਿਆ ਗਿਆ।",
@@ -205,6 +202,5 @@
   "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back": "[↑↓] ਨੈਵੀਗੇਟ ਕਰੋ [Enter] ਸੰਪਾਦਿਤ ਕਰੋ [a] ਸ਼ਾਮਲ ਕਰੋ [d] ਮਿਟਾਓ [q] ਪਿੱਛੇ",
   "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back": "[↑↓] ਨੈਵੀਗੇਟ [ਐਂਟਰ] ਸੰਪਾਦਿਤ ਕਰੋ [n] ਨਵਾਂ [d] ਮਿਟਾਓ [a] ਲਾਗੂ ਕਰੋ [ਪੀ] ਜਾਰੀ ਰੱਖੋ [q] ਪਿੱਛੇ",
   "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done": "[↑↓] ਚੁਣੋ [Enter] ਸੰਪਾਦਿਤ ਕਰੋ [a] ਸ਼ਾਮਲ ਕਰੋ [d] ਮਿਟਾਓ [Esc] ਹੋ ਗਿਆ",
-  "midcli is not available on this system.": "midcli ਇਸ ਸਿਸਟਮ 'ਤੇ ਉਪਲਬਧ ਨਹੀਂ ਹੈ।",
   "↑↓ Navigate  Enter Select  Esc Cancel": "↑↓ ਨੈਵੀਗੇਟ Enter Esc Cancel ਚੁਣੋ"
 }

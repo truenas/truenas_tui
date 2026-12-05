@@ -112,11 +112,11 @@ def test_ctrl_d_exits_from_menu():
 
 
 def test_plugin_active_ctrl_d_still_exits():
-    """CTRL+D exits cleanly even when a plugin is open (key '1' activated it)."""
+    """CTRL+D exits cleanly even when a plugin is open ('1' and Enter opened it)."""
     child = _spawn()
     try:
         child.expect("Enter an option from 1-", timeout=10)
-        child.send("1")
+        child.send("1\r")
         child.sendline(CONTROL_D)
         child.expect(pexpect.EOF, timeout=5)
     finally:

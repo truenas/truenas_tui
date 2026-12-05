@@ -117,15 +117,12 @@
   "No provisioning URI returned from server.": "គ្មានការផ្តល់ URI ត្រឡប់ពីម៉ាស៊ីនមេទេ។",
   "No static routes configured.": "គ្មានផ្លូវឋិតិវន្តដែលបានកំណត់រចនាសម្ព័ន្ធទេ។",
   "No terminal QR code tool was found on this system.\n\nInstall \"qr\" or \"qrcode-terminal\" to use this feature.": "គ្មានឧបករណ៍កូដ QR ស្ថានីយត្រូវបានរកឃើញនៅលើប្រព័ន្ធនេះទេ។\n\nដំឡើង \"qr\" ឬ \"qrcode-terminal\" ដើម្បីប្រើមុខងារនេះ។",
-  "Not Found": "រកមិនឃើញ",
   "Not a valid member: {v}": "មិន​មែន​ជា​សមាជិក​ត្រឹមត្រូវ៖ {v}",
   "Not a valid port: {v}": "មិនមែនជាច្រកត្រឹមត្រូវទេ៖ {v}",
   "One-Time Password": "ពាក្យសម្ងាត់តែម្តង",
   "One-time password for \"{u}\":\n\n  {otp}\n\nThis password can only be used once.\nDialog closes automatically after {t} seconds.": "ពាក្យសម្ងាត់ប្រើតែមួយដងសម្រាប់ \"{u}\"៖\n\n  {otp}\n\nពាក្យសម្ងាត់នេះអាចប្រើបានតែម្តងប៉ុណ្ណោះ។\nប្រអប់បិទដោយស្វ័យប្រវត្តិបន្ទាប់ពី {t} វិនាទី។",
   "Open Linux Shell": "បើក Linux Shell",
-  "Open TrueNAS CLI Shell": "បើក TrueNAS CLI Shell",
   "Open a Linux shell (bash/zsh).\n\nSuspends the TUI and opens your login shell.\nType \"exit\" or press Ctrl+D to return to the TUI.": "បើកសែលលីនុច (bash/zsh) ។\n\nផ្អាក TUI ហើយបើកសែលចូលរបស់អ្នក។\nវាយ \"ចេញ\" ឬចុច Ctrl+D ដើម្បីត្រឡប់ទៅ TUI វិញ។",
-  "Open the TrueNAS interactive CLI shell (midcli).\n\nReplaces the TUI with the full midcli command-line\ninterface. The TUI restarts after you exit midcli.": "បើកសែល CLI អន្តរកម្ម TrueNAS (midcli) ។\n\nជំនួស TUI ជាមួយបន្ទាត់ពាក្យបញ្ជា midcli ពេញលេញ\nចំណុចប្រទាក់។ TUI ចាប់ផ្តើមឡើងវិញបន្ទាប់ពីអ្នកចេញពី midcli ។",
   "Other Settings": "ការកំណត់ផ្សេងទៀត។",
   "Parent Interface": "ចំណុចប្រទាក់មេ",
   "Password changed successfully.": "បានផ្លាស់ប្តូរពាក្យសម្ងាត់ដោយជោគជ័យ។",
@@ -205,6 +202,5 @@
   "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back": "[↑↓] រុករក [បញ្ចូល] កែសម្រួល [ក] បន្ថែម [ឃ] លុប [q] ថយក្រោយ",
   "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back": "[↑↓] រុករក [បញ្ចូល] កែសម្រួល [n] ថ្មី [ឃ] លុប [a] អនុវត្ត [p] បន្ត [q] ត្រឡប់",
   "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done": "[↑↓] ជ្រើសរើស [Enter] Edit [a] Add [d] Delete [Esc] Done",
-  "midcli is not available on this system.": "midcli មិនមាននៅលើប្រព័ន្ធនេះទេ។",
   "↑↓ Navigate  Enter Select  Esc Cancel": "↑↓ រុករក Enter ជ្រើសរើស Esc Cancel"
 }

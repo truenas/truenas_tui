@@ -117,15 +117,12 @@
   "No provisioning URI returned from server.": "С сервера не возвращен URI подготовки.",
   "No static routes configured.": "Статические маршруты не настроены.",
   "No terminal QR code tool was found on this system.\n\nInstall \"qr\" or \"qrcode-terminal\" to use this feature.": "В этой системе не найден инструмент QR-кода терминала.\n\nУстановите «qr» или «qrcode-terminal», чтобы использовать эту функцию.",
-  "Not Found": "Не найдено",
   "Not a valid member: {v}": "Недействительный участник: {v}",
   "Not a valid port: {v}": "Недопустимый порт: {v}",
   "One-Time Password": "Одноразовый пароль",
   "One-time password for \"{u}\":\n\n  {otp}\n\nThis password can only be used once.\nDialog closes automatically after {t} seconds.": "Одноразовый пароль для «{u}»:\n\n  {отп}\n\nЭтот пароль можно использовать только один раз.\nДиалог закрывается автоматически через {t} секунд.",
   "Open Linux Shell": "Открыть оболочку Linux",
-  "Open TrueNAS CLI Shell": "Откройте оболочку TrueNAS CLI.",
   "Open a Linux shell (bash/zsh).\n\nSuspends the TUI and opens your login shell.\nType \"exit\" or press Ctrl+D to return to the TUI.": "Откройте оболочку Linux (bash/zsh).\n\nПриостанавливает TUI и открывает оболочку входа в систему.\nВведите «exit» или нажмите Ctrl+D, чтобы вернуться в TUI.",
-  "Open the TrueNAS interactive CLI shell (midcli).\n\nReplaces the TUI with the full midcli command-line\ninterface. The TUI restarts after you exit midcli.": "Откройте интерактивную оболочку CLI TrueNAS (midcli).\n\nЗаменяет TUI полной командной строкой Midcli.\nинтерфейс. TUI перезапускается после выхода из Midcli.",
   "Other Settings": "Прочие настройки",
   "Parent Interface": "Родительский интерфейс",
   "Password changed successfully.": "Пароль успешно изменен.",
@@ -205,6 +202,5 @@
   "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back": "[↑↓] Навигация [Ввод] Редактировать [a] Добавить [d] Удалить [q] Назад",
   "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back": "[↑↓] Навигация [Ввод] Редактировать [n] Создать [d] Удалить [a] Применить [p] Сохранить [q] Назад",
   "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done": "[↑↓] Выберите [Ввести] Изменить [a] Добавить [d] Удалить [Esc] Готово",
-  "midcli is not available on this system.": "Midcli недоступен в этой системе.",
   "↑↓ Navigate  Enter Select  Esc Cancel": "↑↓ Навигация Ввод Выбор Esc Отмена"
 }

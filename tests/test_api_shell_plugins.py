@@ -1,14 +1,12 @@
 """
-Group 2 – Interface Mapping: CliShellPlugin and LinuxShellPlugin.
+Group 2 – Interface Mapping: LinuxShellPlugin.
 
-Both plugins are LOCAL_ONLY and require no API calls.  Tests verify:
+The plugin is LOCAL_ONLY and requires no API calls.  Tests verify:
   - Class attribute values (LOCAL_ONLY, REQUIRED_*_ROLES)
-  - CliShell: shutil.which determines path; endwin+execv called or not
   - LinuxShell: pw_shell validated; safe → used directly, unsafe → fallback
                to /usr/bin/zsh; endwin → system → stdscr.refresh order
 
-All real system calls (os.execv, os.system, curses.endwin, pwd.getpwuid,
-shutil.which, os.getuid) are patched to avoid side effects.
+All real system calls (os.system, curses.endwin, pwd.getpwuid, os.getuid) are patched to avoid side effects.
 """
 
 from unittest.mock import MagicMock, patch
@@ -16,104 +14,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from truenas_tui.console import _SAFE_SHELLS
-from truenas_tui.plugins.legacy_cli_shell.view import CliShellPlugin
 from truenas_tui.plugins.legacy_linux_shell.view import LinuxShellPlugin
-
-
-class TestCliShellPlugin:
-    def test_local_only_is_true(self):
-        assert CliShellPlugin.LOCAL_ONLY is True
-
-    def test_no_required_write_roles(self):
-        assert CliShellPlugin.REQUIRED_WRITE_ROLES == set()
-
-    def test_has_label(self):
-        assert CliShellPlugin.LABEL  # non-empty string
-
-    def test_not_found_shows_message_dialog(self, local_session, stdscr):
-        with (
-            patch("shutil.which", return_value=None),
-            patch(
-                "truenas_tui.plugins.legacy_cli_shell.view.message_dialog"
-            ) as mock_msg,
-        ):
-            CliShellPlugin().run(stdscr, local_session)
-
-        mock_msg.assert_called_once()
-
-    def test_not_found_no_execv(self, local_session, stdscr):
-        with (
-            patch("shutil.which", return_value=None),
-            patch("truenas_tui.plugins.legacy_cli_shell.view.message_dialog"),
-            patch("os.execv") as mock_execv,
-        ):
-            CliShellPlugin().run(stdscr, local_session)
-
-        mock_execv.assert_not_called()
-
-    def test_not_found_no_endwin(self, local_session, stdscr):
-        with (
-            patch("shutil.which", return_value=None),
-            patch("truenas_tui.plugins.legacy_cli_shell.view.message_dialog"),
-            patch("curses.endwin") as mock_endwin,
-        ):
-            CliShellPlugin().run(stdscr, local_session)
-
-        mock_endwin.assert_not_called()
-
-    def test_found_calls_endwin(self, local_session, stdscr):
-        with (
-            patch("shutil.which", return_value="/usr/bin/midcli"),
-            patch("curses.endwin") as mock_endwin,
-            patch("os.execv"),
-        ):
-            CliShellPlugin().run(stdscr, local_session)
-
-        mock_endwin.assert_called_once()
-
-    def test_found_calls_execv_with_path(self, local_session, stdscr):
-        midcli = "/usr/bin/midcli"
-        with (
-            patch("shutil.which", return_value=midcli),
-            patch("curses.endwin"),
-            patch("os.execv") as mock_execv,
-        ):
-            CliShellPlugin().run(stdscr, local_session)
-
-        mock_execv.assert_called_once_with(midcli, [midcli])
-
-    def test_endwin_called_before_execv(self, local_session, stdscr):
-        order = []
-        with (
-            patch("shutil.which", return_value="/usr/bin/midcli"),
-            patch("curses.endwin", side_effect=lambda: order.append("endwin")),
-            patch("os.execv", side_effect=lambda p, a: order.append("execv")),
-        ):
-            CliShellPlugin().run(stdscr, local_session)
-
-        assert order == ["endwin", "execv"]
-
-    def test_found_does_not_show_dialog(self, local_session, stdscr):
-        with (
-            patch("shutil.which", return_value="/usr/bin/midcli"),
-            patch("curses.endwin"),
-            patch("os.execv"),
-            patch(
-                "truenas_tui.plugins.legacy_cli_shell.view.message_dialog"
-            ) as mock_msg,
-        ):
-            CliShellPlugin().run(stdscr, local_session)
-
-        mock_msg.assert_not_called()
-
-    def test_which_called_with_midcli(self, local_session, stdscr):
-        with (
-            patch("shutil.which", return_value=None) as mock_which,
-            patch("truenas_tui.plugins.legacy_cli_shell.view.message_dialog"),
-        ):
-            CliShellPlugin().run(stdscr, local_session)
-
-        mock_which.assert_called_once_with("midcli")
 
 
 class TestLinuxShellPlugin:
