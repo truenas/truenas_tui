@@ -3,7 +3,10 @@
 ## Code
 
 - Keep each file at 500 lines or less.
-- Do not start the name of a module level variable or constant with an underscore.
+- Do not start the name of a module level variable, constant, function or method
+  with an underscore.
+- Give each module that has public names an `__all__` tuple. Put every name that
+  the module defines in it, and every name that other modules import from it.
 
 ## Writing
 
