@@ -18,6 +18,8 @@ from truenas_tui.tui import format_error
 from truenas_tui.tui.dialogs import message_dialog
 from truenas_tui.tui.forms import Form, FormField
 
+__all__ = ("NetworkSettingsPlugin",)
+
 
 class NetworkSettingsPlugin(BasePlugin):
     REQUIRED_WRITE_ROLES = frozenset({"NETWORK_GENERAL_WRITE"})

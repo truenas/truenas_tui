@@ -7,6 +7,8 @@ from truenas_tui.plugins.legacy_shutdown.view import ShutdownPlugin
 from truenas_tui.session import Session
 from truenas_tui.tui.dialogs import select_dialog
 
+__all__ = ("PowerControlPlugin",)
+
 
 class PowerControlPlugin(BasePlugin):
     REQUIRED_WRITE_ROLES = frozenset({"FULL_ADMIN"})

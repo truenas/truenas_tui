@@ -4,6 +4,8 @@ from truenas_tui.console import spawn_shell
 from truenas_tui.plugins.base import BasePlugin
 from truenas_tui.session import Session
 
+__all__ = ("LinuxShellPlugin",)
+
 
 class LinuxShellPlugin(BasePlugin):
     LOCAL_ONLY = True

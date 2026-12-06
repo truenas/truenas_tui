@@ -11,6 +11,8 @@ import curses
 from truenas_tui.localization import TRANSLATE
 from truenas_tui.session import Session
 
+__all__ = ("BasePlugin",)
+
 
 class BasePlugin:
     # Middleware RBAC roles needed to make changes through this plugin.  Empty

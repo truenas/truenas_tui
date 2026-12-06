@@ -6,6 +6,8 @@ from unittest.mock import MagicMock, patch
 
 from truenas_tui.tui.main_view import MainView
 
+__all__ = ("make_plugin", "make_session", "make_view", "run_with_patches")
+
 
 def make_session(
     username="admin",

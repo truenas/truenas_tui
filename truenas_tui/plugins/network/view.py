@@ -19,6 +19,8 @@ from truenas_tui.plugins.static_routes.view import StaticRoutesPlugin
 from truenas_tui.session import Session
 from truenas_tui.tui.dialogs import select_dialog
 
+__all__ = ("NetworkPlugin",)
+
 
 class NetworkPlugin(BasePlugin):
     LABEL = "Network"

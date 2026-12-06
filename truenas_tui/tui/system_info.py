@@ -10,14 +10,17 @@ from truenas_tui.localization import TRANSLATE
 from . import colors
 from .colors import pair
 
+__all__ = ("INFO_REFRESH_SECS", "draw_system_info", "fmt_bytes", "fmt_load")
+
+
 INFO_REFRESH_SECS = 10
 
 
-def _fmt_bytes(n: int) -> str:
+def fmt_bytes(n: int) -> str:
     return f"{n / (1024**3):.1f} GiB"
 
 
-def _fmt_load(loadavg: list[float]) -> str:
+def fmt_load(loadavg: list[float]) -> str:
     return "  ".join(f"{v:.2f}" for v in loadavg[:3])
 
 
@@ -52,7 +55,7 @@ def draw_system_info(
         ),
         (
             TRANSLATE("Memory"),
-            (_fmt_bytes(si["physmem"]) + ("  ECC" if si.get("ecc_memory") else ""))
+            (fmt_bytes(si["physmem"]) + ("  ECC" if si.get("ecc_memory") else ""))
             if si.get("physmem")
             else "",
         ),
@@ -60,7 +63,7 @@ def draw_system_info(
         (TRANSLATE("Uptime"), si.get("uptime", "")),
         (
             TRANSLATE("Load Average"),
-            _fmt_load(si["loadavg"]) if si.get("loadavg") else "",
+            fmt_load(si["loadavg"]) if si.get("loadavg") else "",
         ),
         (TRANSLATE("Timezone"), si.get("timezone", "")),
     ]

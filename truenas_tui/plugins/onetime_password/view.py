@@ -16,6 +16,9 @@ from truenas_tui.session import Session
 from truenas_tui.tui import format_error
 from truenas_tui.tui.dialogs import message_dialog
 
+__all__ = ("OTP_DISPLAY_TIMEOUT", "OnetimePasswordPlugin", "show_onetime_password")
+
+
 OTP_DISPLAY_TIMEOUT = 30  # seconds before the OTP dialog auto-dismisses
 
 

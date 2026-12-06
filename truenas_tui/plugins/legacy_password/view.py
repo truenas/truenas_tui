@@ -19,6 +19,8 @@ from truenas_tui.session import Session
 from truenas_tui.tui import format_error
 from truenas_tui.tui.dialogs import message_dialog, new_password_dialog, select_dialog
 
+__all__ = ("PasswordPlugin", "SetupAdministratorPlugin")
+
 
 class PasswordPlugin(BasePlugin):
     REQUIRED_WRITE_ROLES = frozenset({"ACCOUNT_WRITE"})
@@ -39,11 +41,11 @@ class PasswordPlugin(BasePlugin):
         except Exception:
             has_admin = True
         if has_admin:
-            self._change_password(stdscr, session)
+            self.change_password(stdscr, session)
         else:
-            self._setup_administrator(stdscr, session)
+            self.setup_administrator(stdscr, session)
 
-    def _change_password(self, stdscr: curses.window, session: Session) -> None:
+    def change_password(self, stdscr: curses.window, session: Session) -> None:
         try:
             admins = session.call("privilege.local_administrators")
         except Exception as e:
@@ -83,7 +85,7 @@ class PasswordPlugin(BasePlugin):
         except Exception as e:
             message_dialog(stdscr, TRANSLATE("Error"), format_error(e))
 
-    def _setup_administrator(self, stdscr: curses.window, session: Session) -> None:
+    def setup_administrator(self, stdscr: curses.window, session: Session) -> None:
         options = [
             TRANSLATE("Administrative user (admin)  [recommended]"),
             TRANSLATE("Root user (not recommended)"),

@@ -21,6 +21,8 @@ from truenas_tui.tui.colors import pair
 from truenas_tui.tui.dialogs import confirm_dialog, message_dialog
 from truenas_tui.tui.forms import Form, FormField
 
+__all__ = ("StaticRoutesPlugin",)
+
 
 class StaticRoutesPlugin(BasePlugin):
     REQUIRED_WRITE_ROLES = frozenset({"NETWORK_INTERFACE_WRITE"})
@@ -49,7 +51,7 @@ class StaticRoutesPlugin(BasePlugin):
                     message_dialog(stdscr, TRANSLATE("Error"), format_error(e))
                     return
 
-            self._draw_list(stdscr, routes, selected)
+            self.draw_list(stdscr, routes, selected)
             key = stdscr.getch()
 
             if key == 4:
@@ -61,17 +63,17 @@ class StaticRoutesPlugin(BasePlugin):
             elif key == curses.KEY_DOWN:
                 selected = min(max(len(routes) - 1, 0), selected + 1)
             elif key in (ord("\n"), ord("\r"), curses.KEY_ENTER) and routes:
-                self._edit_route(stdscr, session, routes[selected])
+                self.edit_route(stdscr, session, routes[selected])
                 routes = None
             elif key == ord("a"):
-                self._add_route(stdscr, session)
+                self.add_route(stdscr, session)
                 routes = None
             elif key == ord("d") and routes:
-                self._delete_route(stdscr, session, routes[selected])
+                self.delete_route(stdscr, session, routes[selected])
                 selected = max(0, selected - 1)
                 routes = None
 
-    def _draw_list(
+    def draw_list(
         self, stdscr: curses.window, routes: list[dict[str, Any]], selected: int
     ) -> None:
         stdscr.erase()
@@ -118,7 +120,7 @@ class StaticRoutesPlugin(BasePlugin):
             pass
         stdscr.refresh()
 
-    def _route_form(
+    def route_form(
         self, stdscr: curses.window, title: str, route: dict[str, Any]
     ) -> dict[str, Any] | None:
         fields = [
@@ -140,8 +142,8 @@ class StaticRoutesPlugin(BasePlugin):
         ]
         return Form(stdscr, title, fields).run()
 
-    def _add_route(self, stdscr: curses.window, session: Session) -> None:
-        result = self._route_form(stdscr, TRANSLATE("Add Static Route"), {})
+    def add_route(self, stdscr: curses.window, session: Session) -> None:
+        result = self.route_form(stdscr, TRANSLATE("Add Static Route"), {})
         if result is None:
             return
         try:
@@ -149,10 +151,10 @@ class StaticRoutesPlugin(BasePlugin):
         except Exception as e:
             message_dialog(stdscr, TRANSLATE("Error"), format_error(e))
 
-    def _edit_route(
+    def edit_route(
         self, stdscr: curses.window, session: Session, route: dict[str, Any]
     ) -> None:
-        result = self._route_form(stdscr, TRANSLATE("Edit Static Route"), route)
+        result = self.route_form(stdscr, TRANSLATE("Edit Static Route"), route)
         if result is None:
             return
         try:
@@ -160,7 +162,7 @@ class StaticRoutesPlugin(BasePlugin):
         except Exception as e:
             message_dialog(stdscr, TRANSLATE("Error"), format_error(e))
 
-    def _delete_route(
+    def delete_route(
         self, stdscr: curses.window, session: Session, route: dict[str, Any]
     ) -> None:
         dest = route.get("destination", "?")

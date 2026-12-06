@@ -20,6 +20,9 @@ from .config import Config
 from .localization import setup_locale
 from .tui_preferences import TUI_PREFERENCES_KEY, TuiPreferences
 
+__all__ = ("KEEPALIVE_INTERVAL", "Session")
+
+
 KEEPALIVE_INTERVAL = 5  # seconds of idle before sending core.ping
 
 
@@ -49,13 +52,13 @@ class Session:
         """Open the client connection, authenticate, and fetch metadata."""
         self._last_call_time = time.monotonic()
         if self.config.server:
-            self._connect_remote(self.config)
-            self._start_keepalive()
+            self.connect_remote(self.config)
+            self.start_keepalive()
         else:
-            self._connect_local()
-        self._fetch_metadata()
+            self.connect_local()
+        self.fetch_metadata()
 
-    def _connect_remote(self, cfg: Config) -> None:
+    def connect_remote(self, cfg: Config) -> None:
         username = cfg.username
         api_key = cfg.get_api_key()
         if username is None or api_key is None:
@@ -67,16 +70,16 @@ class Session:
         self._client.__enter__()  # type: ignore[no-untyped-call]
         self._client.login_with_api_key(username, api_key)
 
-    def _connect_local(self) -> None:
+    def connect_local(self) -> None:
         self._client = Client()
         self._client.__enter__()  # type: ignore[no-untyped-call]
 
-    def _start_keepalive(self) -> None:
+    def start_keepalive(self) -> None:
         """Launch the background thread that pings when the connection is idle."""
         self._keepalive_stop.clear()
-        threading.Thread(target=self._keepalive_loop, daemon=True).start()
+        threading.Thread(target=self.keepalive_loop, daemon=True).start()
 
-    def _keepalive_loop(self) -> None:
+    def keepalive_loop(self) -> None:
         """Send core.ping every KEEPALIVE_INTERVAL seconds of inactivity."""
         while not self._keepalive_stop.wait(1.0):
             if time.monotonic() - self._last_call_time >= KEEPALIVE_INTERVAL:
@@ -85,7 +88,7 @@ class Session:
                 except Exception:
                     pass  # reconnect (if needed) is handled inside call()
 
-    def _reconnect(self, failed_generation: int) -> None:
+    def reconnect(self, failed_generation: int) -> None:
         """Re-establish the remote connection if the generation hasn't changed."""
         with self._reconnect_lock:
             if self._reconnect_generation != failed_generation:
@@ -96,19 +99,19 @@ class Session:
                     old.__exit__(None, None, None)  # type: ignore[no-untyped-call]
                 except Exception:
                     pass
-            self._connect_remote(self.config)  # sets self._client on success
+            self.connect_remote(self.config)  # sets self._client on success
             self._reconnect_generation += 1
             self._last_call_time = time.monotonic()
 
-    def _connected(self) -> Client:
+    def connected(self) -> Client:
         """The open client, or an error when there is no connection."""
         if self._client is None:
             raise RuntimeError("Session is not connected")
         return self._client
 
-    def _fetch_metadata(self) -> None:
+    def fetch_metadata(self) -> None:
         """Populate me, system_info, preferences and locale."""
-        client = self._connected()
+        client = self.connected()
         self.me = client.call("auth.me")
         self.system_info = client.call("system.info")
 
@@ -158,12 +161,12 @@ class Session:
         self._last_call_time = time.monotonic()
         gen = self._reconnect_generation
         try:
-            return self._connected().call(method, *args, **kwargs)
+            return self.connected().call(method, *args, **kwargs)
         except ClientException as e:
             if e.errno == errno.ECONNABORTED and self.config.server:
-                self._reconnect(gen)
+                self.reconnect(gen)
                 self._last_call_time = time.monotonic()
-                return self._connected().call(method, *args, **kwargs)
+                return self.connected().call(method, *args, **kwargs)
             raise
 
     @property

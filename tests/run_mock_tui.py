@@ -20,12 +20,15 @@ import curses
 import os
 import sys
 
+__all__ = ("main",)
+
+
 # Ensure the package root is on the path when run as a script
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from mock_session import MockSession
 from truenas_tui.localization import setup_locale
-from truenas_tui.main import _print_ui_urls, _tui_main
+from truenas_tui.main import print_ui_urls, tui_main
 from truenas_tui.tui import HardExit
 
 
@@ -46,9 +49,9 @@ def main():
     if args.local:
         session.config.server = None  # instance attr shadows class attr
 
-    _print_ui_urls(session)
+    print_ui_urls(session)
     try:
-        curses.wrapper(_tui_main, session, args.menu)
+        curses.wrapper(tui_main, session, args.menu)
     except HardExit:
         pass
     finally:

@@ -7,8 +7,8 @@ API calls.
 
 Key flow for PasswordPlugin:
   run() → user.has_local_administrator_set_up
-  True  → _change_password() → privilege.local_administrators + user.update
-  False → _setup_administrator() → user.setup_local_administrator
+  True  → change_password() → privilege.local_administrators + user.update
+  False → setup_administrator() → user.setup_local_administrator
 """
 
 import contextlib
@@ -20,8 +20,8 @@ import pytest
 from truenas_tui.plugins.legacy_password.view import PasswordPlugin
 from truenas_tui.plugins.my_account.view import (
     MyAccountPlugin,
-    _extract_secret,
-    _find_qr_tool,
+    extract_secret,
+    find_qr_tool,
 )
 from truenas_tui.plugins.onetime_password.view import OnetimePasswordPlugin
 
@@ -75,7 +75,7 @@ class TestOnetimePasswordPlugin:
 
 
 @contextlib.contextmanager
-def _password_flow(select, inputs):
+def password_flow(select, inputs):
     """Patch the dialogs PasswordPlugin drives: selection, then password entry.
 
     Password prompts and their validation dialogs run inside
@@ -94,13 +94,13 @@ class TestPasswordPluginChangePassword:
     """Tests the path where a local administrator already exists."""
 
     def test_has_local_admin_queried_on_run(self, recording_session, stdscr):
-        with _password_flow(select=None, inputs=[]):
+        with password_flow(select=None, inputs=[]):
             PasswordPlugin().run(stdscr, recording_session)
 
         assert recording_session.was_called("user.has_local_administrator_set_up")
 
     def test_admin_list_fetched_when_admin_exists(self, recording_session, stdscr):
-        with _password_flow(select=None, inputs=[]):
+        with password_flow(select=None, inputs=[]):
             PasswordPlugin().run(stdscr, recording_session)
 
         assert recording_session.was_called("privilege.local_administrators")
@@ -108,13 +108,13 @@ class TestPasswordPluginChangePassword:
     def test_successful_password_change_calls_user_update(
         self, recording_session, stdscr
     ):
-        with _password_flow(select=0, inputs=["goodpassword", "goodpassword"]):
+        with password_flow(select=0, inputs=["goodpassword", "goodpassword"]):
             PasswordPlugin().run(stdscr, recording_session)
 
         assert recording_session.was_called("user.update")
 
     def test_password_update_payload_correct(self, recording_session, stdscr):
-        with _password_flow(select=0, inputs=["s3cur3pass", "s3cur3pass"]):
+        with password_flow(select=0, inputs=["s3cur3pass", "s3cur3pass"]):
             PasswordPlugin().run(stdscr, recording_session)
 
         (args, _) = recording_session.called_with("user.update")[0]
@@ -123,14 +123,14 @@ class TestPasswordPluginChangePassword:
 
     def test_user_update_uses_correct_admin_id(self, recording_session, stdscr):
         # MockSession returns admin with id=1
-        with _password_flow(select=0, inputs=["s3cur3pass", "s3cur3pass"]):
+        with password_flow(select=0, inputs=["s3cur3pass", "s3cur3pass"]):
             PasswordPlugin().run(stdscr, recording_session)
 
         (args, _) = recording_session.called_with("user.update")[0]
         assert args[0] == 1  # id from FAKE_ADMINS
 
     def test_twofactor_disabled_after_password_change(self, recording_session, stdscr):
-        with _password_flow(select=0, inputs=["s3cur3pass", "s3cur3pass"]):
+        with password_flow(select=0, inputs=["s3cur3pass", "s3cur3pass"]):
             PasswordPlugin().run(stdscr, recording_session)
 
         assert recording_session.was_called("auth.twofactor.update")
@@ -138,26 +138,26 @@ class TestPasswordPluginChangePassword:
         assert args[0] == {"enabled": False}
 
     def test_cancel_admin_select_no_update(self, recording_session, stdscr):
-        with _password_flow(select=None, inputs=[]):
+        with password_flow(select=None, inputs=[]):
             PasswordPlugin().run(stdscr, recording_session)
 
         assert not recording_session.was_called("user.update")
 
     def test_cancel_first_password_no_update(self, recording_session, stdscr):
-        with _password_flow(select=0, inputs=[None]):
+        with password_flow(select=0, inputs=[None]):
             PasswordPlugin().run(stdscr, recording_session)
 
         assert not recording_session.was_called("user.update")
 
     def test_empty_first_password_no_update(self, recording_session, stdscr):
-        with _password_flow(select=0, inputs=[""]):
+        with password_flow(select=0, inputs=[""]):
             PasswordPlugin().run(stdscr, recording_session)
 
         assert not recording_session.was_called("user.update")
 
     def test_too_short_password_no_update(self, recording_session, stdscr):
         # Minimum is 8 characters; 'short' is 5
-        with _password_flow(select=0, inputs=["short"]):
+        with password_flow(select=0, inputs=["short"]):
             PasswordPlugin().run(stdscr, recording_session)
 
         assert not recording_session.was_called("user.update")
@@ -166,19 +166,19 @@ class TestPasswordPluginChangePassword:
         # 8 chars exactly should pass
         pw = "exactly8"
         assert len(pw) == 8
-        with _password_flow(select=0, inputs=[pw, pw]):
+        with password_flow(select=0, inputs=[pw, pw]):
             PasswordPlugin().run(stdscr, recording_session)
 
         assert recording_session.was_called("user.update")
 
     def test_mismatched_passwords_no_update(self, recording_session, stdscr):
-        with _password_flow(select=0, inputs=["password1", "password2"]):
+        with password_flow(select=0, inputs=["password1", "password2"]):
             PasswordPlugin().run(stdscr, recording_session)
 
         assert not recording_session.was_called("user.update")
 
     def test_cancel_second_password_no_update(self, recording_session, stdscr):
-        with _password_flow(select=0, inputs=["goodpassword", None]):
+        with password_flow(select=0, inputs=["goodpassword", None]):
             PasswordPlugin().run(stdscr, recording_session)
 
         assert not recording_session.was_called("user.update")
@@ -187,7 +187,7 @@ class TestPasswordPluginChangePassword:
 class TestPasswordPluginSetupAdministrator:
     """Tests the path where no local administrator has been set up yet."""
 
-    def _no_admin_session(self):
+    def no_admin_session(self):
         from mock_session import RecordingMockSession
 
         return RecordingMockSession().override(
@@ -195,53 +195,53 @@ class TestPasswordPluginSetupAdministrator:
         )
 
     def test_setup_admin_called_when_no_admin(self, stdscr):
-        session = self._no_admin_session()
-        with _password_flow(select=0, inputs=["newpassword", "newpassword"]):
+        session = self.no_admin_session()
+        with password_flow(select=0, inputs=["newpassword", "newpassword"]):
             PasswordPlugin().run(stdscr, session)
 
         assert session.was_called("user.setup_local_administrator")
 
     def test_setup_uses_admin_username_for_index_0(self, stdscr):
-        session = self._no_admin_session()
-        with _password_flow(select=0, inputs=["newpassword", "newpassword"]):
+        session = self.no_admin_session()
+        with password_flow(select=0, inputs=["newpassword", "newpassword"]):
             PasswordPlugin().run(stdscr, session)
 
         (args, _) = session.called_with("user.setup_local_administrator")[0]
         assert args[0] == "admin"
 
     def test_setup_uses_root_username_for_index_1(self, stdscr):
-        session = self._no_admin_session()
-        with _password_flow(select=1, inputs=["newpassword", "newpassword"]):
+        session = self.no_admin_session()
+        with password_flow(select=1, inputs=["newpassword", "newpassword"]):
             PasswordPlugin().run(stdscr, session)
 
         (args, _) = session.called_with("user.setup_local_administrator")[0]
         assert args[0] == "root"
 
     def test_setup_passes_password_as_second_arg(self, stdscr):
-        session = self._no_admin_session()
-        with _password_flow(select=0, inputs=["mynewpass", "mynewpass"]):
+        session = self.no_admin_session()
+        with password_flow(select=0, inputs=["mynewpass", "mynewpass"]):
             PasswordPlugin().run(stdscr, session)
 
         (args, _) = session.called_with("user.setup_local_administrator")[0]
         assert args[1] == "mynewpass"
 
     def test_cancel_method_select_no_setup(self, stdscr):
-        session = self._no_admin_session()
-        with _password_flow(select=None, inputs=[]):
+        session = self.no_admin_session()
+        with password_flow(select=None, inputs=[]):
             PasswordPlugin().run(stdscr, session)
 
         assert not session.was_called("user.setup_local_administrator")
 
     def test_mismatched_passwords_no_setup(self, stdscr):
-        session = self._no_admin_session()
-        with _password_flow(select=0, inputs=["password1", "password2"]):
+        session = self.no_admin_session()
+        with password_flow(select=0, inputs=["password1", "password2"]):
             PasswordPlugin().run(stdscr, session)
 
         assert not session.was_called("user.setup_local_administrator")
 
     def test_user_update_not_called_in_setup_path(self, stdscr):
-        session = self._no_admin_session()
-        with _password_flow(select=0, inputs=["newpassword", "newpassword"]):
+        session = self.no_admin_session()
+        with password_flow(select=0, inputs=["newpassword", "newpassword"]):
             PasswordPlugin().run(stdscr, session)
 
         assert not session.was_called("user.update")
@@ -261,7 +261,7 @@ class TestMyAccountPlugin2FA:
     """Tests for 2FA set-up, renewal, and disable flows in MyAccountPlugin."""
 
     @pytest.fixture(autouse=True)
-    def _patch_curses(self):
+    def patch_curses(self):
         """Patch curses drawing primitives so no real terminal is required."""
         with (
             patch("curses.doupdate"),
@@ -278,12 +278,12 @@ class TestMyAccountPlugin2FA:
             curses.KEY_DOWN,
             curses.KEY_DOWN,
             ord("\n"),  # activate
-            ord("\n"),  # dismiss _show_2fa_setup
+            ord("\n"),  # dismiss show_2fa_setup
             ord("q"),  # exit main loop
         ]
         with (
-            patch(f"{MA}._find_qr_tool", return_value="/usr/bin/qr"),
-            patch(f"{MA}._render_qr", return_value="QR\n"),
+            patch(f"{MA}.find_qr_tool", return_value="/usr/bin/qr"),
+            patch(f"{MA}.render_qr", return_value="QR\n"),
             patch(f"{MA}.message_dialog"),
         ):
             MyAccountPlugin().run(stdscr, recording_session)
@@ -300,8 +300,8 @@ class TestMyAccountPlugin2FA:
             ord("q"),
         ]
         with (
-            patch(f"{MA}._find_qr_tool", return_value="/usr/bin/qr"),
-            patch(f"{MA}._render_qr", return_value="QR\n"),
+            patch(f"{MA}.find_qr_tool", return_value="/usr/bin/qr"),
+            patch(f"{MA}.render_qr", return_value="QR\n"),
             patch(f"{MA}.message_dialog"),
         ):
             MyAccountPlugin().run(stdscr, recording_session)
@@ -333,7 +333,7 @@ class TestMyAccountPlugin2FA:
             ord("q"),  # exit after action completes
         ]
         with (
-            patch(f"{MA}._find_qr_tool", return_value="/usr/bin/qr"),
+            patch(f"{MA}.find_qr_tool", return_value="/usr/bin/qr"),
             patch(f"{MA}.confirm_dialog", return_value=True),
             patch(f"{MA}.message_dialog"),
         ):
@@ -363,7 +363,7 @@ class TestMyAccountPlugin2FA:
             ord("q"),  # exit
         ]
         with (
-            patch(f"{MA}._find_qr_tool", return_value="/usr/bin/qr"),
+            patch(f"{MA}.find_qr_tool", return_value="/usr/bin/qr"),
             patch(f"{MA}.confirm_dialog", return_value=False),
             patch(f"{MA}.message_dialog"),
         ):
@@ -372,21 +372,21 @@ class TestMyAccountPlugin2FA:
         assert not recording_session.was_called("user.unset_2fa_secret")
 
     def test_extract_secret(self):
-        """_extract_secret returns the 'secret' query parameter from an otpauth URI."""
+        """extract_secret returns the 'secret' query parameter from an otpauth URI."""
         uri = (
             "otpauth://totp/admin%40TrueNAS"
             "?secret=JBSWY3DPEBWW64TM&issuer=iXsystems&digits=6&period=30"
         )
-        assert _extract_secret(uri) == "JBSWY3DPEBWW64TM"
+        assert extract_secret(uri) == "JBSWY3DPEBWW64TM"
 
     def test_find_qr_tool_none_when_absent(self):
-        """_find_qr_tool returns None when neither qr nor qrcode-terminal is on PATH."""
+        """find_qr_tool returns None when neither qr nor qrcode-terminal is on PATH."""
         with patch("shutil.which", return_value=None):
-            assert _find_qr_tool() is None
+            assert find_qr_tool() is None
 
     def test_disabled_action_shows_dialog_not_api(self, recording_session, stdscr):
         """Selecting a disabled 2FA action shows an info dialog, not an API call."""
-        # _find_qr_tool returns None → "Set up 2FA" at index 2 is disabled.
+        # find_qr_tool returns None → "Set up 2FA" at index 2 is disabled.
         stdscr.getch.side_effect = [
             curses.KEY_DOWN,
             curses.KEY_DOWN,
@@ -394,7 +394,7 @@ class TestMyAccountPlugin2FA:
             ord("q"),  # exit
         ]
         with (
-            patch(f"{MA}._find_qr_tool", return_value=None),
+            patch(f"{MA}.find_qr_tool", return_value=None),
             patch(f"{MA}.message_dialog") as mock_msg,
         ):
             MyAccountPlugin().run(stdscr, recording_session)

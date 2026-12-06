@@ -38,8 +38,10 @@ from truenas_tui.tui.dialogs import (
     new_password_dialog,
 )
 
+__all__ = ("MyAccountPlugin", "extract_secret", "find_qr_tool", "render_qr")
 
-def _find_qr_tool() -> str | None:
+
+def find_qr_tool() -> str | None:
     """Return path to a terminal QR code tool, or None if unavailable."""
     for name in ("qr", "qrcode-terminal"):
         path = shutil.which(name)
@@ -48,7 +50,7 @@ def _find_qr_tool() -> str | None:
     return None
 
 
-def _render_qr(uri: str, tool_path: str) -> str | None:
+def render_qr(uri: str, tool_path: str) -> str | None:
     """Run QR tool and return its stdout, or None on failure.
 
     The URI is passed via stdin (not as a command-line argument) to avoid
@@ -70,7 +72,7 @@ def _render_qr(uri: str, tool_path: str) -> str | None:
     return None
 
 
-def _extract_secret(uri: str) -> str:
+def extract_secret(uri: str) -> str:
     """Extract base32 secret from an otpauth:// URI."""
     try:
         return parse_qs(urlparse(uri).query).get("secret", [""])[0]
@@ -131,7 +133,7 @@ class MyAccountPlugin(BasePlugin):
             ]
         )
 
-        qr_tool = _find_qr_tool()
+        qr_tool = find_qr_tool()
         actions: list[tuple[str, bool]] = [
             (TRANSLATE("Change password"), is_local),
             (TRANSLATE("Generate one-time password"), True),
@@ -148,7 +150,7 @@ class MyAccountPlugin(BasePlugin):
         stdscr.keypad(True)
 
         while True:
-            self._draw(stdscr, username, info_rows, actions, selected)
+            self.draw(stdscr, username, info_rows, actions, selected)
             key = stdscr.getch()
 
             if key == 4:  # Ctrl+D
@@ -171,18 +173,18 @@ class MyAccountPlugin(BasePlugin):
                         ),
                     )
                 elif selected == 0:
-                    self._change_password(stdscr, session, username, is_local)
+                    self.change_password(stdscr, session, username, is_local)
                 elif selected == 1:
                     show_onetime_password(stdscr, session, username)
                 elif selected == 2:
-                    self._setup_2fa(
+                    self.setup_2fa(
                         stdscr, session, username, two_fa_configured, qr_tool
                     )
                 elif selected == 3:
-                    self._disable_2fa(stdscr, session, username)
+                    self.disable_2fa(stdscr, session, username)
                 stdscr.clear()
 
-    def _draw(
+    def draw(
         self,
         stdscr: curses.window,
         username: str,
@@ -275,7 +277,7 @@ class MyAccountPlugin(BasePlugin):
         except curses.error:
             pass
 
-    def _change_password(
+    def change_password(
         self, stdscr: curses.window, session: Session, username: str, is_local: bool
     ) -> None:
         if not is_local:
@@ -318,7 +320,7 @@ class MyAccountPlugin(BasePlugin):
         except Exception as e:
             message_dialog(stdscr, TRANSLATE("Error"), format_error(e))
 
-    def _setup_2fa(
+    def setup_2fa(
         self,
         stdscr: curses.window,
         session: Session,
@@ -358,9 +360,9 @@ class MyAccountPlugin(BasePlugin):
             )
             return
 
-        self._show_2fa_setup(stdscr, uri, qr_tool)
+        self.show_2fa_setup(stdscr, uri, qr_tool)
 
-    def _disable_2fa(
+    def disable_2fa(
         self, stdscr: curses.window, session: Session, username: str
     ) -> None:
         """Disable TOTP 2FA for the current user."""
@@ -385,12 +387,12 @@ class MyAccountPlugin(BasePlugin):
         except Exception as e:
             message_dialog(stdscr, TRANSLATE("Error"), format_error(e))
 
-    def _show_2fa_setup(
+    def show_2fa_setup(
         self, stdscr: curses.window, uri: str, qr_tool: str | None
     ) -> None:
         """Full-screen 2FA provisioning display. Blocks until user presses Enter."""
-        secret = _extract_secret(uri)
-        qr_output = _render_qr(uri, qr_tool) if qr_tool else None
+        secret = extract_secret(uri)
+        qr_output = render_qr(uri, qr_tool) if qr_tool else None
 
         try:
             sh, sw = stdscr.getmaxyx()

@@ -18,6 +18,21 @@ import sys
 import time
 from typing import Any
 
+__all__ = (
+    "GOOGLE_LANG_MAP",
+    "I18N_DIR",
+    "ROOT",
+    "SRC_DIR",
+    "all_source_strings",
+    "extract_strings",
+    "google_translator",
+    "is_clean",
+    "main",
+    "update",
+    "write",
+)
+
+
 ROOT = pathlib.Path(__file__).parent.parent
 SRC_DIR = ROOT / "truenas_tui"
 I18N_DIR = SRC_DIR / "i18n"
@@ -87,7 +102,7 @@ def is_clean(value: str) -> bool:
     return True
 
 
-def _google_translator() -> Any:
+def google_translator() -> Any:
     try:
         from deep_translator import GoogleTranslator  # noqa: PLC0415
     except ImportError:
@@ -95,7 +110,7 @@ def _google_translator() -> Any:
     return GoogleTranslator
 
 
-def _write(json_file: pathlib.Path, data: dict[str, str]) -> None:
+def write(json_file: pathlib.Path, data: dict[str, str]) -> None:
     json_file.write_text(
         json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
@@ -119,7 +134,7 @@ def update(lang_filter: str | None, delay: float) -> None:
         for k in stale:
             del data[k]
         if stale:
-            _write(json_file, data)
+            write(json_file, data)
         missing = []
         for s in strings:
             if not data.get(s):
@@ -131,7 +146,7 @@ def update(lang_filter: str | None, delay: float) -> None:
 
     if not to_translate:
         return
-    GoogleTranslator = _google_translator()
+    GoogleTranslator = google_translator()
     for json_file, data, missing in to_translate:
         lang = json_file.stem
         print(f"  {lang}: translating {len(missing)} strings", flush=True)
@@ -148,7 +163,7 @@ def update(lang_filter: str | None, delay: float) -> None:
                 if key.endswith("\n") and not result.endswith("\n"):
                     result += "\n"
                 data[key] = result
-        _write(json_file, data)
+        write(json_file, data)
         time.sleep(delay)
 
 

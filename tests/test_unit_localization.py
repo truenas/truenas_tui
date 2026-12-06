@@ -20,7 +20,7 @@ ROOT = pathlib.Path(__file__).parent.parent
 
 
 @pytest.fixture(autouse=True)
-def _reset_locale():
+def reset_locale():
     yield
     loc.setup_locale("en")
 
@@ -56,7 +56,7 @@ def test_unknown_language_falls_back(bad):
     assert loc.TRANSLATE("Error") == "Error"
 
 
-def _all_source_strings() -> set[str]:
+def all_source_strings() -> set[str]:
     """Load the translation script by path and extract every source string."""
     spec = importlib.util.spec_from_file_location(
         "update_translations", ROOT / "i18n" / "update_translations.py"
@@ -72,7 +72,7 @@ def test_language_files_match_source_strings():
     A string with no entry falls back to English, so missing translations are
     allowed; i18n/update_translations.py fills them in and removes stale keys.
     """
-    strings = _all_source_strings()
+    strings = all_source_strings()
     assert strings, "No translatable strings found — check source extraction"
 
     report: list[str] = []

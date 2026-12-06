@@ -16,6 +16,15 @@ from truenas_tui.tui_preferences import (
     TuiPreferences,
 )
 
+__all__ = (
+    "LANG_CODES",
+    "LANG_LABELS",
+    "STARTUP_CHOICES",
+    "THEME_CHOICES",
+    "TuiSettingsPlugin",
+)
+
+
 THEME_CHOICES = sorted(VALID_THEMES)
 STARTUP_CHOICES = sorted(VALID_STARTUP_VIEWS)
 LANG_CODES = list(LANGUAGES)

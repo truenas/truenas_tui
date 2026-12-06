@@ -18,6 +18,8 @@ from truenas_tui.session import Session
 from truenas_tui.tui import format_error
 from truenas_tui.tui.dialogs import confirm_dialog, input_dialog, message_dialog
 
+__all__ = ("ResetConfigPlugin",)
+
 
 class ResetConfigPlugin(BasePlugin):
     REQUIRED_WRITE_ROLES = frozenset({"FULL_ADMIN"})

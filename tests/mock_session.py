@@ -5,6 +5,17 @@ Used by run_mock_tui.py so we can test TUI behaviour with pexpect.
 
 from truenas_tui.tui_preferences import TuiPreferences
 
+__all__ = (
+    "FAKE_ADMINS",
+    "FAKE_INTERFACES",
+    "FAKE_ME",
+    "FAKE_NETCFG",
+    "FAKE_SYSINFO",
+    "MockConfig",
+    "MockSession",
+    "RecordingMockSession",
+)
+
 
 class MockConfig:
     server = "192.168.1.108"

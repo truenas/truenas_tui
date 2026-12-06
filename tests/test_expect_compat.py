@@ -3,7 +3,7 @@
 Verifies that the TUI is compatible with the pexpect patterns used by
 ixnode/expect.py for boot detection and console interaction.
 
-Reproduces wait_for_boot() and _find_ip_addresses() verbatim from
+Reproduces wait_for_boot() and find_ip_addresses() verbatim from
 ixnode/expect.py, substituting only the spawn call.
 
 Run with:
@@ -22,7 +22,7 @@ PYTHON = sys.executable
 BOOT_PATTERNS = ["The web user interface is at", "Enter an option from 1-"]
 
 
-def _spawn():
+def spawn():
     return pexpect.spawn(
         PYTHON,
         [SCRIPT, "--menu"],
@@ -32,9 +32,9 @@ def _spawn():
     )
 
 
-def _wait_for_boot(timeout=10):
+def wait_for_boot(timeout=10):
     """Mirrors ixnode wait_for_boot()."""
-    child = _spawn()
+    child = spawn()
     child.sendline()
     index = child.expect(BOOT_PATTERNS, timeout=timeout)
     if index in [0, 1]:
@@ -44,10 +44,10 @@ def _wait_for_boot(timeout=10):
     raise TimeoutError("boot not detected")
 
 
-def _find_ip_addresses(itimeout=5, timeout=30):
-    """Mirrors ixnode _find_ip_addresses()."""
+def find_ip_addresses(itimeout=5, timeout=30):
+    """Mirrors ixnode find_ip_addresses()."""
     ips = set()
-    child = _spawn()
+    child = spawn()
     try:
         child.sendline()
         while timeout > 0:
@@ -82,19 +82,19 @@ def _find_ip_addresses(itimeout=5, timeout=30):
 
 def test_wait_for_boot():
     """ixnode wait_for_boot() detects the TUI as a booted system."""
-    result = _wait_for_boot()
+    result = wait_for_boot()
     assert result is True
 
 
 def test_find_ip_addresses_returns():
-    """ixnode _find_ip_addresses() completes without hanging."""
-    ips = _find_ip_addresses()
+    """ixnode find_ip_addresses() completes without hanging."""
+    ips = find_ip_addresses()
     assert isinstance(ips, list)
 
 
 def test_find_ip_addresses_extracts_ip():
-    """_find_ip_addresses() extracts the IP from the URL banner."""
-    ips = _find_ip_addresses()
+    """find_ip_addresses() extracts the IP from the URL banner."""
+    ips = find_ip_addresses()
     assert len(ips) > 0, f"expected at least one IP, got {ips!r}"
     # The mock returns https://192.168.1.108
     assert "192.168.1.108" in ips, f"expected 192.168.1.108 in {ips!r}"
@@ -102,7 +102,7 @@ def test_find_ip_addresses_extracts_ip():
 
 def test_ctrl_d_exits_from_menu():
     """CTRL+D sent after detecting the menu causes clean process exit."""
-    child = _spawn()
+    child = spawn()
     try:
         child.expect("Enter an option from 1-", timeout=10)
         child.sendline(CONTROL_D)
@@ -113,7 +113,7 @@ def test_ctrl_d_exits_from_menu():
 
 def test_plugin_active_ctrl_d_still_exits():
     """CTRL+D exits cleanly even when a plugin is open ('1' and Enter opened it)."""
-    child = _spawn()
+    child = spawn()
     try:
         child.expect("Enter an option from 1-", timeout=10)
         child.send("1\r")

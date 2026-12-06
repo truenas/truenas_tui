@@ -28,7 +28,7 @@ def test_draw_header_shows_hostname(stdscr):
         patch("curses.color_pair", return_value=0),
         patch("truenas_tui.tui.main_view.pair", return_value=0),
     ):
-        view._draw_header(24, 80)
+        view.draw_header(24, 80)
     # addstr should have been called and include hostname
     calls = stdscr.addstr.call_args_list
     found = False
@@ -46,7 +46,7 @@ def test_draw_header_shows_server(stdscr):
         patch("curses.color_pair", return_value=0),
         patch("truenas_tui.tui.main_view.pair", return_value=0),
     ):
-        view._draw_header(24, 80)
+        view.draw_header(24, 80)
     calls = stdscr.addstr.call_args_list
     found = False
     for c in calls:
@@ -63,7 +63,7 @@ def test_draw_header_local_mode(stdscr):
         patch("curses.color_pair", return_value=0),
         patch("truenas_tui.tui.main_view.pair", return_value=0),
     ):
-        view._draw_header(24, 80)
+        view.draw_header(24, 80)
     calls = stdscr.addstr.call_args_list
     found = False
     for c in calls:
@@ -80,7 +80,7 @@ def test_draw_header_root_warning(stdscr):
         patch("curses.color_pair", return_value=0),
         patch("truenas_tui.tui.main_view.pair", return_value=0),
     ):
-        view._draw_header(24, 80)
+        view.draw_header(24, 80)
     # root warning should appear
     all_calls_str = str(stdscr.addstr.call_args_list)
     assert "WARNING" in all_calls_str or "root" in all_calls_str
@@ -93,7 +93,7 @@ def test_draw_footer_shows_plugin_count(stdscr):
         plugins.append(make_plugin(f"Plugin {i}"))
     view = make_view(stdscr, session, plugins, menu_mode=True)
     with patch("truenas_tui.tui.main_view.pair", return_value=0):
-        view._draw_footer(24, 80)
+        view.draw_footer(24, 80)
     calls = stdscr.addstr.call_args_list
     found = False
     for c in calls:
@@ -108,7 +108,7 @@ def test_draw_footer_info_mode_hints(stdscr):
     view = make_view(stdscr, session, [make_plugin()])
     view._info_mode = True
     with patch("truenas_tui.tui.main_view.pair", return_value=0):
-        view._draw_footer(24, 80)
+        view.draw_footer(24, 80)
     calls_str = str(stdscr.addstr.call_args_list)
     assert "Refresh" in calls_str or "refresh" in calls_str.lower()
 
@@ -118,7 +118,7 @@ def test_draw_footer_desc_mode_hints(stdscr):
     view = make_view(stdscr, session, [make_plugin()])
     view._info_mode = False
     with patch("truenas_tui.tui.main_view.pair", return_value=0):
-        view._draw_footer(24, 80)
+        view.draw_footer(24, 80)
     calls_str = str(stdscr.addstr.call_args_list)
     # Desc mode shows Esc hint
     assert "Esc" in calls_str or "Info" in calls_str
@@ -337,14 +337,14 @@ def test_down_navigation_switches_to_desc_mode(stdscr):
     assert view._info_mode is False
 
 
-def _menu_view(stdscr, count):
+def menu_view(stdscr, count):
     session = make_session()
     plugins = [make_plugin(f"Item {i}") for i in range(count)]
     return make_view(stdscr, session, plugins, menu_mode=True), session, plugins
 
 
 def test_two_digit_number_activates_plugin(stdscr):
-    view, session, plugins = _menu_view(stdscr, 12)
+    view, session, plugins = menu_view(stdscr, 12)
     stdscr.getch.side_effect = [ord("1"), ord("1"), ord("\n"), ord("q")]
     run_with_patches(view, stdscr)
     plugins[10].run.assert_called_once_with(stdscr, session)
@@ -352,7 +352,7 @@ def test_two_digit_number_activates_plugin(stdscr):
 
 @pytest.mark.parametrize("number", ["0", "3"])
 def test_number_not_in_menu_is_ignored(stdscr, number):
-    view, _, plugins = _menu_view(stdscr, 2)
+    view, _, plugins = menu_view(stdscr, 2)
     stdscr.getch.side_effect = [ord(number), ord("\n"), ord("q")]
     run_with_patches(view, stdscr)
     for plugin in plugins:
@@ -360,7 +360,7 @@ def test_number_not_in_menu_is_ignored(stdscr, number):
 
 
 def test_backspace_corrects_the_number(stdscr):
-    view, session, plugins = _menu_view(stdscr, 3)
+    view, session, plugins = menu_view(stdscr, 3)
     stdscr.getch.side_effect = [ord("3"), 127, ord("2"), ord("\n"), ord("q")]
     run_with_patches(view, stdscr)
     plugins[1].run.assert_called_once_with(stdscr, session)
@@ -368,16 +368,16 @@ def test_backspace_corrects_the_number(stdscr):
 
 
 def test_digit_alone_does_not_activate(stdscr):
-    view, _, plugins = _menu_view(stdscr, 3)
+    view, _, plugins = menu_view(stdscr, 3)
     stdscr.getch.side_effect = [ord("2"), ord("q")]
     run_with_patches(view, stdscr)
     plugins[1].run.assert_not_called()
 
 
-def _header_text(view, stdscr):
+def header_text(view, stdscr):
     stdscr.addstr.reset_mock()
     with patch("truenas_tui.tui.main_view.pair", return_value=0):
-        view._draw_header(24, 100)
+        view.draw_header(24, 100)
     return [c.args[2] for c in stdscr.addstr.call_args_list]
 
 
@@ -385,20 +385,20 @@ def test_header_shows_web_ui_urls(stdscr):
     view = make_view(stdscr, make_session(), [make_plugin()])
     urls = ["https://10.0.0.5", "http://10.0.0.5"]
     with patch("truenas_tui.tui.main_view.ui_urls", return_value=urls):
-        view._refresh_urls()
+        view.refresh_urls()
     assert any(
-        "https://10.0.0.5   http://10.0.0.5" in t for t in _header_text(view, stdscr)
+        "https://10.0.0.5   http://10.0.0.5" in t for t in header_text(view, stdscr)
     )
 
 
 def test_header_says_when_there_is_no_web_ui_address(stdscr):
     view = make_view(stdscr, make_session(), [make_plugin()])
-    assert any("No address" in t for t in _header_text(view, stdscr))
+    assert any("No address" in t for t in header_text(view, stdscr))
 
 
 def test_sigusr1_reloads_web_ui_urls(stdscr):
     view = make_view(stdscr, make_session(), [make_plugin()])
     with patch("truenas_tui.tui.main_view.ui_urls", return_value=["https://10.0.0.9"]):
-        view._handle_reload(signal.SIGUSR1, None)
-        view._handle_events()
+        view.handle_reload(signal.SIGUSR1, None)
+        view.handle_events()
     assert view._urls == ["https://10.0.0.9"]

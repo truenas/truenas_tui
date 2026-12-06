@@ -9,10 +9,10 @@ import pytest
 from truenas_api_client.exc import ClientException
 
 from truenas_tui.console import KernelMessages, ui_urls
-from truenas_tui.main import _connect
+from truenas_tui.main import connect
 
 
-def _kernel_messages(console_level=4):
+def kernel_messages(console_level=4):
     kmsg = object.__new__(KernelMessages)
     kmsg.fd = 99
     kmsg._console_level = console_level
@@ -32,7 +32,7 @@ def _kernel_messages(console_level=4):
 )
 def test_drain_reports_messages_on_the_console(records, printed):
     with patch("os.read", side_effect=records) as read:
-        assert _kernel_messages().drain() is printed
+        assert kernel_messages().drain() is printed
     assert read.call_args_list[0] == call(99, 8192)
 
 
@@ -41,7 +41,7 @@ def test_drain_stops_reading_a_flood():
         patch("os.read", return_value=b"7,1,0,-;debug") as read,
         patch("truenas_tui.console.MAX_RECORDS", 5),
     ):
-        assert _kernel_messages().drain() is False
+        assert kernel_messages().drain() is False
     assert read.call_count == 5
 
 
@@ -53,7 +53,7 @@ def test_connect_tries_again_while_middleware_starts():
         None,
     ]
     with patch("time.sleep") as sleep:
-        _connect(session)
+        connect(session)
     assert session.connect.call_count == 3
     assert sleep.call_count == 2
 
@@ -62,7 +62,7 @@ def test_connect_stops_on_other_errors():
     session = MagicMock()
     session.connect.side_effect = ClientException("Not authenticated")
     with patch("time.sleep"), pytest.raises(ClientException):
-        _connect(session)
+        connect(session)
     assert session.connect.call_count == 1
 
 
@@ -70,7 +70,7 @@ def test_connect_gives_up_after_the_retries():
     session = MagicMock()
     session.connect.side_effect = TimeoutError()
     with patch("time.sleep"), pytest.raises(TimeoutError):
-        _connect(session)
+        connect(session)
     assert session.connect.call_count == 6
 
 
@@ -90,7 +90,7 @@ def test_kernel_messages_skip_old_records(tmp_path):
         os.close(kmsg.fd)
 
 
-def _url_session(server, responses):
+def url_session(server, responses):
     session = MagicMock()
     session.config.server = server
 
@@ -105,7 +105,7 @@ def _url_session(server, responses):
 
 
 def test_ui_urls_from_middleware():
-    session = _url_session(None, {"system.general.get_ui_urls": ["https://10.0.0.5"]})
+    session = url_session(None, {"system.general.get_ui_urls": ["https://10.0.0.5"]})
     assert ui_urls(session) == ["https://10.0.0.5"]
 
 
@@ -114,7 +114,7 @@ def test_ui_urls_from_interfaces_when_the_call_fails():
         {"type": "INET", "address": "10.0.0.6"},
         {"type": "INET6", "address": "fe80::1"},
     ]
-    session = _url_session(
+    session = url_session(
         None,
         {
             "system.general.get_ui_urls": ClientException("denied"),
@@ -125,4 +125,4 @@ def test_ui_urls_from_interfaces_when_the_call_fails():
 
 
 def test_ui_urls_for_a_remote_session():
-    assert ui_urls(_url_session("nas.example", {})) == ["https://nas.example"]
+    assert ui_urls(url_session("nas.example", {})) == ["https://nas.example"]

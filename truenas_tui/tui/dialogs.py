@@ -12,12 +12,27 @@ from truenas_tui.localization import TRANSLATE
 from . import HardExit, colors, set_cursor
 from .colors import pair
 
+__all__ = (
+    "DISMISS_KEYS",
+    "MIN_PASSWORD_LEN",
+    "center_win",
+    "confirm_dialog",
+    "draw_box",
+    "input_dialog",
+    "message_dialog",
+    "new_password_dialog",
+    "restore_screen",
+    "save_screen",
+    "select_dialog",
+)
+
+
 MIN_PASSWORD_LEN = 8
 
 DISMISS_KEYS = (ord("\n"), ord("\r"), ord(" "), 27, ord("q"), ord("Q"))
 
 
-def _draw_box(win: curses.window, title: str = "") -> None:
+def draw_box(win: curses.window, title: str = "") -> None:
     win.box()
     if title:
         h, w = win.getmaxyx()
@@ -29,7 +44,7 @@ def _draw_box(win: curses.window, title: str = "") -> None:
             pass
 
 
-def _center_win(stdscr: curses.window, height: int, width: int) -> curses.window:
+def center_win(stdscr: curses.window, height: int, width: int) -> curses.window:
     """Create a centered window overlay."""
     sh, sw = stdscr.getmaxyx()
     y = max(0, (sh - height) // 2)
@@ -41,7 +56,7 @@ def _center_win(stdscr: curses.window, height: int, width: int) -> curses.window
     return win
 
 
-def _save_screen(stdscr: curses.window) -> curses.window | None:
+def save_screen(stdscr: curses.window) -> curses.window | None:
     """Snapshot the screen state for later restoration.
 
     dupwin() is not available on all Python/curses builds (notably Python 3.13
@@ -55,8 +70,8 @@ def _save_screen(stdscr: curses.window) -> curses.window | None:
     return saved
 
 
-def _restore_screen(stdscr: curses.window, saved: curses.window | None) -> None:
-    """Restore the screen state captured by _save_screen()."""
+def restore_screen(stdscr: curses.window, saved: curses.window | None) -> None:
+    """Restore the screen state captured by save_screen()."""
     if saved is not None:
         stdscr.overlay(saved)
     else:
@@ -81,9 +96,9 @@ def message_dialog(
     width = min(width, stdscr.getmaxyx()[1] - 2)
     height = len(lines) + 5  # title border + lines + blank + button row + border
 
-    saved = _save_screen(stdscr)
-    win = _center_win(stdscr, height, width)
-    _draw_box(win, title)
+    saved = save_screen(stdscr)
+    win = center_win(stdscr, height, width)
+    draw_box(win, title)
 
     inner_w = width - 2
     for i, line in enumerate(lines):
@@ -119,7 +134,7 @@ def message_dialog(
             if remaining <= 0:
                 break
 
-    _restore_screen(stdscr, saved)
+    restore_screen(stdscr, saved)
     set_cursor(1)
 
 
@@ -145,9 +160,9 @@ def confirm_dialog(
     width = min(width, stdscr.getmaxyx()[1] - 2)
     height = len(lines) + 5
 
-    saved = _save_screen(stdscr)
-    win = _center_win(stdscr, height, width)
-    _draw_box(win, title)
+    saved = save_screen(stdscr)
+    win = center_win(stdscr, height, width)
+    draw_box(win, title)
 
     inner_w = width - 2
     for i, line in enumerate(lines):
@@ -195,7 +210,7 @@ def confirm_dialog(
         elif key in (ord("\n"), ord("\r")):
             break
 
-    _restore_screen(stdscr, saved)
+    restore_screen(stdscr, saved)
     set_cursor(1)
     return choice == 0
 
@@ -220,9 +235,9 @@ def input_dialog(
     prompt_lines = prompt.splitlines()
     height += len(prompt_lines) - 1
 
-    saved = _save_screen(stdscr)
-    win = _center_win(stdscr, height, width)
-    _draw_box(win, title)
+    saved = save_screen(stdscr)
+    win = center_win(stdscr, height, width)
+    draw_box(win, title)
 
     for i, line in enumerate(prompt_lines):
         try:
@@ -308,7 +323,7 @@ def input_dialog(
         elif cursor < scroll:
             scroll = cursor
 
-    _restore_screen(stdscr, saved)
+    restore_screen(stdscr, saved)
     return result
 
 
@@ -367,13 +382,13 @@ def select_dialog(
         if len(o) > max_opt_w:
             max_opt_w = len(o)
 
-    saved = _save_screen(stdscr)
+    saved = save_screen(stdscr)
 
     width = min(max(max_opt_w + 4, len(title) + 4, 30), sw - 4)
     visible_rows = min(len(options), sh - 6)
     height = visible_rows + 4
-    win = _center_win(stdscr, height, width)
-    _draw_box(win, title)
+    win = center_win(stdscr, height, width)
+    draw_box(win, title)
 
     hint = TRANSLATE("↑↓ Navigate  Enter Select  Esc Cancel")
     try:
@@ -430,6 +445,6 @@ def select_dialog(
                 result = idx
                 break
 
-    _restore_screen(stdscr, saved)
+    restore_screen(stdscr, saved)
     set_cursor(1)
     return result

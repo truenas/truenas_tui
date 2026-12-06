@@ -29,15 +29,17 @@ from truenas_tui.localization import TRANSLATE
 from truenas_tui.plugins.base import BasePlugin
 from truenas_tui.plugins.network_interface.fields import (
     IFACE_TYPES,
-    _build_edit_fields,
-    _collect_payload,
-    _iface_summary,
+    build_edit_fields,
+    collect_payload,
+    iface_summary,
 )
 from truenas_tui.session import Session
 from truenas_tui.tui import HardExit, colors, format_error, set_cursor
 from truenas_tui.tui.colors import pair
 from truenas_tui.tui.dialogs import confirm_dialog, message_dialog
 from truenas_tui.tui.forms import ChoiceField, Form, FormField
+
+__all__ = ("NetworkInterfacePlugin",)
 
 
 class NetworkInterfacePlugin(BasePlugin):
@@ -71,10 +73,10 @@ class NetworkInterfacePlugin(BasePlugin):
                 except Exception as e:
                     message_dialog(stdscr, TRANSLATE("Error"), format_error(e))
                     return
-                status = self._get_status(session)
+                status = self.get_status(session)
                 selected = min(selected, max(0, len(ifaces) - 1))
 
-            self._draw_list(stdscr, ifaces, selected, status)
+            self.draw_list(stdscr, ifaces, selected, status)
             key = stdscr.getch()
 
             if key == 4:
@@ -86,22 +88,22 @@ class NetworkInterfacePlugin(BasePlugin):
             elif key == curses.KEY_DOWN:
                 selected = min(max(0, len(ifaces) - 1), selected + 1)
             elif key in (ord("\n"), ord("\r"), curses.KEY_ENTER) and ifaces:
-                self._edit_interface(stdscr, session, ifaces[selected])
+                self.edit_interface(stdscr, session, ifaces[selected])
                 ifaces = None
             elif key == ord("n"):
-                self._create_interface(stdscr, session)
+                self.create_interface(stdscr, session)
                 ifaces = None
             elif key == ord("d") and ifaces:
-                self._delete_interface(stdscr, session, ifaces[selected])
+                self.delete_interface(stdscr, session, ifaces[selected])
                 ifaces = None
             elif key == ord("a"):
-                self._apply_changes(stdscr, session)
+                self.apply_changes(stdscr, session)
                 ifaces = None
             elif key == ord("p"):
-                self._persist_changes(stdscr, session)
+                self.persist_changes(stdscr, session)
                 ifaces = None
 
-    def _get_status(self, session: Session) -> str:
+    def get_status(self, session: Session) -> str:
         try:
             waiting = session.call("interface.checkin_waiting")
             if waiting is not None:
@@ -114,7 +116,7 @@ class NetworkInterfacePlugin(BasePlugin):
             pass
         return ""
 
-    def _draw_list(
+    def draw_list(
         self,
         stdscr: curses.window,
         ifaces: list[dict[str, Any]],
@@ -142,7 +144,7 @@ class NetworkInterfacePlugin(BasePlugin):
             row = list_top + i + 1
             if row >= sh - 2:
                 break
-            summary = _iface_summary(iface)[: sw - 3]
+            summary = iface_summary(iface)[: sw - 3]
             attr = (
                 pair(colors.MENU_SELECTED) | curses.A_BOLD
                 if i == selected
@@ -163,7 +165,7 @@ class NetworkInterfacePlugin(BasePlugin):
 
         stdscr.refresh()
 
-    def _apply_changes(self, stdscr: curses.window, session: Session) -> None:
+    def apply_changes(self, stdscr: curses.window, session: Session) -> None:
         try:
             session.call("interface.commit")
             message_dialog(
@@ -177,7 +179,7 @@ class NetworkInterfacePlugin(BasePlugin):
         except Exception as e:
             message_dialog(stdscr, TRANSLATE("Error"), format_error(e))
 
-    def _persist_changes(self, stdscr: curses.window, session: Session) -> None:
+    def persist_changes(self, stdscr: curses.window, session: Session) -> None:
         try:
             session.call("interface.checkin")
             message_dialog(
@@ -188,7 +190,7 @@ class NetworkInterfacePlugin(BasePlugin):
         except Exception as e:
             message_dialog(stdscr, TRANSLATE("Error"), format_error(e))
 
-    def _delete_interface(
+    def delete_interface(
         self, stdscr: curses.window, session: Session, iface: dict[str, Any]
     ) -> None:
         iface_id = iface.get("id") or iface.get("name")
@@ -211,7 +213,7 @@ class NetworkInterfacePlugin(BasePlugin):
         except Exception as e:
             message_dialog(stdscr, TRANSLATE("Error"), format_error(e))
 
-    def _edit_interface(
+    def edit_interface(
         self, stdscr: curses.window, session: Session, iface: dict[str, Any]
     ) -> None:
         iface_id = iface.get("id") or iface.get("name")
@@ -222,9 +224,9 @@ class NetworkInterfacePlugin(BasePlugin):
         except Exception:
             failover_licensed = False
 
-        fields = _build_edit_fields(stdscr, session, iface, failover_licensed)
+        fields = build_edit_fields(stdscr, session, iface, failover_licensed)
         if fields is None:
-            # Error already shown inside _build_edit_fields
+            # Error already shown inside build_edit_fields
             return
 
         form = Form(stdscr, f"{TRANSLATE('Interface')}: {iface_name}", fields)
@@ -232,7 +234,7 @@ class NetworkInterfacePlugin(BasePlugin):
         if result is None:
             return
 
-        payload = _collect_payload(result, iface, failover_licensed)
+        payload = collect_payload(result, iface, failover_licensed)
         if isinstance(payload, str):
             message_dialog(stdscr, TRANSLATE("Error"), payload)
             return
@@ -249,7 +251,7 @@ class NetworkInterfacePlugin(BasePlugin):
         except Exception as e:
             message_dialog(stdscr, TRANSLATE("Error"), format_error(e))
 
-    def _create_interface(self, stdscr: curses.window, session: Session) -> None:
+    def create_interface(self, stdscr: curses.window, session: Session) -> None:
         # Step 1 – pick type, name, description
         step1_fields = [
             ChoiceField(
@@ -276,7 +278,7 @@ class NetworkInterfacePlugin(BasePlugin):
             )
             return
 
-        # Build a stub iface dict so _build_edit_fields can re-use the same logic
+        # Build a stub iface dict so build_edit_fields can re-use the same logic
         stub_iface: dict[str, Any] = {
             "name": iface_name,
             "type": iface_type,
@@ -304,7 +306,7 @@ class NetworkInterfacePlugin(BasePlugin):
         except Exception:
             failover_licensed = False
 
-        fields = _build_edit_fields(
+        fields = build_edit_fields(
             stdscr, session, stub_iface, failover_licensed, name_readonly=False
         )
         if fields is None:
@@ -315,7 +317,7 @@ class NetworkInterfacePlugin(BasePlugin):
         if result is None:
             return
 
-        payload = _collect_payload(result, stub_iface, failover_licensed)
+        payload = collect_payload(result, stub_iface, failover_licensed)
         if isinstance(payload, str):
             message_dialog(stdscr, TRANSLATE("Error"), payload)
             return

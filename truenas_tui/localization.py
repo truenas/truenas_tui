@@ -10,6 +10,9 @@ is no translation.
 import json
 import pathlib
 
+__all__ = ("I18N_DIR", "TRANSLATE", "setup_locale", "table")
+
+
 I18N_DIR = pathlib.Path(__file__).parent / "i18n"
 
 table: dict[str, str] = {}

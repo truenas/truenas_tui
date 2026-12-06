@@ -2,6 +2,24 @@
 
 import curses
 
+__all__ = (
+    "BORDER",
+    "DIM",
+    "ERROR",
+    "HEADER",
+    "HIGH_CONTRAST_REVERSE",
+    "MENU_NORMAL",
+    "MENU_SELECTED",
+    "SUCCESS",
+    "TITLE",
+    "WARNING",
+    "active_theme",
+    "has_colors",
+    "init_colors",
+    "pair",
+)
+
+
 HEADER = 1
 MENU_NORMAL = 2
 MENU_SELECTED = 3

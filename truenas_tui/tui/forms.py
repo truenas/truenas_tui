@@ -55,6 +55,20 @@ from .colors import pair
 from .dialogs import select_dialog
 from .list_editor import run_list_editor
 
+__all__ = (
+    "ENTER",
+    "BoolField",
+    "ChoiceField",
+    "Form",
+    "FormField",
+    "IntField",
+    "ListField",
+    "SectionField",
+    "initial_state",
+    "is_text",
+)
+
+
 ENTER = (ord("\n"), ord("\r"))
 
 
@@ -120,12 +134,12 @@ class ListField(FormField):
     item_validator: Callable[[str], str | None] | None = field(default=None, repr=False)
 
 
-def _is_text(f: FormField) -> bool:
+def is_text(f: FormField) -> bool:
     """FormField and IntField are edited through a text buffer."""
     return not isinstance(f, (BoolField, ChoiceField, SectionField, ListField))
 
 
-def _initial_state(f: FormField) -> bool | int | list[str] | None:
+def initial_state(f: FormField) -> bool | int | list[str] | None:
     if isinstance(f, BoolField):
         return bool(f.value)
     if isinstance(f, ChoiceField):
@@ -152,9 +166,9 @@ class Form:
         self._state: list[Any] = []
         self._cursors: list[int] = []
         for f in fields:
-            s = _initial_state(f)
+            s = initial_state(f)
             self._state.append(s)
-            self._cursors.append(len(s) if _is_text(f) and isinstance(s, list) else 0)
+            self._cursors.append(len(s) if is_text(f) and isinstance(s, list) else 0)
         self._scrolls = [0] * len(fields)
         self._field_errors = [""] * len(fields)
         # Start on the first non-section field
@@ -174,7 +188,7 @@ class Form:
         cancel_idx = save_idx + 1
 
         while True:
-            self._draw()
+            self.draw()
             key = self.stdscr.getch()
             cur = self._cursor_field
 
@@ -185,19 +199,19 @@ class Form:
                 set_cursor(0)
                 return None
             if key in (curses.KEY_UP, curses.KEY_BTAB):
-                self._cursor_field = self._advance(cur, -1)
+                self._cursor_field = self.advance(cur, -1)
             elif key in (curses.KEY_DOWN, ord("\t")):
-                self._cursor_field = self._advance(cur, +1)
+                self._cursor_field = self.advance(cur, +1)
             elif key in ENTER and cur == save_idx:
-                result = self._collect()
-                self._error = self._validate(result)
+                result = self.collect()
+                self._error = self.validate(result)
                 if not self._error:
                     set_cursor(0)
                     return result
             elif cur < save_idx:
-                self._field_key(cur, key)
+                self.field_key(cur, key)
 
-    def _field_key(self, idx: int, key: int) -> None:
+    def field_key(self, idx: int, key: int) -> None:
         """Apply a keypress to the field at idx."""
         f = self.fields[idx]
         enter = key in ENTER
@@ -224,13 +238,13 @@ class Form:
             if enter:
                 self._state[idx] = run_list_editor(self.stdscr, f, self._state[idx])
         elif enter:
-            self._cursor_field = self._advance(idx, +1)
+            self._cursor_field = self.advance(idx, +1)
         elif not f.readonly:
-            self._text_key(idx, key)
+            self.text_key(idx, key)
             self._field_errors[idx] = ""
         self._error = ""
 
-    def _advance(self, cur: int, direction: int) -> int:
+    def advance(self, cur: int, direction: int) -> int:
         """Move focus index by direction (+1/-1), skipping SectionFields."""
         n_items = len(self.fields) + 2
         new = (cur + direction) % n_items
@@ -238,7 +252,7 @@ class Form:
             new = (new + direction) % n_items
         return new
 
-    def _draw(self) -> None:
+    def draw(self) -> None:
         stdscr = self.stdscr
         stdscr.erase()
         sh, sw = stdscr.getmaxyx()
@@ -387,7 +401,7 @@ class Form:
 
         stdscr.refresh()
 
-    def _text_key(self, idx: int, key: int) -> None:
+    def text_key(self, idx: int, key: int) -> None:
         buf = self._state[idx]
         cursor = self._cursors[idx]
         field_w = max(self.stdscr.getmaxyx()[1] - self.LABEL_W - 6, 10)
@@ -430,7 +444,7 @@ class Form:
         self._cursors[idx] = cursor
         self._scrolls[idx] = scroll
 
-    def _collect(self) -> dict[str, Any]:
+    def collect(self) -> dict[str, Any]:
         result: dict[str, Any] = {}
         for f, state in zip(self.fields, self._state):
             if isinstance(f, SectionField):
@@ -442,7 +456,7 @@ class Form:
                 try:
                     result[f.key] = int(s) if s else 0
                 except ValueError:
-                    result[f.key] = s  # invalid; _validate will catch it
+                    result[f.key] = s  # invalid; validate will catch it
             elif isinstance(f, BoolField):
                 result[f.key] = state
             elif isinstance(f, ListField):
@@ -451,7 +465,7 @@ class Form:
                 result[f.key] = "".join(state)
         return result
 
-    def _validate(self, data: dict[str, Any]) -> str:
+    def validate(self, data: dict[str, Any]) -> str:
         """Return first validation error string, or empty string if OK."""
         # Clear per-field error highlighting before re-checking
         self._field_errors = [""] * len(self.fields)

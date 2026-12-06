@@ -3,7 +3,7 @@
 Live read-only integration test against a real TrueNAS server.
 
 Runs the exact same pexpect logic as ixnode/expect.py's
-wait_for_boot() and _find_ip_addresses() against the real TUI.
+wait_for_boot() and find_ip_addresses() against the real TUI.
 
 SAFE: only read operations — never activates any plugin.
 
@@ -23,7 +23,7 @@ PKG_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PYTHON = sys.executable
 
 
-def _spawn(config_path: str) -> pexpect.spawn:
+def spawn(config_path: str) -> pexpect.spawn:
     return pexpect.spawn(
         PYTHON,
         ["-m", "truenas_tui.main", "--config", config_path],
@@ -36,7 +36,7 @@ def _spawn(config_path: str) -> pexpect.spawn:
 
 def wait_for_boot(config_path, timeout=20):
     """Mirrors ixnode/expect.py::wait_for_boot()"""
-    child = _spawn(config_path)
+    child = spawn(config_path)
     child.sendline()
     index = child.expect(
         ["The web user interface is at", "Enter an option from 1-"],
@@ -49,10 +49,10 @@ def wait_for_boot(config_path, timeout=20):
     raise TimeoutError("Failed to detect booted TUI")
 
 
-def _find_ip_addresses(config_path, itimeout=5, timeout=30):
-    """Mirrors ixnode/expect.py::_find_ip_addresses()"""
+def find_ip_addresses(config_path, itimeout=5, timeout=30):
+    """Mirrors ixnode/expect.py::find_ip_addresses()"""
     ips = set()
-    child = _spawn(config_path)
+    child = spawn(config_path)
     try:
         child.sendline()
         while timeout > 0:
@@ -95,11 +95,11 @@ def test_wait_for_boot(config_path):
 
 
 def test_find_ip_addresses(config_path):
-    """ixnode _find_ip_addresses() runs against our TUI without hanging."""
+    """ixnode find_ip_addresses() runs against our TUI without hanging."""
     # We don't assert specific IPs — the TUI doesn't print web UI URLs
     # (unlike midcli), so the list will be empty.  What matters is that
     # the function returns (doesn't time out or crash).
-    ips = _find_ip_addresses(config_path, itimeout=5, timeout=30)
+    ips = find_ip_addresses(config_path, itimeout=5, timeout=30)
     assert isinstance(ips, list)
 
 

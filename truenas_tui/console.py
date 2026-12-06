@@ -9,6 +9,18 @@ import sys
 
 from truenas_tui.session import Session
 
+__all__ = (
+    "MAX_RECORDS",
+    "SAFE_SHELLS",
+    "KernelMessages",
+    "is_main_console",
+    "spawn_shell",
+    "switch_to_login",
+    "ui_urls",
+    "watch_kernel_messages",
+)
+
+
 SAFE_SHELLS = {
     "/usr/bin/sh",
     "/bin/sh",

@@ -20,14 +20,14 @@ from truenas_tui.tui.forms import (
 )
 
 
-def _make_stdscr(rows=24, cols=80):
+def make_stdscr(rows=24, cols=80):
     win = MagicMock()
     win.getmaxyx.return_value = (rows, cols)
     return win
 
 
 def test_form_esc_returns_none():
-    stdscr = _make_stdscr()
+    stdscr = make_stdscr()
     fields = [FormField(key="name", label="Name", value="hello")]
     form = Form(stdscr, "Test", fields)
     stdscr.getch.side_effect = [27]  # Esc
@@ -38,7 +38,7 @@ def test_form_esc_returns_none():
 
 
 def test_form_ctrl_d_raises():
-    stdscr = _make_stdscr()
+    stdscr = make_stdscr()
     fields = [FormField(key="name", label="Name", value="")]
     form = Form(stdscr, "Test", fields)
     stdscr.getch.side_effect = [4]  # Ctrl+D
@@ -49,7 +49,7 @@ def test_form_ctrl_d_raises():
 
 
 def test_form_tab_advances_field():
-    stdscr = _make_stdscr()
+    stdscr = make_stdscr()
     fields = [
         FormField(key="a", label="A", value=""),
         FormField(key="b", label="B", value=""),
@@ -64,7 +64,7 @@ def test_form_tab_advances_field():
 
 
 def test_form_enter_save_valid():
-    stdscr = _make_stdscr()
+    stdscr = make_stdscr()
     fields = [FormField(key="name", label="Name", value="hello")]
     form = Form(stdscr, "Test", fields)
     # Tab to Save (SAVE_IDX=1), then Enter
@@ -76,7 +76,7 @@ def test_form_enter_save_valid():
 
 
 def test_form_enter_save_with_validation_error():
-    stdscr = _make_stdscr()
+    stdscr = make_stdscr()
 
     def validator(v):
         return "Name is required" if not v else None
@@ -100,7 +100,7 @@ def test_form_enter_save_with_validation_error():
 
 
 def test_form_cancel_button_returns_none():
-    stdscr = _make_stdscr()
+    stdscr = make_stdscr()
     fields = [FormField(key="name", label="Name", value="hello")]
     form = Form(stdscr, "Test", fields)
     # Tab, Tab → Cancel (CANCEL_IDX=2), Enter → returns None
@@ -112,7 +112,7 @@ def test_form_cancel_button_returns_none():
 
 
 def test_form_up_navigation():
-    stdscr = _make_stdscr()
+    stdscr = make_stdscr()
     fields = [
         FormField(key="a", label="A", value=""),
         FormField(key="b", label="B", value=""),
@@ -133,7 +133,7 @@ def test_form_up_navigation():
 
 
 def test_form_bool_field_toggle():
-    stdscr = _make_stdscr()
+    stdscr = make_stdscr()
     fields = [BoolField(key="flag", label="Flag", value=False)]
     form = Form(stdscr, "Test", fields)
     # Enter on BoolField toggles, Tab to Save, Enter saves
@@ -145,7 +145,7 @@ def test_form_bool_field_toggle():
 
 
 def test_form_bool_space_toggle():
-    stdscr = _make_stdscr()
+    stdscr = make_stdscr()
     fields = [BoolField(key="flag", label="Flag", value=True)]
     form = Form(stdscr, "Test", fields)
     # Space toggles bool
@@ -157,7 +157,7 @@ def test_form_bool_space_toggle():
 
 
 def test_form_choice_field_arrow_cycle():
-    stdscr = _make_stdscr()
+    stdscr = make_stdscr()
     fields = [
         ChoiceField(
             key="proto", label="Protocol", choices=["TCP", "UDP", "ICMP"], value=0
@@ -173,7 +173,7 @@ def test_form_choice_field_arrow_cycle():
 
 
 def test_text_field_typing():
-    stdscr = _make_stdscr()
+    stdscr = make_stdscr()
     fields = [FormField(key="name", label="Name", value="")]
     form = Form(stdscr, "Test", fields)
     # Type 'h', 'i', Tab to Save, Enter
@@ -185,7 +185,7 @@ def test_text_field_typing():
 
 
 def test_text_field_backspace():
-    stdscr = _make_stdscr()
+    stdscr = make_stdscr()
     fields = [FormField(key="name", label="Name", value="")]
     form = Form(stdscr, "Test", fields)
     stdscr.getch.side_effect = [
@@ -202,7 +202,7 @@ def test_text_field_backspace():
 
 
 def test_text_field_ctrl_u_clears():
-    stdscr = _make_stdscr()
+    stdscr = make_stdscr()
     fields = [FormField(key="name", label="Name", value="")]
     form = Form(stdscr, "Test", fields)
     stdscr.getch.side_effect = [
@@ -219,7 +219,7 @@ def test_text_field_ctrl_u_clears():
 
 
 def test_int_field_rejects_non_digits():
-    stdscr = _make_stdscr()
+    stdscr = make_stdscr()
     fields = [IntField(key="num", label="Num", value=5)]
     form = Form(stdscr, "Test", fields)
     # buf starts as ['5']. Type 'a' (rejected), Tab → Save, Enter
@@ -231,7 +231,7 @@ def test_int_field_rejects_non_digits():
 
 
 def test_int_field_accepts_digits():
-    stdscr = _make_stdscr()
+    stdscr = make_stdscr()
     fields = [IntField(key="num", label="Num", value=0)]
     form = Form(stdscr, "Test", fields)
     # Ctrl+U to clear buf, type '4', '2', Tab → Save, Enter
@@ -243,7 +243,7 @@ def test_int_field_accepts_digits():
 
 
 def test_int_field_accepts_minus():
-    stdscr = _make_stdscr()
+    stdscr = make_stdscr()
     fields = [IntField(key="num", label="Num", value=0)]
     form = Form(stdscr, "Test", fields)
     # Clear, type '-', '5', Tab → Save, Enter
@@ -257,10 +257,10 @@ def test_int_field_accepts_minus():
 def test_form_title_follows_theme(monkeypatch):
     """High contrast theme adds reverse video to the form header on row 0."""
     monkeypatch.setattr(colors, "active_theme", "high_contrast")
-    stdscr = _make_stdscr()
+    stdscr = make_stdscr()
     form = Form(stdscr, "Test", [FormField(key="a", label="A", value="")])
     with patch("curses.curs_set"), patch("curses.color_pair", return_value=0):
-        form._draw()
+        form.draw()
     title_calls = []
     for c in stdscr.addstr.call_args_list:
         if c.args[0] == 0:
@@ -273,14 +273,14 @@ def test_form_title_follows_theme(monkeypatch):
 def test_form_inactive_label_follows_theme(monkeypatch):
     """Inactive field labels use the themed DIM pair, not the raw A_DIM attribute."""
     monkeypatch.setattr(colors, "active_theme", "high_contrast")
-    stdscr = _make_stdscr()
+    stdscr = make_stdscr()
     fields = [
         FormField(key="a", label="A", value=""),
         FormField(key="b", label="B", value=""),
     ]
     form = Form(stdscr, "Test", fields)
     with patch("curses.curs_set"), patch("curses.color_pair", return_value=0):
-        form._draw()
+        form.draw()
     label_calls = []
     for c in stdscr.addstr.call_args_list:
         if c.args[1] == 2 and c.args[2].startswith("B"):
@@ -291,7 +291,7 @@ def test_form_inactive_label_follows_theme(monkeypatch):
 
 def test_form_title_overflow_does_not_raise():
     """A title that does not fit is skipped instead of crashing the form."""
-    stdscr = _make_stdscr(rows=3, cols=4)
+    stdscr = make_stdscr(rows=3, cols=4)
 
     def addstr(y, *args):
         if y == 0:
@@ -300,4 +300,4 @@ def test_form_title_overflow_does_not_raise():
     stdscr.addstr.side_effect = addstr
     form = Form(stdscr, "A very long title", [FormField(key="a", label="A", value="")])
     with patch("curses.curs_set"), patch("curses.color_pair", return_value=0):
-        form._draw()
+        form.draw()

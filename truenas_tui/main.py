@@ -48,6 +48,20 @@ from .tui import HardExit
 from .tui.colors import init_colors
 from .tui.main_view import MainView
 
+__all__ = (
+    "DEFAULT_MENU",
+    "LEGACY_MENU",
+    "connect",
+    "has_local_administrator",
+    "main",
+    "main_console",
+    "menu_plugins",
+    "parse_args",
+    "print_ui_urls",
+    "tui_main",
+)
+
+
 # Menu contents and order.  In --menu mode an item's number is its position
 # in LEGACY_MENU, which mirrors midcli --menu.  TuiSettingsPlugin is in
 # neither menu; default mode reaches it with the 's' hotkey.
@@ -77,7 +91,7 @@ def menu_plugins(session: Session, menu_mode: bool) -> list[BasePlugin]:
     hides the one-time password, as midcli does.
     """
     menu = LEGACY_MENU if menu_mode else DEFAULT_MENU
-    if menu_mode and not _has_local_administrator(session):
+    if menu_mode and not has_local_administrator(session):
         menu = [
             SetupAdministratorPlugin if cls is PasswordPlugin else cls
             for cls in menu
@@ -90,18 +104,18 @@ def menu_plugins(session: Session, menu_mode: bool) -> list[BasePlugin]:
     return plugins
 
 
-def _has_local_administrator(session: Session) -> bool:
+def has_local_administrator(session: Session) -> bool:
     try:
         return bool(session.call("user.has_local_administrator_set_up"))
     except Exception:
         return True  # PasswordPlugin also assumes an administrator when the call fails.
 
 
-def _print_ui_urls(session: Session) -> None:
+def print_ui_urls(session: Session) -> None:
     """
     Print web UI URLs to stdout BEFORE entering curses.
 
-    This output is required by ixnode/expect.py's _find_ip_addresses()
+    This output is required by ixnode/expect.py's find_ip_addresses()
     which scans the console byte stream for "The web user interface is at:"
     followed by http/https URLs to extract the server IP.  Without this
     plain-text banner the expect script cannot detect the server address.
@@ -122,7 +136,7 @@ def _print_ui_urls(session: Session) -> None:
     sys.stdout.flush()
 
 
-def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="TrueNAS Terminal User Interface",
     )
@@ -147,7 +161,7 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return args
 
 
-def _tui_main(
+def tui_main(
     stdscr: curses.window,
     session: Session,
     menu_mode: bool = False,
@@ -159,7 +173,7 @@ def _tui_main(
     MainView(stdscr, session, plugins, menu_mode, kernel_messages).run()
 
 
-def _connect(session: Session) -> None:
+def connect(session: Session) -> None:
     """Connect. While middleware starts, try again 5 times, 2 seconds apart, as midcli does."""
     for _ in range(5):
         try:
@@ -175,7 +189,7 @@ def _connect(session: Session) -> None:
 
 
 def main(argv: list[str] | None = None) -> None:
-    args = _parse_args(argv)
+    args = parse_args(argv)
     # Middleware sends SIGUSR1 to /usr/bin/cli. The default action stops the process.
     signal.signal(signal.SIGUSR1, lambda signum, frame: None)
     main_console = console.is_main_console()
@@ -183,7 +197,7 @@ def main(argv: list[str] | None = None) -> None:
     session = Session(config)
 
     try:
-        _connect(session)
+        connect(session)
     except Exception as e:
         if main_console:
             # When middleware does not work, this shell is the only way in from the
@@ -226,15 +240,15 @@ def main(argv: list[str] | None = None) -> None:
         except Exception:
             console_menu = True  # Show the menu when we cannot read the setting.
         if not console_menu:
-            _print_ui_urls(session)
+            print_ui_urls(session)
             session.close()
             console.switch_to_login()
 
     kernel_messages = console.watch_kernel_messages()
-    _print_ui_urls(session)
+    print_ui_urls(session)
 
     try:
-        curses.wrapper(_tui_main, session, args.menu, kernel_messages)
+        curses.wrapper(tui_main, session, args.menu, kernel_messages)
     except HardExit:
         pass  # Ctrl+D hard exit – clean termination
     finally:

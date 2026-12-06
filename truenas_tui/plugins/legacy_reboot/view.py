@@ -13,6 +13,8 @@ from truenas_tui.session import Session
 from truenas_tui.tui import format_error
 from truenas_tui.tui.dialogs import confirm_dialog, input_dialog, message_dialog
 
+__all__ = ("RebootPlugin",)
+
 
 class RebootPlugin(BasePlugin):
     REQUIRED_WRITE_ROLES = frozenset({"FULL_ADMIN"})
@@ -27,7 +29,7 @@ class RebootPlugin(BasePlugin):
     )
     _METHOD = "system.reboot"
 
-    def _texts(self) -> tuple[str, str, str, str, str]:
+    def texts(self) -> tuple[str, str, str, str, str]:
         """Reason prompt, confirm title, confirm body, done title, done body."""
         return (
             TRANSLATE(
@@ -41,7 +43,7 @@ class RebootPlugin(BasePlugin):
         )
 
     def run(self, stdscr: curses.window, session: Session) -> None:
-        prompt, confirm_title, confirm_body, done_title, done_body = self._texts()
+        prompt, confirm_title, confirm_body, done_title, done_body = self.texts()
         label = TRANSLATE(self.LABEL)
 
         reason = input_dialog(stdscr, label, prompt)

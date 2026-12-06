@@ -1,5 +1,7 @@
 import curses
 
+__all__ = ("HardExit", "format_error", "set_cursor")
+
 
 class HardExit(BaseException):
     """

@@ -6,6 +6,16 @@ from collections.abc import Container
 from dataclasses import dataclass
 from typing import Any
 
+__all__ = (
+    "LANGUAGES",
+    "TUI_PREFERENCES_KEY",
+    "VALID_STARTUP_VIEWS",
+    "VALID_THEMES",
+    "TuiPreferences",
+    "pick",
+)
+
+
 # Language code → display name (matches the TrueNAS WebUI languages constant).
 LANGUAGES: dict[str, str] = {
     "af": "Afrikaans",
@@ -92,7 +102,7 @@ VALID_THEMES = frozenset({"default", "dark", "high_contrast"})
 VALID_STARTUP_VIEWS = frozenset({"sysinfo", "menu"})
 
 
-def _pick(value: object, allowed: Container[str], default: str) -> str:
+def pick(value: object, allowed: Container[str], default: str) -> str:
     return value if isinstance(value, str) and value in allowed else default
 
 
@@ -106,7 +116,7 @@ class TuiPreferences:
     def from_dict(cls, d: dict[str, Any]) -> TuiPreferences:
         """Deserialise, ignoring unknown keys; invalid values fall back to defaults."""
         return cls(
-            language=_pick(d.get("language"), LANGUAGES, "en"),
-            theme=_pick(d.get("theme"), VALID_THEMES, "default"),
-            startup_view=_pick(d.get("startup_view"), VALID_STARTUP_VIEWS, "sysinfo"),
+            language=pick(d.get("language"), LANGUAGES, "en"),
+            theme=pick(d.get("theme"), VALID_THEMES, "default"),
+            startup_view=pick(d.get("startup_view"), VALID_STARTUP_VIEWS, "sysinfo"),
         )

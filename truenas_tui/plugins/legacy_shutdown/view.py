@@ -7,6 +7,8 @@ Same flow as RebootPlugin with the shutdown strings and system.shutdown.
 from truenas_tui.localization import TRANSLATE
 from truenas_tui.plugins.legacy_reboot.view import RebootPlugin
 
+__all__ = ("ShutdownPlugin",)
+
 
 class ShutdownPlugin(RebootPlugin):
     LABEL = "Shutdown"
@@ -20,7 +22,7 @@ class ShutdownPlugin(RebootPlugin):
     )
     _METHOD = "system.shutdown"
 
-    def _texts(self) -> tuple[str, str, str, str, str]:
+    def texts(self) -> tuple[str, str, str, str, str]:
         return (
             TRANSLATE(
                 "Please enter the reason for the system shutdown\n"

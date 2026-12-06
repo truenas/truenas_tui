@@ -12,25 +12,25 @@ import pytest
 
 from truenas_tui.tui import HardExit, colors
 from truenas_tui.tui.dialogs import (
-    _center_win,
-    _draw_box,
-    _restore_screen,
-    _save_screen,
+    center_win,
     confirm_dialog,
+    draw_box,
     input_dialog,
     message_dialog,
+    restore_screen,
+    save_screen,
 )
 
 
 def test_draw_box_calls_box(mock_win):
-    _draw_box(mock_win)
+    draw_box(mock_win)
     mock_win.box.assert_called_once()
 
 
 def test_draw_box_with_title(mock_win):
     mock_win.getmaxyx.return_value = (5, 40)
     with patch("curses.color_pair", return_value=0):
-        _draw_box(mock_win, title="My Title")
+        draw_box(mock_win, title="My Title")
     mock_win.box.assert_called_once()
     # addstr should have been called for the title
     mock_win.addstr.assert_called()
@@ -39,7 +39,7 @@ def test_draw_box_with_title(mock_win):
 def test_center_win_position(stdscr, mock_win):
     stdscr.getmaxyx.return_value = (24, 80)
     with patch("curses.newwin", return_value=mock_win) as mock_newwin:
-        win = _center_win(stdscr, 10, 50)
+        win = center_win(stdscr, 10, 50)
     # Should compute centered position: y=(24-10)//2=7, x=(80-50)//2=15
     mock_newwin.assert_called_once_with(10, 50, 7, 15)
     assert win is mock_win
@@ -48,17 +48,17 @@ def test_center_win_position(stdscr, mock_win):
 def test_save_screen_dupwin_available(stdscr):
     fake_saved = MagicMock()
     stdscr.dupwin = MagicMock(return_value=fake_saved)
-    result = _save_screen(stdscr)
+    result = save_screen(stdscr)
     assert result is fake_saved
 
 
 def test_save_screen_no_dupwin(stdscr):
     del stdscr.dupwin  # MagicMock will raise AttributeError
 
-    def _raise_attribute_error(self):
+    def raise_attribute_error(self):
         raise AttributeError
 
-    stdscr.dupwin = property(_raise_attribute_error)
+    stdscr.dupwin = property(raise_attribute_error)
 
     # Use a regular object without dupwin
     class NoDupwin:
@@ -66,19 +66,19 @@ def test_save_screen_no_dupwin(stdscr):
         def dupwin(self):
             raise AttributeError("no dupwin")
 
-    result = _save_screen(NoDupwin())
+    result = save_screen(NoDupwin())
     assert result is None
 
 
 def test_restore_screen_with_saved(stdscr):
     saved = MagicMock()
-    _restore_screen(stdscr, saved)
+    restore_screen(stdscr, saved)
     stdscr.overlay.assert_called_once_with(saved)
     stdscr.refresh.assert_called_once()
 
 
 def test_restore_screen_no_saved(stdscr):
-    _restore_screen(stdscr, None)
+    restore_screen(stdscr, None)
     stdscr.touchwin.assert_called_once()
     stdscr.refresh.assert_called_once()
 

@@ -45,11 +45,11 @@ def test_handle_resize_sets_pending(stdscr):
     session = make_session()
     view = make_view(stdscr, session, [])
     assert view._resize_pending is False
-    view._handle_resize(signal.SIGWINCH, None)
+    view.handle_resize(signal.SIGWINCH, None)
     assert view._resize_pending is True
 
 
-def _kmsg_view(stdscr, printed=True):
+def kmsg_view(stdscr, printed=True):
     kmsg = MagicMock()
     kmsg.fd = 99
     kmsg.drain.return_value = printed
@@ -62,10 +62,10 @@ def _kmsg_view(stdscr, printed=True):
 
 
 def test_kernel_message_schedules_one_redraw(stdscr):
-    view, kmsg = _kmsg_view(stdscr)
+    view, kmsg = kmsg_view(stdscr)
     stdscr.getch.side_effect = [-1, -1]
     with patch("select.select", return_value=([99], [], [])) as sel:
-        assert view._wait_for_key() == -1
+        assert view.wait_for_key() == -1
 
     assert sel.call_args[0][0] == [0, 98, 99]
     assert sel.call_args[0][3] is None  # Nothing else to wait for: no timeout.
@@ -75,16 +75,16 @@ def test_kernel_message_schedules_one_redraw(stdscr):
     # Until the redraw, select() does not watch the kernel messages.
     stdscr.getch.side_effect = [-1, -1]
     with patch("select.select", return_value=([], [], [])) as sel:
-        view._wait_for_key()
+        view.wait_for_key()
     assert sel.call_args[0][0] == [0, 98]
     assert 0 < sel.call_args[0][3] <= 2
 
 
 @pytest.mark.parametrize("printed", [True, False])
 def test_kernel_messages_redraw_only_when_on_the_console(stdscr, printed):
-    view, kmsg = _kmsg_view(stdscr, printed)
+    view, kmsg = kmsg_view(stdscr, printed)
     view._kmsg_redraw_at = 0.0
-    view._handle_events()
+    view.handle_events()
 
     kmsg.drain.assert_called_once()
     assert view._kmsg_redraw_at is None
@@ -97,17 +97,17 @@ def test_sigusr1_reloads_system_info(stdscr):
     view._info_next_refresh = float("inf")
     session.call.reset_mock()
 
-    view._handle_reload(signal.SIGUSR1, None)
-    view._handle_events()
+    view.handle_reload(signal.SIGUSR1, None)
+    view.handle_events()
 
     session.call.assert_called_once_with("system.info")
 
 
 def test_closed_terminal_exits(stdscr):
-    view, _ = _kmsg_view(stdscr)
+    view, _ = kmsg_view(stdscr)
     stdscr.getch.return_value = -1
     with patch("select.select", return_value=([0], [], [])):
-        view._wait_for_key()
-        view._wait_for_key()
+        view.wait_for_key()
+        view.wait_for_key()
         with pytest.raises(HardExit):
-            view._wait_for_key()
+            view.wait_for_key()

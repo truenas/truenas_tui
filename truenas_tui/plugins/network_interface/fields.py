@@ -19,6 +19,27 @@ from truenas_tui.tui.forms import (
     SectionField,
 )
 
+__all__ = (
+    "IFACE_TYPES",
+    "LACPDU_RATES",
+    "LAG_PROTOCOLS",
+    "TYPE_KEYS",
+    "XMIT_POLICIES",
+    "alias_str",
+    "aliases_to_payload",
+    "build_edit_fields",
+    "choice_idx",
+    "choice_validator",
+    "collect_payload",
+    "iface_summary",
+    "load_choices",
+    "parse_alias_entry",
+    "parse_ip_only",
+    "validate_alias_str",
+    "validate_ip_only",
+)
+
+
 LAG_PROTOCOLS = ["LACP", "FAILOVER", "LOADBALANCE", "ROUNDROBIN", "NONE"]
 XMIT_POLICIES = ["LAYER2", "LAYER2+3", "LAYER3+4"]
 LACPDU_RATES = ["SLOW", "FAST"]
@@ -37,7 +58,7 @@ TYPE_KEYS = {
 }
 
 
-def _alias_str(alias: dict[str, Any]) -> str:
+def alias_str(alias: dict[str, Any]) -> str:
     """Format an alias dict into a human-readable CIDR string."""
     addr: str = alias.get("address", "")
     netmask = alias.get("netmask")
@@ -47,7 +68,7 @@ def _alias_str(alias: dict[str, Any]) -> str:
     return addr
 
 
-def _iface_summary(iface: dict[str, Any]) -> str:
+def iface_summary(iface: dict[str, Any]) -> str:
     """One-line summary for the interface list."""
     name = iface.get("name", iface.get("id", "?"))
     itype = iface.get("type", "")
@@ -57,11 +78,11 @@ def _iface_summary(iface: dict[str, Any]) -> str:
     configured = []
     for a in aliases:
         if a.get("type") in ("INET", "INET6"):
-            configured.append(_alias_str(a))
+            configured.append(alias_str(a))
     active = []
     for a in state_aliases:
         if a.get("type") in ("INET", "INET6"):
-            active.append(_alias_str(a))
+            active.append(alias_str(a))
 
     parts = []
     if itype and itype not in ("PHYSICAL",):
@@ -74,7 +95,7 @@ def _iface_summary(iface: dict[str, Any]) -> str:
     return f"{name:<12}  {suffix}"
 
 
-def _parse_alias_entry(entry: str) -> tuple[dict[str, Any] | None, str | None]:
+def parse_alias_entry(entry: str) -> tuple[dict[str, Any] | None, str | None]:
     """
     Parse a single 'address/prefix' CIDR string into an alias dict.
 
@@ -102,13 +123,13 @@ def _parse_alias_entry(entry: str) -> tuple[dict[str, Any] | None, str | None]:
     return {"type": aftype, "address": addr, "netmask": plen}, None
 
 
-def _validate_alias_str(s: str) -> str | None:
+def validate_alias_str(s: str) -> str | None:
     """Return error string or None.  Used as ListField item_validator."""
-    _, err = _parse_alias_entry(s)
+    _, err = parse_alias_entry(s)
     return err
 
 
-def _validate_ip_only(s: str) -> str | None:
+def validate_ip_only(s: str) -> str | None:
     """Validate a bare IP address (no prefix length).  Used for HA failover lists."""
     if "/" in s:
         return TRANSLATE("Specify a bare IP address (no prefix length)")
@@ -119,7 +140,7 @@ def _validate_ip_only(s: str) -> str | None:
         return TRANSLATE("Invalid IP address: {s}").format(s=s)
 
 
-def _parse_ip_only(s: str) -> dict[str, str]:
+def parse_ip_only(s: str) -> dict[str, str]:
     """Convert a bare IP string to a minimal alias dict (address only, no netmask)."""
     ip = ipaddress.ip_address(s)
     return {
@@ -128,7 +149,7 @@ def _parse_ip_only(s: str) -> dict[str, str]:
     }
 
 
-def _choice_idx(choices: list[str], value: str) -> int:
+def choice_idx(choices: list[str], value: str) -> int:
     """Return index of value in choices, or 0 if not found."""
     try:
         return choices.index(value)
@@ -136,21 +157,21 @@ def _choice_idx(choices: list[str], value: str) -> int:
         return 0
 
 
-def _aliases_to_payload(alias_strings: list[str]) -> list[dict[str, Any]] | str:
+def aliases_to_payload(alias_strings: list[str]) -> list[dict[str, Any]] | str:
     """
     Convert a list of CIDR strings to alias dicts for the API payload.
     Returns list[dict] on success or an error string on failure.
     """
     result: list[dict[str, Any]] = []
     for s in alias_strings:
-        alias, err = _parse_alias_entry(s)
+        alias, err = parse_alias_entry(s)
         if alias is None:
             return err or ""
         result.append(alias)
     return result
 
 
-def _load_choices(
+def load_choices(
     stdscr: curses.window, session: Session, error_prefix: str, method: str, *args: Any
 ) -> list[str] | None:
     """Sorted names from an interface.*_choices call, or None after showing the error."""
@@ -161,7 +182,7 @@ def _load_choices(
         return None
 
 
-def _choice_validator(choices: list[str], message: str) -> Callable[[str], str | None]:
+def choice_validator(choices: list[str], message: str) -> Callable[[str], str | None]:
     """Build a ListField item_validator that only accepts values from choices.
 
     message is a translated string with a {v} placeholder for the rejected value.
@@ -173,7 +194,7 @@ def _choice_validator(choices: list[str], message: str) -> Callable[[str], str |
     return validate
 
 
-def _build_edit_fields(
+def build_edit_fields(
     stdscr: curses.window,
     session: Session,
     iface: dict[str, Any],
@@ -218,14 +239,14 @@ def _build_edit_fields(
     alias_strs = []
     for a in iface.get("aliases", []):
         if a.get("type") in ("INET", "INET6"):
-            alias_strs.append(_alias_str(a))
+            alias_strs.append(alias_str(a))
     fields.append(
         ListField(
             key="_aliases",
             label=TRANSLATE("Aliases (CIDR)"),
             value=alias_strs,
             item_label=TRANSLATE("Address"),
-            item_validator=_validate_alias_str,
+            item_validator=validate_alias_str,
         )
     )
 
@@ -254,19 +275,19 @@ def _build_edit_fields(
                 label=TRANSLATE("This Node IPs"),
                 value=node_ips,
                 item_label=TRANSLATE("IP Address"),
-                item_validator=_validate_ip_only,
+                item_validator=validate_ip_only,
             ),
             ListField(
                 key="_failover_virtual_aliases",
                 label=TRANSLATE("Virtual IPs"),
                 value=virtual_ips,
                 item_label=TRANSLATE("IP Address"),
-                item_validator=_validate_ip_only,
+                item_validator=validate_ip_only,
             ),
         ]
 
     if iface_type == "VLAN":
-        choices = _load_choices(
+        choices = load_choices(
             stdscr,
             session,
             TRANSLATE("Could not load VLAN parent choices:\n"),
@@ -280,7 +301,7 @@ def _build_edit_fields(
                 key="vlan_parent_interface",
                 label=TRANSLATE("Parent Interface"),
                 choices=choices,
-                value=_choice_idx(choices, iface.get("vlan_parent_interface", "")),
+                value=choice_idx(choices, iface.get("vlan_parent_interface", "")),
             ),
             IntField(
                 key="vlan_tag",
@@ -299,7 +320,7 @@ def _build_edit_fields(
         ]
 
     elif iface_type == "BRIDGE":
-        choices = _load_choices(
+        choices = load_choices(
             stdscr,
             session,
             TRANSLATE("Could not load bridge member choices:\n"),
@@ -315,14 +336,14 @@ def _build_edit_fields(
                 label=TRANSLATE("Members"),
                 value=list(iface.get("bridge_members", [])),
                 item_label=TRANSLATE("Interface"),
-                item_validator=_choice_validator(
+                item_validator=choice_validator(
                     choices, TRANSLATE("Not a valid member: {v}")
                 ),
             ),
         ]
 
     elif iface_type == "LINK_AGGREGATION":
-        port_choices = _load_choices(
+        port_choices = load_choices(
             stdscr,
             session,
             TRANSLATE("Could not load LAG port choices:\n"),
@@ -337,14 +358,14 @@ def _build_edit_fields(
                 key="lag_protocol",
                 label=TRANSLATE("Protocol"),
                 choices=LAG_PROTOCOLS,
-                value=_choice_idx(LAG_PROTOCOLS, iface.get("lag_protocol", "LACP")),
+                value=choice_idx(LAG_PROTOCOLS, iface.get("lag_protocol", "LACP")),
             ),
             ListField(
                 key="lag_ports",
                 label=TRANSLATE("Ports"),
                 value=list(iface.get("lag_ports", [])),
                 item_label=TRANSLATE("Port"),
-                item_validator=_choice_validator(
+                item_validator=choice_validator(
                     port_choices, TRANSLATE("Not a valid port: {v}")
                 ),
             ),
@@ -352,7 +373,7 @@ def _build_edit_fields(
                 key="xmit_hash_policy",
                 label=TRANSLATE("Xmit Hash Policy"),
                 choices=XMIT_POLICIES,
-                value=_choice_idx(
+                value=choice_idx(
                     XMIT_POLICIES, iface.get("xmit_hash_policy", "LAYER2+3")
                 ),
             ),
@@ -360,7 +381,7 @@ def _build_edit_fields(
                 key="lacpdu_rate",
                 label=TRANSLATE("LACPDU Rate"),
                 choices=LACPDU_RATES,
-                value=_choice_idx(LACPDU_RATES, iface.get("lacpdu_rate", "SLOW")),
+                value=choice_idx(LACPDU_RATES, iface.get("lacpdu_rate", "SLOW")),
             ),
         ]
 
@@ -379,7 +400,7 @@ def _build_edit_fields(
     return fields
 
 
-def _collect_payload(
+def collect_payload(
     result: dict[str, Any], iface: dict[str, Any], failover_licensed: bool
 ) -> dict[str, Any] | str:
     """
@@ -398,7 +419,7 @@ def _collect_payload(
             if k in result:
                 payload[k] = result[k]
 
-    aliases = _aliases_to_payload(result.get("_aliases", []))
+    aliases = aliases_to_payload(result.get("_aliases", []))
     if isinstance(aliases, str):
         return aliases
     payload["aliases"] = aliases
@@ -411,10 +432,10 @@ def _collect_payload(
             ips = result.get("_" + key, [])
             parsed = []
             for s in ips:
-                err = _validate_ip_only(s)
+                err = validate_ip_only(s)
                 if err:
                     return err
-                parsed.append(_parse_ip_only(s))
+                parsed.append(parse_ip_only(s))
             payload[key] = parsed
 
     type_keys = TYPE_KEYS.get(iface.get("type", "PHYSICAL"), ())
