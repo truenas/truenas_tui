@@ -60,24 +60,13 @@ from truenas_tui.session import Session
 from . import HardExit, colors, format_error, set_cursor
 from .colors import pair
 from .dialogs import message_dialog
+from .system_info import INFO_REFRESH_SECS, draw_system_info
 
-_INFO_REFRESH_SECS = 10
 # Redraw this long after the first kernel message of a burst, so that a flood of
 # messages causes at most one redraw in this time.
 _KMSG_REDRAW_SECS = 2
 _MENU_MIN = 24
 _MENU_MAX_FRAC = 0.45  # never wider than 45 % of the terminal
-
-
-def _fmt_bytes(n: int) -> str:
-    return f"{n / (1024**3):.1f} GiB"
-
-
-def _fmt_load(loadavg: list[float]) -> str:
-    parts = []
-    for v in loadavg[:3]:
-        parts.append(f"{v:.2f}")
-    return "  ".join(parts)
 
 
 class MainView:
@@ -95,7 +84,7 @@ class MainView:
         self.selected = 0
         self._menu_mode = menu_mode
         self._info_mode = session.tui_prefs.startup_view == "sysinfo"
-        self._info_next_refresh = time.monotonic() + _INFO_REFRESH_SECS
+        self._info_next_refresh = time.monotonic() + INFO_REFRESH_SECS
         self._resize_pending = False
         self._reload_pending = False
         self._typed = ""  # The digits of a menu number, in --menu mode.
@@ -138,7 +127,7 @@ class MainView:
             elif key == 27:  # Esc – back to info view
                 self._typed = ""
                 self._info_mode = True
-                self._info_next_refresh = time.monotonic() + _INFO_REFRESH_SECS
+                self._info_next_refresh = time.monotonic() + INFO_REFRESH_SECS
             elif key == curses.KEY_UP:
                 self._info_mode = False
                 self.selected = max(0, self.selected - 1)
@@ -235,7 +224,7 @@ class MainView:
             self.session.system_info = self.session.call("system.info")
         except Exception:
             pass
-        self._info_next_refresh = time.monotonic() + _INFO_REFRESH_SECS
+        self._info_next_refresh = time.monotonic() + INFO_REFRESH_SECS
 
     def _refresh_urls(self) -> None:
         self._urls = ui_urls(self.session)
@@ -335,7 +324,14 @@ class MainView:
 
         self._draw_menu(pane_top, pane_bottom, divider_x)
         if self._info_mode:
-            self._draw_info(pane_top, pane_bottom, divider_x, sw)
+            draw_system_info(
+                self.stdscr,
+                self.session.system_info,
+                pane_top,
+                pane_bottom,
+                divider_x,
+                sw,
+            )
         else:
             self._draw_content(pane_top, pane_bottom, divider_x, sw)
 
@@ -401,81 +397,6 @@ class MainView:
             self.stdscr.addstr(bottom, col, access_text[:content_w], access_attr)
         except curses.error:
             pass
-
-    def _draw_info(self, top: int, bottom: int, left: int, sw: int) -> None:
-        """Draw system.info as a table in the right content pane."""
-        si = self.session.system_info
-        content_w = sw - left - 2
-        col = left + 2
-
-        title = f" {TRANSLATE('System Information')} "
-        try:
-            self.stdscr.addstr(
-                top, left + 1, title[:content_w], pair(colors.TITLE) | curses.A_BOLD
-            )
-        except curses.error:
-            pass
-
-        rows = [
-            (TRANSLATE("Version"), si.get("version", "")),
-            (TRANSLATE("Hostname"), si.get("hostname", "")),
-            ("", ""),
-            (TRANSLATE("Product"), si.get("system_product") or ""),
-            (TRANSLATE("Serial"), si.get("system_serial") or ""),
-            (TRANSLATE("Manufacturer"), si.get("system_manufacturer") or ""),
-            ("", ""),
-            (
-                TRANSLATE("CPU"),
-                f"{si.get('model', '')}  "
-                f"({si.get('physical_cores', '')} cores / "
-                f"{si.get('cores', '')} threads)",
-            ),
-            (
-                TRANSLATE("Memory"),
-                (_fmt_bytes(si["physmem"]) + ("  ECC" if si.get("ecc_memory") else ""))
-                if si.get("physmem")
-                else "",
-            ),
-            ("", ""),
-            (TRANSLATE("Uptime"), si.get("uptime", "")),
-            (
-                TRANSLATE("Load Average"),
-                _fmt_load(si["loadavg"]) if si.get("loadavg") else "",
-            ),
-            (TRANSLATE("Timezone"), si.get("timezone", "")),
-        ]
-
-        label_w = 0
-        for r in rows:
-            if len(r[0]) > label_w:
-                label_w = len(r[0])
-        label_w += 1
-
-        row_y = top + 1
-        for label, value in rows:
-            if row_y > bottom:
-                break
-            if not label:
-                row_y += 1
-                continue
-            try:
-                self.stdscr.addstr(row_y, col, f"{label:<{label_w}}", curses.A_BOLD)
-                self.stdscr.addstr(
-                    row_y, col + label_w + 1, value[: content_w - label_w - 1]
-                )
-            except curses.error:
-                pass
-            row_y += 1
-
-        # Refresh hint at bottom of pane
-        hint = TRANSLATE("Auto-refreshes every {n}s  [r] force refresh").format(
-            n=_INFO_REFRESH_SECS
-        )
-        if row_y + 1 <= bottom:
-            try:
-                self.stdscr.addstr(bottom, col, hint[:content_w], pair(colors.DIM))
-            except curses.error:
-                pass
 
     def _draw_footer(self, sh: int, sw: int) -> None:
         if self._menu_mode:

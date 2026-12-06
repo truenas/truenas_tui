@@ -1,0 +1,167 @@
+"""
+Unit tests for truenas_tui/tui/list_editor.py.
+"""
+
+import curses
+from unittest.mock import patch
+
+import pytest
+
+from truenas_tui.tui import HardExit
+from truenas_tui.tui.forms import ListField
+from truenas_tui.tui.list_editor import run_list_editor
+
+
+def test_list_editor_esc_returns_list(stdscr):
+    field = ListField(key="items", label="Items", value=["x", "y"])
+
+    stdscr.getch.side_effect = [27]  # Esc → done
+    with patch("curses.curs_set"), patch("curses.color_pair", return_value=0):
+        result = run_list_editor(stdscr, field, field.value)
+    assert result == ["x", "y"]
+
+
+def test_list_editor_ctrl_d(stdscr):
+    field = ListField(key="items", label="Items", value=[])
+
+    stdscr.getch.side_effect = [4]  # Ctrl+D
+    with patch("curses.curs_set"), patch("curses.color_pair", return_value=0):
+        with pytest.raises(HardExit):
+            run_list_editor(stdscr, field, field.value)
+
+
+def test_list_editor_add_item(stdscr):
+    field = ListField(key="items", label="Items", value=[])
+
+    stdscr.getch.side_effect = [ord("a"), 27]  # 'a' add, Esc done
+    with (
+        patch("curses.curs_set"),
+        patch("curses.color_pair", return_value=0),
+        patch("truenas_tui.tui.list_editor.input_dialog", return_value="new_item"),
+    ):
+        result = run_list_editor(stdscr, field, field.value)
+    assert result == ["new_item"]
+
+
+def test_list_editor_add_cancelled(stdscr):
+    field = ListField(key="items", label="Items", value=[])
+
+    stdscr.getch.side_effect = [ord("a"), 27]
+    # input_dialog returns None (user cancelled)
+    with (
+        patch("curses.curs_set"),
+        patch("curses.color_pair", return_value=0),
+        patch("truenas_tui.tui.list_editor.input_dialog", return_value=None),
+    ):
+        result = run_list_editor(stdscr, field, field.value)
+    assert result == []  # nothing added
+
+
+def test_list_editor_delete_item(stdscr):
+    field = ListField(key="items", label="Items", value=["item1", "item2"])
+
+    stdscr.getch.side_effect = [ord("d"), 27]  # 'd' delete, Esc done
+    with (
+        patch("curses.curs_set"),
+        patch("curses.color_pair", return_value=0),
+        patch("truenas_tui.tui.list_editor.confirm_dialog", return_value=True),
+    ):
+        result = run_list_editor(stdscr, field, field.value)
+    assert result == ["item2"]  # item1 (index 0) deleted
+
+
+def test_list_editor_delete_cancelled(stdscr):
+    field = ListField(key="items", label="Items", value=["item1", "item2"])
+
+    stdscr.getch.side_effect = [ord("d"), 27]
+    with (
+        patch("curses.curs_set"),
+        patch("curses.color_pair", return_value=0),
+        patch("truenas_tui.tui.list_editor.confirm_dialog", return_value=False),
+    ):
+        result = run_list_editor(stdscr, field, field.value)
+    assert result == ["item1", "item2"]  # unchanged
+
+
+def test_list_editor_item_validator_reject(stdscr):
+
+    def validator(val):
+        return "Invalid value" if val == "bad" else None
+
+    field = ListField(key="items", label="Items", value=[], item_validator=validator)
+
+    stdscr.getch.side_effect = [ord("a"), 27]
+    with (
+        patch("curses.curs_set"),
+        patch("curses.color_pair", return_value=0),
+        patch("truenas_tui.tui.list_editor.input_dialog", return_value="bad"),
+        patch("truenas_tui.tui.list_editor.message_dialog") as mock_msg,
+    ):
+        result = run_list_editor(stdscr, field, field.value)
+    assert result == []  # rejected
+    mock_msg.assert_called_once()  # error dialog shown
+
+
+def test_list_editor_item_validator_accept(stdscr):
+
+    def validator(val):
+        return None
+
+    field = ListField(key="items", label="Items", value=[], item_validator=validator)
+
+    stdscr.getch.side_effect = [ord("a"), 27]
+    with (
+        patch("curses.curs_set"),
+        patch("curses.color_pair", return_value=0),
+        patch("truenas_tui.tui.list_editor.input_dialog", return_value="good"),
+    ):
+        result = run_list_editor(stdscr, field, field.value)
+    assert result == ["good"]
+
+
+def test_list_editor_edit_item(stdscr):
+    field = ListField(key="items", label="Items", value=["original"])
+
+    stdscr.getch.side_effect = [ord("\n"), 27]  # Enter to edit, Esc done
+    with (
+        patch("curses.curs_set"),
+        patch("curses.color_pair", return_value=0),
+        patch("truenas_tui.tui.list_editor.input_dialog", return_value="updated"),
+    ):
+        result = run_list_editor(stdscr, field, field.value)
+    assert result == ["updated"]
+
+
+def test_list_editor_navigate_up_down(stdscr):
+    field = ListField(key="items", label="Items", value=["a", "b", "c"])
+
+    stdscr.getch.side_effect = [curses.KEY_DOWN, curses.KEY_DOWN, curses.KEY_UP, 27]
+    with patch("curses.curs_set"), patch("curses.color_pair", return_value=0):
+        result = run_list_editor(stdscr, field, field.value)
+    assert result == ["a", "b", "c"]  # unchanged, just navigated
+
+
+def test_list_editor_uppercase_a(stdscr):
+    field = ListField(key="items", label="Items", value=[])
+
+    stdscr.getch.side_effect = [ord("A"), 27]  # 'A' also adds
+    with (
+        patch("curses.curs_set"),
+        patch("curses.color_pair", return_value=0),
+        patch("truenas_tui.tui.list_editor.input_dialog", return_value="hello"),
+    ):
+        result = run_list_editor(stdscr, field, field.value)
+    assert result == ["hello"]
+
+
+def test_list_editor_uppercase_d(stdscr):
+    field = ListField(key="items", label="Items", value=["x"])
+
+    stdscr.getch.side_effect = [ord("D"), 27]  # 'D' also deletes
+    with (
+        patch("curses.curs_set"),
+        patch("curses.color_pair", return_value=0),
+        patch("truenas_tui.tui.list_editor.confirm_dialog", return_value=True),
+    ):
+        result = run_list_editor(stdscr, field, field.value)
+    assert result == []

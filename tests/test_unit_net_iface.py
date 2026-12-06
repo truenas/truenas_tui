@@ -1,9 +1,8 @@
-"""Unit tests for pure/near-pure helpers in plugins/network_interface/view.py."""
+"""Unit tests for pure/near-pure helpers in plugins/network_interface."""
 
 from unittest.mock import MagicMock, patch
 
-from truenas_tui.plugins.network_interface.view import (
-    NetworkInterfacePlugin,
+from truenas_tui.plugins.network_interface.fields import (
     _alias_str,
     _aliases_to_payload,
     _choice_idx,
@@ -14,6 +13,7 @@ from truenas_tui.plugins.network_interface.view import (
     _validate_alias_str,
     _validate_ip_only,
 )
+from truenas_tui.plugins.network_interface.view import NetworkInterfacePlugin
 
 
 def test_alias_str_with_netmask():
