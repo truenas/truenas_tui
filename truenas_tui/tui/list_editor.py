@@ -7,17 +7,14 @@ from typing import TYPE_CHECKING
 
 from truenas_tui.localization import TRANSLATE
 
-from . import HardExit, colors, set_cursor
+from . import CTRL_D, ENTER_KEYS, HardExit, colors, put, set_cursor
 from .colors import pair
-from .dialogs import confirm_dialog, input_dialog, message_dialog
+from .dialogs import confirm_dialog, draw_title, input_dialog, message_dialog
 
 if TYPE_CHECKING:
     from .forms import ListField
 
-__all__ = ("ENTER", "run_list_editor")
-
-
-ENTER = (ord("\n"), ord("\r"))
+__all__ = ("run_list_editor",)
 
 
 def run_list_editor(
@@ -35,18 +32,7 @@ def run_list_editor(
         sh, sw = stdscr.getmaxyx()
         visible_rows = max(1, sh - 7)
 
-        # Title
-        title_str = f"  {f.label}  "
-        try:
-            stdscr.addstr(
-                0,
-                max(0, (sw - len(title_str)) // 2),
-                title_str,
-                pair(colors.HEADER) | curses.A_BOLD,
-            )
-            stdscr.addstr(1, 0, "─" * sw, pair(colors.BORDER))
-        except curses.error:
-            pass
+        draw_title(stdscr, f.label)
 
         # Clamp current and update scroll
         if items:
@@ -60,10 +46,7 @@ def run_list_editor(
 
         start_y = 3
         if not items:
-            try:
-                stdscr.addstr(start_y, 2, "(empty list)", pair(colors.DIM))
-            except curses.error:
-                pass
+            put(stdscr, start_y, 2, "(empty list)", pair(colors.DIM))
         else:
             for i in range(visible_rows):
                 idx = scroll_top + i
@@ -77,22 +60,16 @@ def run_list_editor(
                     if idx == current
                     else curses.A_NORMAL
                 )
-                try:
-                    stdscr.addstr(y, 2, f"{items[idx]:<{max(1, sw - 5)}}", attr)
-                except curses.error:
-                    pass
+                put(stdscr, y, 2, f"{items[idx]:<{max(1, sw - 5)}}", attr)
 
         # Footer hint
         footer = TRANSLATE("[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done")
-        try:
-            stdscr.addstr(sh - 2, 2, footer[: sw - 3], pair(colors.DIM))
-        except curses.error:
-            pass
+        put(stdscr, sh - 2, 2, footer[: sw - 3], pair(colors.DIM))
 
         stdscr.refresh()
         key = stdscr.getch()
 
-        if key == 4:  # Ctrl+D
+        if key == CTRL_D:
             set_cursor(1)
             raise HardExit()
         elif key == 27:  # Esc – done
@@ -114,7 +91,7 @@ def run_list_editor(
             if confirm_dialog(stdscr, "Confirm Delete", f'Delete "{items[current]}"?'):
                 del items[current]
                 current = max(0, min(current, len(items) - 1))
-        elif key in ENTER and items:  # Edit
+        elif key in ENTER_KEYS and items:  # Edit
             val = input_dialog(
                 stdscr,
                 f"Edit {f.item_label}",

@@ -1,6 +1,18 @@
 import curses
 
-__all__ = ("HardExit", "format_error", "set_cursor")
+__all__ = (
+    "CTRL_D",
+    "ENTER_KEYS",
+    "HardExit",
+    "edit_buffer",
+    "format_error",
+    "list_key",
+    "put",
+    "set_cursor",
+)
+
+CTRL_D = 4
+ENTER_KEYS = (ord("\n"), ord("\r"), curses.KEY_ENTER)
 
 
 class HardExit(BaseException):
@@ -40,3 +52,50 @@ def set_cursor(visibility: int) -> None:
         curses.curs_set(visibility)
     except curses.error:
         pass
+
+
+def put(win: curses.window, y: int, x: int, text: str, *attr: int) -> None:
+    """Write text with win.addstr and ignore the error when the text does not fit."""
+    try:
+        win.addstr(y, x, text, *attr)
+    except curses.error:
+        pass
+
+
+def edit_buffer(buf: list[str], cursor: int, key: int) -> int | None:
+    """
+    Apply an editing key that moves the cursor or deletes text in buf, and return the
+    new cursor position. Return None when key is not an editing key.
+    """
+    if key in (curses.KEY_BACKSPACE, 127, 8):
+        if cursor > 0:
+            del buf[cursor - 1]
+            cursor -= 1
+    elif key == curses.KEY_DC:
+        if cursor < len(buf):
+            del buf[cursor]
+    elif key == curses.KEY_LEFT:
+        cursor = max(0, cursor - 1)
+    elif key == curses.KEY_RIGHT:
+        cursor = min(len(buf), cursor + 1)
+    elif key in (curses.KEY_HOME, 1):  # Ctrl+A
+        cursor = 0
+    elif key in (curses.KEY_END, 5):  # Ctrl+E
+        cursor = len(buf)
+    elif key == 21:  # Ctrl+U clears the text.
+        buf.clear()
+        cursor = 0
+    else:
+        return None
+    return cursor
+
+
+def list_key(key: int, selected: int, count: int) -> int:
+    """Handle Ctrl+D, Up and Down in a list of count items and return the selection."""
+    if key == CTRL_D:
+        raise HardExit()
+    if key == curses.KEY_UP:
+        return max(0, selected - 1)
+    if key == curses.KEY_DOWN:
+        return min(max(0, count - 1), selected + 1)
+    return selected

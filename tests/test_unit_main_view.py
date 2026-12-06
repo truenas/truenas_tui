@@ -25,7 +25,6 @@ def test_draw_header_shows_hostname(stdscr):
     session = make_session(hostname="bobnas")
     view = make_view(stdscr, session, [])
     with (
-        patch("curses.color_pair", return_value=0),
         patch("truenas_tui.tui.main_view.pair", return_value=0),
     ):
         view.draw_header(24, 80)
@@ -43,7 +42,6 @@ def test_draw_header_shows_server(stdscr):
     session = make_session(server="10.0.0.1")
     view = make_view(stdscr, session, [])
     with (
-        patch("curses.color_pair", return_value=0),
         patch("truenas_tui.tui.main_view.pair", return_value=0),
     ):
         view.draw_header(24, 80)
@@ -60,7 +58,6 @@ def test_draw_header_local_mode(stdscr):
     session = make_session(server=None)
     view = make_view(stdscr, session, [])
     with (
-        patch("curses.color_pair", return_value=0),
         patch("truenas_tui.tui.main_view.pair", return_value=0),
     ):
         view.draw_header(24, 80)
@@ -77,7 +74,6 @@ def test_draw_header_root_warning(stdscr):
     session = make_session(username="root")
     view = make_view(stdscr, session, [])
     with (
-        patch("curses.color_pair", return_value=0),
         patch("truenas_tui.tui.main_view.pair", return_value=0),
     ):
         view.draw_header(24, 80)
@@ -130,8 +126,6 @@ def test_q_exits(stdscr):
     stdscr.getch.side_effect = [ord("q")]
 
     with (
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
         patch("curses.doupdate"),
         patch("truenas_tui.tui.main_view.pair", return_value=0),
     ):
@@ -144,8 +138,6 @@ def test_Q_exits(stdscr):
     stdscr.getch.side_effect = [ord("Q")]
 
     with (
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
         patch("curses.doupdate"),
         patch("truenas_tui.tui.main_view.pair", return_value=0),
     ):
@@ -158,8 +150,6 @@ def test_ctrl_d_raises_hard_exit(stdscr):
     stdscr.getch.side_effect = [4]  # Ctrl+D
 
     with (
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
         patch("curses.doupdate"),
         patch("truenas_tui.tui.main_view.pair", return_value=0),
     ):
@@ -175,8 +165,6 @@ def test_number_key_activates_plugin(stdscr):
     stdscr.getch.side_effect = [ord("1"), ord("\n"), ord("q")]
 
     with (
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
         patch("curses.doupdate"),
         patch("curses.flushinp"),
         patch("truenas_tui.tui.main_view.pair", return_value=0),
@@ -194,8 +182,6 @@ def test_number_key_out_of_range(stdscr):
     stdscr.getch.side_effect = [ord("9"), ord("q")]
 
     with (
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
         patch("curses.doupdate"),
         patch("truenas_tui.tui.main_view.pair", return_value=0),
     ):
@@ -214,8 +200,6 @@ def test_up_down_navigation(stdscr):
     stdscr.getch.side_effect = [curses.KEY_DOWN, ord("q")]
 
     with (
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
         patch("curses.doupdate"),
         patch("truenas_tui.tui.main_view.pair", return_value=0),
     ):
@@ -232,8 +216,6 @@ def test_up_at_top_stays(stdscr):
     stdscr.getch.side_effect = [curses.KEY_UP, ord("q")]
 
     with (
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
         patch("curses.doupdate"),
         patch("truenas_tui.tui.main_view.pair", return_value=0),
     ):
@@ -250,8 +232,6 @@ def test_esc_switches_to_info_mode(stdscr):
     stdscr.getch.side_effect = [27, ord("q")]  # Esc → info mode, q → quit
 
     with (
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
         patch("curses.doupdate"),
         patch("truenas_tui.tui.main_view.pair", return_value=0),
     ):
@@ -269,8 +249,6 @@ def test_r_key_refreshes_system_info(stdscr):
     stdscr.getch.side_effect = [ord("r"), ord("q")]
 
     with (
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
         patch("curses.doupdate"),
         patch("truenas_tui.tui.main_view.pair", return_value=0),
     ):
@@ -287,8 +265,6 @@ def test_enter_activates_selected(stdscr):
     stdscr.getch.side_effect = [ord("\n"), ord("q")]
 
     with (
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
         patch("curses.doupdate"),
         patch("curses.flushinp"),
         patch("truenas_tui.tui.main_view.pair", return_value=0),
@@ -307,12 +283,10 @@ def test_plugin_run_exception_shows_dialog(stdscr):
     stdscr.getch.side_effect = [ord("\n"), ord("q")]
 
     with (
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
         patch("curses.doupdate"),
         patch("curses.flushinp"),
         patch("truenas_tui.tui.main_view.pair", return_value=0),
-        patch("truenas_tui.tui.main_view.message_dialog") as mock_msg,
+        patch("truenas_tui.tui.main_view.error_dialog") as mock_msg,
     ):
         view.run()
 
@@ -327,8 +301,6 @@ def test_down_navigation_switches_to_desc_mode(stdscr):
     stdscr.getch.side_effect = [curses.KEY_DOWN, ord("q")]
 
     with (
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
         patch("curses.doupdate"),
         patch("truenas_tui.tui.main_view.pair", return_value=0),
     ):

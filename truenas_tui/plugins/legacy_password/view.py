@@ -16,8 +16,12 @@ import curses
 from truenas_tui.localization import TRANSLATE
 from truenas_tui.plugins.base import BasePlugin
 from truenas_tui.session import Session
-from truenas_tui.tui import format_error
-from truenas_tui.tui.dialogs import message_dialog, new_password_dialog, select_dialog
+from truenas_tui.tui.dialogs import (
+    error_dialog,
+    message_dialog,
+    new_password_dialog,
+    select_dialog,
+)
 
 __all__ = ("PasswordPlugin", "SetupAdministratorPlugin")
 
@@ -49,7 +53,7 @@ class PasswordPlugin(BasePlugin):
         try:
             admins = session.call("privilege.local_administrators")
         except Exception as e:
-            message_dialog(stdscr, TRANSLATE("Error"), format_error(e))
+            error_dialog(stdscr, e)
             return
 
         if not admins:
@@ -83,7 +87,7 @@ class PasswordPlugin(BasePlugin):
                 ).format(u=username),
             )
         except Exception as e:
-            message_dialog(stdscr, TRANSLATE("Error"), format_error(e))
+            error_dialog(stdscr, e)
 
     def setup_administrator(self, stdscr: curses.window, session: Session) -> None:
         options = [
@@ -111,7 +115,7 @@ class PasswordPlugin(BasePlugin):
                 ),
             )
         except Exception as e:
-            message_dialog(stdscr, TRANSLATE("Error"), format_error(e))
+            error_dialog(stdscr, e)
 
 
 class SetupAdministratorPlugin(PasswordPlugin):

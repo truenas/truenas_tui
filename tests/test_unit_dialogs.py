@@ -1,8 +1,8 @@
 """
 Unit tests for truenas_tui/tui/dialogs.py.
 
-All tests patch curses.newwin, curses.curs_set, and curses.color_pair to avoid
-requiring a real terminal.  The mock_win fixture controls input via getch.side_effect.
+All tests patch curses.newwin to avoid requiring a real terminal.  The mock_win
+fixture controls input via getch.side_effect.
 """
 
 import curses
@@ -29,8 +29,7 @@ def test_draw_box_calls_box(mock_win):
 
 def test_draw_box_with_title(mock_win):
     mock_win.getmaxyx.return_value = (5, 40)
-    with patch("curses.color_pair", return_value=0):
-        draw_box(mock_win, title="My Title")
+    draw_box(mock_win, title="My Title")
     mock_win.box.assert_called_once()
     # addstr should have been called for the title
     mock_win.addstr.assert_called()
@@ -87,8 +86,6 @@ def test_message_dialog_enter_key(stdscr, mock_win):
     mock_win.getch.side_effect = [ord("\n")]
     with (
         patch("curses.newwin", return_value=mock_win),
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
     ):
         message_dialog(stdscr, "Title", "Hello world")  # should not raise
 
@@ -97,8 +94,6 @@ def test_message_dialog_space_key(stdscr, mock_win):
     mock_win.getch.side_effect = [ord(" ")]
     with (
         patch("curses.newwin", return_value=mock_win),
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
     ):
         message_dialog(stdscr, "Info", "Press space")
 
@@ -107,8 +102,6 @@ def test_message_dialog_q_key(stdscr, mock_win):
     mock_win.getch.side_effect = [ord("q")]
     with (
         patch("curses.newwin", return_value=mock_win),
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
     ):
         message_dialog(stdscr, "Info", "Press q")
 
@@ -117,8 +110,6 @@ def test_message_dialog_esc_key(stdscr, mock_win):
     mock_win.getch.side_effect = [27]  # Esc
     with (
         patch("curses.newwin", return_value=mock_win),
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
     ):
         message_dialog(stdscr, "Info", "Press esc")
 
@@ -127,8 +118,6 @@ def test_message_dialog_ctrl_d(stdscr, mock_win):
     mock_win.getch.side_effect = [4]  # Ctrl+D
     with (
         patch("curses.newwin", return_value=mock_win),
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
     ):
         with pytest.raises(HardExit):
             message_dialog(stdscr, "Title", "Message")
@@ -138,8 +127,6 @@ def test_message_dialog_multiline(stdscr, mock_win):
     mock_win.getch.side_effect = [ord("\n")]
     with (
         patch("curses.newwin", return_value=mock_win),
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
     ):
         message_dialog(stdscr, "Title", "Line 1\nLine 2\nLine 3")
 
@@ -149,8 +136,6 @@ def test_message_dialog_timeout_auto_dismiss(stdscr, mock_win):
     mock_win.getch.side_effect = [-1, -1, ord("\n")]
     with (
         patch("curses.newwin", return_value=mock_win),
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
     ):
         message_dialog(stdscr, "OTP", "secret123", timeout_secs=5)
     # After 2 ticks (remaining becomes 3), user pressed Enter
@@ -162,8 +147,6 @@ def test_message_dialog_timeout_ctrl_d(stdscr, mock_win):
     mock_win.getch.side_effect = [4]  # Ctrl+D on first tick
     with (
         patch("curses.newwin", return_value=mock_win),
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
     ):
         with pytest.raises(HardExit):
             message_dialog(stdscr, "Title", "Message", timeout_secs=5)
@@ -174,8 +157,6 @@ def test_message_dialog_timeout_key_dismiss(stdscr, mock_win):
     mock_win.getch.side_effect = [ord("q")]
     with (
         patch("curses.newwin", return_value=mock_win),
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
     ):
         message_dialog(stdscr, "Title", "Message", timeout_secs=5)
 
@@ -184,8 +165,6 @@ def test_confirm_dialog_yes_default_enter(stdscr, mock_win):
     mock_win.getch.side_effect = [ord("\n")]
     with (
         patch("curses.newwin", return_value=mock_win),
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
     ):
         result = confirm_dialog(stdscr, "Confirm", "Are you sure?")
     assert result is True
@@ -196,8 +175,6 @@ def test_confirm_dialog_tab_then_enter(stdscr, mock_win):
     mock_win.getch.side_effect = [ord("\t"), ord("\n")]
     with (
         patch("curses.newwin", return_value=mock_win),
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
     ):
         result = confirm_dialog(stdscr, "Confirm", "Are you sure?")
     assert result is False
@@ -207,8 +184,6 @@ def test_confirm_dialog_y_key(stdscr, mock_win):
     mock_win.getch.side_effect = [ord("y")]
     with (
         patch("curses.newwin", return_value=mock_win),
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
     ):
         result = confirm_dialog(stdscr, "Confirm", "Delete?")
     assert result is True
@@ -218,8 +193,6 @@ def test_confirm_dialog_n_key(stdscr, mock_win):
     mock_win.getch.side_effect = [ord("n")]
     with (
         patch("curses.newwin", return_value=mock_win),
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
     ):
         result = confirm_dialog(stdscr, "Confirm", "Delete?")
     assert result is False
@@ -229,8 +202,6 @@ def test_confirm_dialog_esc(stdscr, mock_win):
     mock_win.getch.side_effect = [27]  # Esc → No
     with (
         patch("curses.newwin", return_value=mock_win),
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
     ):
         result = confirm_dialog(stdscr, "Confirm", "Continue?")
     assert result is False
@@ -241,8 +212,6 @@ def test_confirm_dialog_left_right_toggle(stdscr, mock_win):
     mock_win.getch.side_effect = [curses.KEY_LEFT, curses.KEY_RIGHT, ord("\n")]
     with (
         patch("curses.newwin", return_value=mock_win),
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
     ):
         result = confirm_dialog(stdscr, "Confirm", "Toggle back?")
     assert result is True
@@ -252,8 +221,6 @@ def test_confirm_dialog_ctrl_d(stdscr, mock_win):
     mock_win.getch.side_effect = [4]
     with (
         patch("curses.newwin", return_value=mock_win),
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
     ):
         with pytest.raises(HardExit):
             confirm_dialog(stdscr, "Confirm", "Exit?")
@@ -263,8 +230,6 @@ def test_confirm_dialog_N_key(stdscr, mock_win):
     mock_win.getch.side_effect = [ord("N")]
     with (
         patch("curses.newwin", return_value=mock_win),
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
     ):
         result = confirm_dialog(stdscr, "Confirm", "Sure?")
     assert result is False
@@ -274,8 +239,6 @@ def test_confirm_dialog_Y_key(stdscr, mock_win):
     mock_win.getch.side_effect = [ord("Y")]
     with (
         patch("curses.newwin", return_value=mock_win),
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
     ):
         result = confirm_dialog(stdscr, "Confirm", "Sure?")
     assert result is True
@@ -287,8 +250,6 @@ def test_input_dialog_simple_entry(stdscr, mock_win):
     mock_win.getch.side_effect = keys
     with (
         patch("curses.newwin", return_value=mock_win),
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
     ):
         result = input_dialog(stdscr, "Title", "Enter text:")
     assert result == "hello"
@@ -298,8 +259,6 @@ def test_input_dialog_esc(stdscr, mock_win):
     mock_win.getch.side_effect = [27]  # Esc → cancel
     with (
         patch("curses.newwin", return_value=mock_win),
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
     ):
         result = input_dialog(stdscr, "Title", "Enter text:")
     assert result is None
@@ -309,8 +268,6 @@ def test_input_dialog_ctrl_d(stdscr, mock_win):
     mock_win.getch.side_effect = [4]  # Ctrl+D
     with (
         patch("curses.newwin", return_value=mock_win),
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
     ):
         with pytest.raises(HardExit):
             input_dialog(stdscr, "Title", "Enter text:")
@@ -322,8 +279,6 @@ def test_input_dialog_backspace(stdscr, mock_win):
     mock_win.getch.side_effect = keys
     with (
         patch("curses.newwin", return_value=mock_win),
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
     ):
         result = input_dialog(stdscr, "Title", "Enter:")
     assert result == "hx"
@@ -334,8 +289,6 @@ def test_input_dialog_ctrl_u_clears(stdscr, mock_win):
     mock_win.getch.side_effect = keys
     with (
         patch("curses.newwin", return_value=mock_win),
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
     ):
         result = input_dialog(stdscr, "Title", "Enter:")
     assert result == ""
@@ -348,8 +301,6 @@ def test_input_dialog_home_end(stdscr, mock_win):
     mock_win.getch.side_effect = keys
     with (
         patch("curses.newwin", return_value=mock_win),
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
     ):
         result = input_dialog(stdscr, "Title", "Enter:")
     assert result == "ab"
@@ -360,8 +311,6 @@ def test_input_dialog_default_value(stdscr, mock_win):
     mock_win.getch.side_effect = [ord("\n")]
     with (
         patch("curses.newwin", return_value=mock_win),
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
     ):
         result = input_dialog(stdscr, "Title", "Enter:", default="prefilled")
     assert result == "prefilled"
@@ -374,8 +323,6 @@ def test_input_dialog_secret_mode_rejects_high_byte(stdscr, mock_win):
     mock_win.getch.side_effect = keys
     with (
         patch("curses.newwin", return_value=mock_win),
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
     ):
         result = input_dialog(stdscr, "Title", "Password:", secret=True)
     assert result == ""  # high byte was rejected
@@ -386,8 +333,6 @@ def test_input_dialog_secret_mode_accepts_ascii(stdscr, mock_win):
     mock_win.getch.side_effect = keys
     with (
         patch("curses.newwin", return_value=mock_win),
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
     ):
         result = input_dialog(stdscr, "Title", "Password:", secret=True)
     assert result == "pass"
@@ -399,8 +344,6 @@ def test_input_dialog_non_secret_accepts_extended(stdscr, mock_win):
     mock_win.getch.side_effect = keys
     with (
         patch("curses.newwin", return_value=mock_win),
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
     ):
         result = input_dialog(stdscr, "Title", "Enter:", secret=False)
     assert result == chr(0xE9)
@@ -412,8 +355,6 @@ def test_input_dialog_left_right_cursor(stdscr, mock_win):
     mock_win.getch.side_effect = keys
     with (
         patch("curses.newwin", return_value=mock_win),
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
     ):
         result = input_dialog(stdscr, "Title", "Enter:")
     assert result == "axb"
@@ -425,8 +366,6 @@ def test_input_dialog_delete_key(stdscr, mock_win):
     mock_win.getch.side_effect = keys
     with (
         patch("curses.newwin", return_value=mock_win),
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
     ):
         result = input_dialog(stdscr, "Title", "Enter:")
     assert result == "a"
@@ -438,8 +377,6 @@ def test_dialog_button_follows_theme(stdscr, mock_win, monkeypatch):
     mock_win.getch.side_effect = [ord("\n")]
     with (
         patch("curses.newwin", return_value=mock_win),
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
     ):
         message_dialog(stdscr, "Title", "Hello")
     button_calls = []

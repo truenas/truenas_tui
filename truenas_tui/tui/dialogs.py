@@ -10,7 +10,16 @@ import curses
 
 from truenas_tui.localization import TRANSLATE
 
-from . import HardExit, colors, set_cursor
+from . import (
+    CTRL_D,
+    ENTER_KEYS,
+    HardExit,
+    colors,
+    edit_buffer,
+    format_error,
+    put,
+    set_cursor,
+)
 from .colors import pair
 
 __all__ = (
@@ -19,6 +28,8 @@ __all__ = (
     "center_win",
     "confirm_dialog",
     "draw_box",
+    "draw_title",
+    "error_dialog",
     "input_dialog",
     "message_dialog",
     "new_password_dialog",
@@ -30,7 +41,7 @@ __all__ = (
 
 MIN_PASSWORD_LEN = 8
 
-DISMISS_KEYS = (ord("\n"), ord("\r"), ord(" "), 27, ord("q"), ord("Q"))
+DISMISS_KEYS = (*ENTER_KEYS, ord(" "), 27, ord("q"), ord("Q"))
 
 
 def draw_box(win: curses.window, title: str = "") -> None:
@@ -39,10 +50,7 @@ def draw_box(win: curses.window, title: str = "") -> None:
         h, w = win.getmaxyx()
         label = f" {title} "
         x = max(1, (w - len(label)) // 2)
-        try:
-            win.addstr(0, x, label, pair(colors.TITLE) | curses.A_BOLD)
-        except curses.error:
-            pass
+        put(win, 0, x, label, pair(colors.TITLE) | curses.A_BOLD)
 
 
 def center_win(stdscr: curses.window, height: int, width: int) -> curses.window:
@@ -80,6 +88,15 @@ def restore_screen(stdscr: curses.window, saved: curses.window | None) -> None:
     stdscr.refresh()
 
 
+def draw_title(stdscr: curses.window, title: str) -> None:
+    """Draw title in the centre of the first line, and a rule on the second line."""
+    sw = stdscr.getmaxyx()[1]
+    text = f"  {title}  "
+    attr = pair(colors.HEADER) | curses.A_BOLD
+    put(stdscr, 0, max(0, (sw - len(text)) // 2), text, attr)
+    put(stdscr, 1, 0, "─" * sw, pair(colors.BORDER))
+
+
 def message_dialog(
     stdscr: curses.window, title: str, message: str, timeout_secs: int = 0
 ) -> None:
@@ -103,30 +120,25 @@ def message_dialog(
 
     inner_w = width - 2
     for i, line in enumerate(lines):
-        try:
-            win.addstr(1 + i, 1, line[:inner_w])
-        except curses.error:
-            pass
+        put(win, 1 + i, 1, line[:inner_w])
 
     set_cursor(0)
     win.timeout(1000 if timeout_secs else -1)  # tick once a second for the countdown
     remaining = timeout_secs
     while True:
         button = f"[ OK ({remaining}s) ]" if timeout_secs else "[ OK ]"
-        try:
-            win.addstr(height - 2, 1, " " * inner_w)
-            win.addstr(
-                height - 2,
-                max(1, (width - len(button)) // 2),
-                button,
-                pair(colors.MENU_SELECTED) | curses.A_BOLD,
-            )
-        except curses.error:
-            pass
+        put(win, height - 2, 1, " " * inner_w)
+        put(
+            win,
+            height - 2,
+            max(1, (width - len(button)) // 2),
+            button,
+            pair(colors.MENU_SELECTED) | curses.A_BOLD,
+        )
         win.refresh()
 
         key = win.getch()
-        if key == 4:
+        if key == CTRL_D:
             raise HardExit()
         if key in DISMISS_KEYS:
             break
@@ -137,6 +149,11 @@ def message_dialog(
 
     restore_screen(stdscr, saved)
     set_cursor(1)
+
+
+def error_dialog(stdscr: curses.window, error: Exception, prefix: str = "") -> None:
+    """Show prefix and the first line of error in a message dialog."""
+    message_dialog(stdscr, TRANSLATE("Error"), prefix + format_error(error))
 
 
 def confirm_dialog(
@@ -167,10 +184,7 @@ def confirm_dialog(
 
     inner_w = width - 2
     for i, line in enumerate(lines):
-        try:
-            win.addstr(1 + i, 1, line[:inner_w])
-        except curses.error:
-            pass
+        put(win, 1 + i, 1, line[:inner_w])
 
     choice = 0  # 0 = Yes, 1 = No
     set_cursor(0)
@@ -190,15 +204,12 @@ def confirm_dialog(
         no_btn = f"[ {TRANSLATE(no_label)} ]"
         combined = f"{yes_btn}   {no_btn}"
         bx = max(1, (width - len(combined)) // 2)
-        try:
-            win.addstr(height - 2, bx, yes_btn, yes_attr)
-            win.addstr(height - 2, bx + len(yes_btn) + 3, no_btn, no_attr)
-        except curses.error:
-            pass
+        put(win, height - 2, bx, yes_btn, yes_attr)
+        put(win, height - 2, bx + len(yes_btn) + 3, no_btn, no_attr)
         win.refresh()
 
         key = win.getch()
-        if key == 4:
+        if key == CTRL_D:
             raise HardExit()
         if key in (curses.KEY_LEFT, curses.KEY_RIGHT, ord("\t")):
             choice = 1 - choice
@@ -208,7 +219,7 @@ def confirm_dialog(
         elif key in (ord("n"), ord("N"), 27):
             choice = 1
             break
-        elif key in (ord("\n"), ord("\r")):
+        elif key in ENTER_KEYS:
             break
 
     restore_screen(stdscr, saved)
@@ -241,22 +252,13 @@ def input_dialog(
     draw_box(win, title)
 
     for i, line in enumerate(prompt_lines):
-        try:
-            win.addstr(1 + i, 2, line[:inner_w])
-        except curses.error:
-            pass
+        put(win, 1 + i, 2, line[:inner_w])
 
     field_y = 1 + len(prompt_lines) + 1
-    try:
-        win.addstr(field_y, 1, " " * inner_w, pair(colors.MENU_SELECTED))
-    except curses.error:
-        pass
+    put(win, field_y, 1, " " * inner_w, pair(colors.MENU_SELECTED))
 
     hint = TRANSLATE("Enter: confirm  Esc: cancel")
-    try:
-        win.addstr(height - 2, 2, hint[:inner_w], pair(colors.DIM))
-    except curses.error:
-        pass
+    put(win, height - 2, 2, hint[:inner_w], pair(colors.DIM))
 
     set_cursor(1)
     win.keypad(True)
@@ -287,29 +289,13 @@ def input_dialog(
         if key == 27:  # Esc – cancel
             result = None
             break
-        elif key == 4:  # Ctrl+D – hard exit
+        elif key == CTRL_D:
             raise HardExit()
-        elif key in (ord("\n"), ord("\r")):
+        elif key in ENTER_KEYS:
             result = "".join(buf)
             break
-        elif key in (curses.KEY_BACKSPACE, 127, 8):
-            if cursor > 0:
-                del buf[cursor - 1]
-                cursor -= 1
-        elif key == curses.KEY_DC:
-            if cursor < len(buf):
-                del buf[cursor]
-        elif key == curses.KEY_LEFT:
-            cursor = max(0, cursor - 1)
-        elif key == curses.KEY_RIGHT:
-            cursor = min(len(buf), cursor + 1)
-        elif key == curses.KEY_HOME or key == 1:  # Ctrl+A
-            cursor = 0
-        elif key == curses.KEY_END or key == 5:  # Ctrl+E
-            cursor = len(buf)
-        elif key == 21:  # Ctrl+U – clear
-            buf = []
-            cursor = 0
+        elif (moved := edit_buffer(buf, cursor, key)) is not None:
+            cursor = moved
         elif secret and 32 <= key <= 126:
             # Secret fields: ASCII printable only (0x20–0x7e)
             buf.insert(cursor, chr(key))
@@ -392,10 +378,7 @@ def select_dialog(
     draw_box(win, title)
 
     hint = TRANSLATE("↑↓ Navigate  Enter Select  Esc Cancel")
-    try:
-        win.addstr(height - 2, 2, hint[: width - 3], pair(colors.DIM))
-    except curses.error:
-        pass
+    put(win, height - 2, 2, hint[: width - 3], pair(colors.DIM))
 
     set_cursor(0)
     win.keypad(True)
@@ -421,20 +404,17 @@ def select_dialog(
                 if idx == current
                 else curses.A_NORMAL
             )
-            try:
-                win.addstr(1 + i, 1, f" {label:<{inner_w - 2}} ", attr)
-            except curses.error:
-                pass
+            put(win, 1 + i, 1, f" {label:<{inner_w - 2}} ", attr)
         win.refresh()
 
         key = win.getch()
-        if key == 4:
+        if key == CTRL_D:
             raise HardExit()
         if key == curses.KEY_UP:
             current = max(0, current - 1)
         elif key == curses.KEY_DOWN:
             current = min(len(options) - 1, current + 1)
-        elif key in (ord("\n"), ord("\r")):
+        elif key in ENTER_KEYS:
             result = current
             break
         elif key in (27, ord("q")):  # Esc / q

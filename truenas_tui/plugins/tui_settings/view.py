@@ -4,9 +4,8 @@ from dataclasses import asdict
 from truenas_tui.localization import TRANSLATE, setup_locale
 from truenas_tui.plugins.base import BasePlugin
 from truenas_tui.session import Session
-from truenas_tui.tui import format_error
 from truenas_tui.tui.colors import init_colors
-from truenas_tui.tui.dialogs import message_dialog
+from truenas_tui.tui.dialogs import error_dialog, message_dialog
 from truenas_tui.tui.forms import ChoiceField, Form, SectionField
 from truenas_tui.tui_preferences import (
     LANGUAGES,
@@ -77,7 +76,7 @@ class TuiSettingsPlugin(BasePlugin):
         try:
             session.call("auth.set_attribute", TUI_PREFERENCES_KEY, asdict(new_prefs))
         except Exception as e:
-            message_dialog(stdscr, TRANSLATE("Error"), format_error(e))
+            error_dialog(stdscr, e)
             return
 
         # Session prefs and side effects only after successful persist

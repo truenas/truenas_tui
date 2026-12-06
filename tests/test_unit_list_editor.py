@@ -16,8 +16,7 @@ def test_list_editor_esc_returns_list(stdscr):
     field = ListField(key="items", label="Items", value=["x", "y"])
 
     stdscr.getch.side_effect = [27]  # Esc → done
-    with patch("curses.curs_set"), patch("curses.color_pair", return_value=0):
-        result = run_list_editor(stdscr, field, field.value)
+    result = run_list_editor(stdscr, field, field.value)
     assert result == ["x", "y"]
 
 
@@ -25,9 +24,8 @@ def test_list_editor_ctrl_d(stdscr):
     field = ListField(key="items", label="Items", value=[])
 
     stdscr.getch.side_effect = [4]  # Ctrl+D
-    with patch("curses.curs_set"), patch("curses.color_pair", return_value=0):
-        with pytest.raises(HardExit):
-            run_list_editor(stdscr, field, field.value)
+    with pytest.raises(HardExit):
+        run_list_editor(stdscr, field, field.value)
 
 
 def test_list_editor_add_item(stdscr):
@@ -35,8 +33,6 @@ def test_list_editor_add_item(stdscr):
 
     stdscr.getch.side_effect = [ord("a"), 27]  # 'a' add, Esc done
     with (
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
         patch("truenas_tui.tui.list_editor.input_dialog", return_value="new_item"),
     ):
         result = run_list_editor(stdscr, field, field.value)
@@ -49,8 +45,6 @@ def test_list_editor_add_cancelled(stdscr):
     stdscr.getch.side_effect = [ord("a"), 27]
     # input_dialog returns None (user cancelled)
     with (
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
         patch("truenas_tui.tui.list_editor.input_dialog", return_value=None),
     ):
         result = run_list_editor(stdscr, field, field.value)
@@ -62,8 +56,6 @@ def test_list_editor_delete_item(stdscr):
 
     stdscr.getch.side_effect = [ord("d"), 27]  # 'd' delete, Esc done
     with (
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
         patch("truenas_tui.tui.list_editor.confirm_dialog", return_value=True),
     ):
         result = run_list_editor(stdscr, field, field.value)
@@ -75,8 +67,6 @@ def test_list_editor_delete_cancelled(stdscr):
 
     stdscr.getch.side_effect = [ord("d"), 27]
     with (
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
         patch("truenas_tui.tui.list_editor.confirm_dialog", return_value=False),
     ):
         result = run_list_editor(stdscr, field, field.value)
@@ -92,8 +82,6 @@ def test_list_editor_item_validator_reject(stdscr):
 
     stdscr.getch.side_effect = [ord("a"), 27]
     with (
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
         patch("truenas_tui.tui.list_editor.input_dialog", return_value="bad"),
         patch("truenas_tui.tui.list_editor.message_dialog") as mock_msg,
     ):
@@ -111,8 +99,6 @@ def test_list_editor_item_validator_accept(stdscr):
 
     stdscr.getch.side_effect = [ord("a"), 27]
     with (
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
         patch("truenas_tui.tui.list_editor.input_dialog", return_value="good"),
     ):
         result = run_list_editor(stdscr, field, field.value)
@@ -124,8 +110,6 @@ def test_list_editor_edit_item(stdscr):
 
     stdscr.getch.side_effect = [ord("\n"), 27]  # Enter to edit, Esc done
     with (
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
         patch("truenas_tui.tui.list_editor.input_dialog", return_value="updated"),
     ):
         result = run_list_editor(stdscr, field, field.value)
@@ -136,8 +120,7 @@ def test_list_editor_navigate_up_down(stdscr):
     field = ListField(key="items", label="Items", value=["a", "b", "c"])
 
     stdscr.getch.side_effect = [curses.KEY_DOWN, curses.KEY_DOWN, curses.KEY_UP, 27]
-    with patch("curses.curs_set"), patch("curses.color_pair", return_value=0):
-        result = run_list_editor(stdscr, field, field.value)
+    result = run_list_editor(stdscr, field, field.value)
     assert result == ["a", "b", "c"]  # unchanged, just navigated
 
 
@@ -146,8 +129,6 @@ def test_list_editor_uppercase_a(stdscr):
 
     stdscr.getch.side_effect = [ord("A"), 27]  # 'A' also adds
     with (
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
         patch("truenas_tui.tui.list_editor.input_dialog", return_value="hello"),
     ):
         result = run_list_editor(stdscr, field, field.value)
@@ -159,8 +140,6 @@ def test_list_editor_uppercase_d(stdscr):
 
     stdscr.getch.side_effect = [ord("D"), 27]  # 'D' also deletes
     with (
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
         patch("truenas_tui.tui.list_editor.confirm_dialog", return_value=True),
     ):
         result = run_list_editor(stdscr, field, field.value)

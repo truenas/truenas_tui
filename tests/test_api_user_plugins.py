@@ -68,7 +68,7 @@ class TestOnetimePasswordPlugin:
 
         recording_session.call = raising_call
 
-        with patch(f"{OTP}.message_dialog") as mock_msg:
+        with patch(f"{OTP}.error_dialog") as mock_msg:
             OnetimePasswordPlugin().run(stdscr, recording_session)
 
         mock_msg.assert_called_once()
@@ -265,7 +265,6 @@ class TestMyAccountPlugin2FA:
         """Patch curses drawing primitives so no real terminal is required."""
         with (
             patch("curses.doupdate"),
-            patch("curses.color_pair", return_value=0),
             patch(f"{MA}.pair", return_value=0),
         ):
             yield

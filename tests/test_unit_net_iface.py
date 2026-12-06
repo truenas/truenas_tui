@@ -415,7 +415,7 @@ def test_apply_changes_exception():
     session = MagicMock()
     session.call.side_effect = Exception("commit failed")
 
-    with patch("truenas_tui.plugins.network_interface.view.message_dialog") as mock_msg:
+    with patch("truenas_tui.plugins.network_interface.view.error_dialog") as mock_msg:
         plugin.apply_changes(stdscr, session)
 
     mock_msg.assert_called_once()
@@ -438,7 +438,7 @@ def test_persist_changes_exception():
     session = MagicMock()
     session.call.side_effect = Exception("checkin failed")
 
-    with patch("truenas_tui.plugins.network_interface.view.message_dialog") as mock_msg:
+    with patch("truenas_tui.plugins.network_interface.view.error_dialog") as mock_msg:
         plugin.persist_changes(stdscr, session)
 
     mock_msg.assert_called_once()
@@ -485,7 +485,7 @@ def test_delete_api_exception():
             "truenas_tui.plugins.network_interface.view.confirm_dialog",
             return_value=True,
         ),
-        patch("truenas_tui.plugins.network_interface.view.message_dialog") as mock_msg,
+        patch("truenas_tui.plugins.network_interface.view.error_dialog") as mock_msg,
     ):
         plugin.delete_interface(stdscr, session, iface)
 

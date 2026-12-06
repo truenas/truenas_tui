@@ -9,8 +9,7 @@ from typing import Any, Callable, Sequence
 
 from truenas_tui.localization import TRANSLATE
 from truenas_tui.session import Session
-from truenas_tui.tui import format_error
-from truenas_tui.tui.dialogs import message_dialog
+from truenas_tui.tui.dialogs import error_dialog
 from truenas_tui.tui.forms import (
     BoolField,
     ChoiceField,
@@ -181,7 +180,7 @@ def load_choices(
     try:
         return sorted(session.call(method, *args))
     except Exception as e:
-        message_dialog(stdscr, TRANSLATE("Error"), error_prefix + format_error(e))
+        error_dialog(stdscr, e, error_prefix)
         return None
 
 

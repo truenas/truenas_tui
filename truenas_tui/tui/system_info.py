@@ -7,7 +7,7 @@ from typing import Any
 
 from truenas_tui.localization import TRANSLATE
 
-from . import colors
+from . import colors, put
 from .colors import pair
 
 __all__ = ("INFO_REFRESH_SECS", "draw_system_info", "fmt_bytes", "fmt_load")
@@ -32,12 +32,7 @@ def draw_system_info(
     col = left + 2
 
     title = f" {TRANSLATE('System Information')} "
-    try:
-        stdscr.addstr(
-            top, left + 1, title[:content_w], pair(colors.TITLE) | curses.A_BOLD
-        )
-    except curses.error:
-        pass
+    put(stdscr, top, left + 1, title[:content_w], pair(colors.TITLE) | curses.A_BOLD)
 
     rows = [
         (TRANSLATE("Version"), si.get("version", "")),
@@ -77,11 +72,8 @@ def draw_system_info(
         if not label:
             row_y += 1
             continue
-        try:
-            stdscr.addstr(row_y, col, f"{label:<{label_w}}", curses.A_BOLD)
-            stdscr.addstr(row_y, col + label_w + 1, value[: content_w - label_w - 1])
-        except curses.error:
-            pass
+        put(stdscr, row_y, col, f"{label:<{label_w}}", curses.A_BOLD)
+        put(stdscr, row_y, col + label_w + 1, value[: content_w - label_w - 1])
         row_y += 1
 
     # Refresh hint at bottom of pane
@@ -89,7 +81,4 @@ def draw_system_info(
         n=INFO_REFRESH_SECS
     )
     if row_y + 1 <= bottom:
-        try:
-            stdscr.addstr(bottom, col, hint[:content_w], pair(colors.DIM))
-        except curses.error:
-            pass
+        put(stdscr, bottom, col, hint[:content_w], pair(colors.DIM))

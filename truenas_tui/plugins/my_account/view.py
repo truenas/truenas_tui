@@ -29,10 +29,11 @@ from truenas_tui.localization import TRANSLATE
 from truenas_tui.plugins.base import BasePlugin
 from truenas_tui.plugins.onetime_password.view import show_onetime_password
 from truenas_tui.session import Session
-from truenas_tui.tui import HardExit, colors, format_error
+from truenas_tui.tui import CTRL_D, ENTER_KEYS, HardExit, colors, list_key, put
 from truenas_tui.tui.colors import pair
 from truenas_tui.tui.dialogs import (
     confirm_dialog,
+    error_dialog,
     input_dialog,
     message_dialog,
     new_password_dialog,
@@ -96,7 +97,7 @@ class MyAccountPlugin(BasePlugin):
         try:
             me = session.call("auth.me")
         except Exception as e:
-            message_dialog(stdscr, TRANSLATE("Error"), format_error(e))
+            error_dialog(stdscr, e)
             return
 
         username = me.get("pw_name", session.username)
@@ -153,15 +154,10 @@ class MyAccountPlugin(BasePlugin):
             self.draw(stdscr, username, info_rows, actions, selected)
             key = stdscr.getch()
 
-            if key == 4:  # Ctrl+D
-                raise HardExit()
-            elif key in (27, ord("q"), ord("Q")):  # Esc / q – back
+            selected = list_key(key, selected, len(actions))
+            if key in (27, ord("q"), ord("Q")):  # Esc / q – back
                 break
-            elif key == curses.KEY_UP:
-                selected = max(0, selected - 1)
-            elif key == curses.KEY_DOWN:
-                selected = min(len(actions) - 1, selected + 1)
-            elif key in (ord("\n"), ord("\r"), curses.KEY_ENTER):
+            elif key in ENTER_KEYS:
                 _, enabled = actions[selected]
                 if not enabled:
                     message_dialog(
@@ -198,12 +194,7 @@ class MyAccountPlugin(BasePlugin):
 
             # Header
             title = TRANSLATE(" My Account – {u} ").format(u=username)
-            try:
-                stdscr.addstr(
-                    0, 0, title[:sw].ljust(sw), pair(colors.HEADER) | curses.A_BOLD
-                )
-            except curses.error:
-                pass
+            put(stdscr, 0, 0, title[:sw].ljust(sw), pair(colors.HEADER) | curses.A_BOLD)
 
             # Account info
             label_w = 0
@@ -220,29 +211,20 @@ class MyAccountPlugin(BasePlugin):
                 for i, line in enumerate(lines):
                     if row >= sh - 5:
                         break
-                    try:
-                        if i == 0:
-                            stdscr.addstr(row, 2, f"{key:<{label_w}}", curses.A_BOLD)
-                        stdscr.addstr(row, val_x, line)
-                    except curses.error:
-                        pass
+                    if i == 0:
+                        put(stdscr, row, 2, f"{key:<{label_w}}", curses.A_BOLD)
+                    put(stdscr, row, val_x, line)
                     row += 1
 
             # Divider
             row += 1
             if row < sh - 4:
-                try:
-                    stdscr.addstr(row, 0, "─" * (sw - 1))
-                except curses.error:
-                    pass
+                put(stdscr, row, 0, "─" * (sw - 1))
                 row += 1
 
             # Actions heading
             if row < sh - 3:
-                try:
-                    stdscr.addstr(row, 2, TRANSLATE("Actions:"), curses.A_BOLD)
-                except curses.error:
-                    pass
+                put(stdscr, row, 2, TRANSLATE("Actions:"), curses.A_BOLD)
                 row += 1
 
             # Action items
@@ -257,20 +239,14 @@ class MyAccountPlugin(BasePlugin):
                     attr = pair(colors.MENU_SELECTED) | curses.A_BOLD
                 else:
                     attr = pair(colors.MENU_NORMAL)
-                try:
-                    stdscr.addstr(row, 2, ("  " + display)[: sw - 3], attr)
-                    if i == selected:
-                        stdscr.addstr(row, 2, ">", attr)
-                except curses.error:
-                    pass
+                put(stdscr, row, 2, ("  " + display)[: sw - 3], attr)
+                if i == selected:
+                    put(stdscr, row, 2, ">", attr)
                 row += 1
 
             # Footer
             footer = " ↑↓ Navigate   Enter Select   Esc/q Back   ^D Quit"
-            try:
-                stdscr.addstr(sh - 1, 0, footer[:sw].ljust(sw), pair(colors.HEADER))
-            except curses.error:
-                pass
+            put(stdscr, sh - 1, 0, footer[:sw].ljust(sw), pair(colors.HEADER))
 
             stdscr.noutrefresh()
             curses.doupdate()
@@ -318,7 +294,7 @@ class MyAccountPlugin(BasePlugin):
                 TRANSLATE("Password changed successfully."),
             )
         except Exception as e:
-            message_dialog(stdscr, TRANSLATE("Error"), format_error(e))
+            error_dialog(stdscr, e)
 
     def setup_2fa(
         self,
@@ -348,7 +324,7 @@ class MyAccountPlugin(BasePlugin):
                 {"otp_digits": 6, "interval": 30},
             )
         except Exception as e:
-            message_dialog(stdscr, TRANSLATE("Error"), format_error(e))
+            error_dialog(stdscr, e)
             return
 
         uri = (result or {}).get("two_factor_config", {}).get("provisioning_uri", "")
@@ -385,7 +361,7 @@ class MyAccountPlugin(BasePlugin):
                 TRANSLATE("Two-factor authentication has been disabled."),
             )
         except Exception as e:
-            message_dialog(stdscr, TRANSLATE("Error"), format_error(e))
+            error_dialog(stdscr, e)
 
     def show_2fa_setup(
         self, stdscr: curses.window, uri: str, qr_tool: str | None
@@ -400,12 +376,7 @@ class MyAccountPlugin(BasePlugin):
 
             # Header
             title = TRANSLATE(" Two-Factor Authentication Setup ")
-            try:
-                stdscr.addstr(
-                    0, 0, title[:sw].ljust(sw), pair(colors.HEADER) | curses.A_BOLD
-                )
-            except curses.error:
-                pass
+            put(stdscr, 0, 0, title[:sw].ljust(sw), pair(colors.HEADER) | curses.A_BOLD)
 
             row = 2
             for line in [
@@ -416,10 +387,7 @@ class MyAccountPlugin(BasePlugin):
                 TRANSLATE("Without it you may be locked out of this system."),
             ]:
                 if row < sh - 3:
-                    try:
-                        stdscr.addstr(row, 1, line[: sw - 2])
-                    except curses.error:
-                        pass
+                    put(stdscr, row, 1, line[: sw - 2])
                     row += 1
 
             row += 1
@@ -429,17 +397,11 @@ class MyAccountPlugin(BasePlugin):
                 for line in qr_output.splitlines():
                     if row >= sh - 3:
                         break
-                    try:
-                        stdscr.addstr(row, 1, line[: sw - 2])
-                    except curses.error:
-                        pass
+                    put(stdscr, row, 1, line[: sw - 2])
                     row += 1
             else:
                 if row < sh - 3:
-                    try:
-                        stdscr.addstr(row, 1, uri[: sw - 2])
-                    except curses.error:
-                        pass
+                    put(stdscr, row, 1, uri[: sw - 2])
                     row += 1
 
             row += 1
@@ -449,17 +411,11 @@ class MyAccountPlugin(BasePlugin):
                 secret_line = TRANSLATE("Secret key: {s}  (for manual entry)").format(
                     s=secret
                 )
-                try:
-                    stdscr.addstr(row, 1, secret_line[: sw - 2], curses.A_BOLD)
-                except curses.error:
-                    pass
+                put(stdscr, row, 1, secret_line[: sw - 2], curses.A_BOLD)
 
             # Footer
             footer = TRANSLATE(" Press Enter to continue")
-            try:
-                stdscr.addstr(sh - 1, 0, footer[:sw].ljust(sw), pair(colors.HEADER))
-            except curses.error:
-                pass
+            put(stdscr, sh - 1, 0, footer[:sw].ljust(sw), pair(colors.HEADER))
 
             stdscr.noutrefresh()
             curses.doupdate()
@@ -470,7 +426,7 @@ class MyAccountPlugin(BasePlugin):
         stdscr.keypad(True)
         while True:
             key = stdscr.getch()
-            if key == 4:
+            if key == CTRL_D:
                 raise HardExit()
-            if key in (ord("\n"), ord("\r"), curses.KEY_ENTER, 27, ord("q"), ord("Q")):
+            if key in (*ENTER_KEYS, 27, ord("q"), ord("Q")):
                 break

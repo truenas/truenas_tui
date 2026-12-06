@@ -63,8 +63,6 @@ def make_view(stdscr, session, plugins, *, patches=True, menu_mode=False):
 def run_with_patches(view, stdscr, extra_patches=None):
     """Run the MainView loop with standard curses patches applied."""
     patchlist = [
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
         patch("curses.doupdate"),
         patch("curses.endwin"),
         patch("curses.flushinp"),

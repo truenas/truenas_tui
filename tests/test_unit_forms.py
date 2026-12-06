@@ -1,12 +1,11 @@
 """
 Unit tests for truenas_tui/tui/forms.py.
 
-Tests patch curses.curs_set and curses.color_pair to avoid requiring a terminal.
-Dialog calls (input_dialog, confirm_dialog, etc.) inside forms are also patched.
+Dialog calls (input_dialog, confirm_dialog, etc.) inside forms are patched.
 """
 
 import curses
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -32,8 +31,7 @@ def test_form_esc_returns_none():
     form = Form(stdscr, "Test", fields)
     stdscr.getch.side_effect = [27]  # Esc
 
-    with patch("curses.curs_set"), patch("curses.color_pair", return_value=0):
-        result = form.run()
+    result = form.run()
     assert result is None
 
 
@@ -43,9 +41,8 @@ def test_form_ctrl_d_raises():
     form = Form(stdscr, "Test", fields)
     stdscr.getch.side_effect = [4]  # Ctrl+D
 
-    with patch("curses.curs_set"), patch("curses.color_pair", return_value=0):
-        with pytest.raises(HardExit):
-            form.run()
+    with pytest.raises(HardExit):
+        form.run()
 
 
 def test_form_tab_advances_field():
@@ -58,8 +55,7 @@ def test_form_tab_advances_field():
     # Tab twice → land on Save, Enter saves
     stdscr.getch.side_effect = [ord("\t"), ord("\t"), ord("\n")]
 
-    with patch("curses.curs_set"), patch("curses.color_pair", return_value=0):
-        result = form.run()
+    result = form.run()
     assert result == {"a": "", "b": ""}
 
 
@@ -70,8 +66,7 @@ def test_form_enter_save_valid():
     # Tab to Save (SAVE_IDX=1), then Enter
     stdscr.getch.side_effect = [ord("\t"), ord("\n")]
 
-    with patch("curses.curs_set"), patch("curses.color_pair", return_value=0):
-        result = form.run()
+    result = form.run()
     assert result == {"name": "hello"}
 
 
@@ -94,8 +89,7 @@ def test_form_enter_save_with_validation_error():
         ord("\n"),  # Enter → success
     ]
 
-    with patch("curses.curs_set"), patch("curses.color_pair", return_value=0):
-        result = form.run()
+    result = form.run()
     assert result == {"name": "x"}
 
 
@@ -106,8 +100,7 @@ def test_form_cancel_button_returns_none():
     # Tab, Tab → Cancel (CANCEL_IDX=2), Enter → returns None
     stdscr.getch.side_effect = [ord("\t"), ord("\t"), ord("\n")]
 
-    with patch("curses.curs_set"), patch("curses.color_pair", return_value=0):
-        result = form.run()
+    result = form.run()
     assert result is None
 
 
@@ -127,8 +120,7 @@ def test_form_up_navigation():
         ord("\n"),
     ]
 
-    with patch("curses.curs_set"), patch("curses.color_pair", return_value=0):
-        result = form.run()
+    result = form.run()
     assert result == {"a": "", "b": ""}
 
 
@@ -139,8 +131,7 @@ def test_form_bool_field_toggle():
     # Enter on BoolField toggles, Tab to Save, Enter saves
     stdscr.getch.side_effect = [ord("\n"), ord("\t"), ord("\n")]
 
-    with patch("curses.curs_set"), patch("curses.color_pair", return_value=0):
-        result = form.run()
+    result = form.run()
     assert result["flag"] is True  # was False, toggled to True
 
 
@@ -151,8 +142,7 @@ def test_form_bool_space_toggle():
     # Space toggles bool
     stdscr.getch.side_effect = [ord(" "), ord("\t"), ord("\n")]
 
-    with patch("curses.curs_set"), patch("curses.color_pair", return_value=0):
-        result = form.run()
+    result = form.run()
     assert result["flag"] is False  # was True, toggled to False
 
 
@@ -167,8 +157,7 @@ def test_form_choice_field_arrow_cycle():
     # KEY_RIGHT cycles forward in choices, Tab → Save, Enter
     stdscr.getch.side_effect = [curses.KEY_RIGHT, ord("\t"), ord("\n")]
 
-    with patch("curses.curs_set"), patch("curses.color_pair", return_value=0):
-        result = form.run()
+    result = form.run()
     assert result["proto"] == "UDP"  # index 0 → 1 → 'UDP'
 
 
@@ -179,8 +168,7 @@ def test_text_field_typing():
     # Type 'h', 'i', Tab to Save, Enter
     stdscr.getch.side_effect = [ord("h"), ord("i"), ord("\t"), ord("\n")]
 
-    with patch("curses.curs_set"), patch("curses.color_pair", return_value=0):
-        result = form.run()
+    result = form.run()
     assert result == {"name": "hi"}
 
 
@@ -196,8 +184,7 @@ def test_text_field_backspace():
         ord("\n"),
     ]
 
-    with patch("curses.curs_set"), patch("curses.color_pair", return_value=0):
-        result = form.run()
+    result = form.run()
     assert result == {"name": "h"}
 
 
@@ -213,8 +200,7 @@ def test_text_field_ctrl_u_clears():
         ord("\n"),
     ]  # Ctrl+U = 21
 
-    with patch("curses.curs_set"), patch("curses.color_pair", return_value=0):
-        result = form.run()
+    result = form.run()
     assert result == {"name": ""}
 
 
@@ -225,8 +211,7 @@ def test_int_field_rejects_non_digits():
     # buf starts as ['5']. Type 'a' (rejected), Tab → Save, Enter
     stdscr.getch.side_effect = [ord("a"), ord("\t"), ord("\n")]
 
-    with patch("curses.curs_set"), patch("curses.color_pair", return_value=0):
-        result = form.run()
+    result = form.run()
     assert result == {"num": 5}  # 'a' was rejected
 
 
@@ -237,8 +222,7 @@ def test_int_field_accepts_digits():
     # Ctrl+U to clear buf, type '4', '2', Tab → Save, Enter
     stdscr.getch.side_effect = [21, ord("4"), ord("2"), ord("\t"), ord("\n")]
 
-    with patch("curses.curs_set"), patch("curses.color_pair", return_value=0):
-        result = form.run()
+    result = form.run()
     assert result == {"num": 42}
 
 
@@ -249,8 +233,7 @@ def test_int_field_accepts_minus():
     # Clear, type '-', '5', Tab → Save, Enter
     stdscr.getch.side_effect = [21, ord("-"), ord("5"), ord("\t"), ord("\n")]
 
-    with patch("curses.curs_set"), patch("curses.color_pair", return_value=0):
-        result = form.run()
+    result = form.run()
     assert result == {"num": -5}
 
 
@@ -259,8 +242,7 @@ def test_form_title_follows_theme(monkeypatch):
     monkeypatch.setattr(colors, "active_theme", "high_contrast")
     stdscr = make_stdscr()
     form = Form(stdscr, "Test", [FormField(key="a", label="A", value="")])
-    with patch("curses.curs_set"), patch("curses.color_pair", return_value=0):
-        form.draw()
+    form.draw()
     title_calls = []
     for c in stdscr.addstr.call_args_list:
         if c.args[0] == 0:
@@ -279,8 +261,7 @@ def test_form_inactive_label_follows_theme(monkeypatch):
         FormField(key="b", label="B", value=""),
     ]
     form = Form(stdscr, "Test", fields)
-    with patch("curses.curs_set"), patch("curses.color_pair", return_value=0):
-        form.draw()
+    form.draw()
     label_calls = []
     for c in stdscr.addstr.call_args_list:
         if c.args[1] == 2 and c.args[2].startswith("B"):
@@ -299,5 +280,4 @@ def test_form_title_overflow_does_not_raise():
 
     stdscr.addstr.side_effect = addstr
     form = Form(stdscr, "A very long title", [FormField(key="a", label="A", value="")])
-    with patch("curses.curs_set"), patch("curses.color_pair", return_value=0):
-        form.draw()
+    form.draw()

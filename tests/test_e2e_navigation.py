@@ -14,31 +14,9 @@ Default mode (no --menu):
   Local:  3 plugins, no numbered footer prompt
 """
 
-import os
-import sys
-
 import pexpect
 
-SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "run_mock_tui.py")
-PYTHON = sys.executable
-CTRL_D = "\x04"
-ESC = "\x1b"
-TIMEOUT = 10
-
-
-def spawn(local=False, menu=False, cols=80, rows=24):
-    args = [SCRIPT]
-    if local:
-        args.append("--local")
-    if menu:
-        args.append("--menu")
-    return pexpect.spawn(
-        PYTHON,
-        args,
-        timeout=TIMEOUT,
-        dimensions=(rows, cols),
-        env={**os.environ, "TERM": "xterm"},
-    )
+from pexpect_helpers import CTRL_D, TIMEOUT, spawn_mock
 
 
 def boot_legacy(child):
@@ -53,35 +31,35 @@ def boot_default(child):
 
 class TestHeader:
     def test_hostname_appears_in_header(self):
-        child = spawn(menu=True)
+        child = spawn_mock(menu=True)
         try:
             child.expect("mocknas", timeout=TIMEOUT)
         finally:
             child.close(force=True)
 
     def test_version_appears_in_header(self):
-        child = spawn(menu=True)
+        child = spawn_mock(menu=True)
         try:
             child.expect("25.10", timeout=TIMEOUT)
         finally:
             child.close(force=True)
 
     def test_username_appears_in_header(self):
-        child = spawn(menu=True)
+        child = spawn_mock(menu=True)
         try:
             child.expect("admin", timeout=TIMEOUT)
         finally:
             child.close(force=True)
 
     def test_server_address_appears_in_header(self):
-        child = spawn(menu=True)
+        child = spawn_mock(menu=True)
         try:
             child.expect("192.168.1.108", timeout=TIMEOUT)
         finally:
             child.close(force=True)
 
     def test_local_mode_shows_local_in_header(self):
-        child = spawn(local=True, menu=True)
+        child = spawn_mock(local=True, menu=True)
         try:
             child.expect("local", timeout=TIMEOUT)
         finally:
@@ -91,7 +69,7 @@ class TestHeader:
 class TestFooterOptionCount:
     def test_legacy_remote_shows_1_to_8(self):
         """Legacy remote: the two shell items are hidden, footer shows 1-8."""
-        child = spawn(menu=True)
+        child = spawn_mock(menu=True)
         try:
             child.expect(r"Enter an option from 1-8:", timeout=TIMEOUT)
         finally:
@@ -99,7 +77,7 @@ class TestFooterOptionCount:
 
     def test_legacy_local_shows_1_to_9(self):
         """Legacy local: all 9 items visible, footer shows 1-9."""
-        child = spawn(local=True, menu=True)
+        child = spawn_mock(local=True, menu=True)
         try:
             child.expect(r"Enter an option from 1-9:", timeout=TIMEOUT)
         finally:
@@ -107,7 +85,7 @@ class TestFooterOptionCount:
 
     def test_default_mode_has_no_numbered_prompt(self):
         """Default mode footer has no numbered prompt."""
-        child = spawn()
+        child = spawn_mock()
         try:
             # Should see Navigate hint but NOT "Enter an option from"
             child.expect("Navigate", timeout=TIMEOUT)
@@ -120,7 +98,7 @@ class TestFooterOptionCount:
 
     def test_default_mode_footer_shows_settings_hint(self):
         """Default mode footer advertises the 's Settings' hotkey."""
-        child = spawn()
+        child = spawn_mock()
         try:
             child.expect("Settings", timeout=TIMEOUT)
             child.send("q")
@@ -131,7 +109,7 @@ class TestFooterOptionCount:
 
 class TestExitPaths:
     def test_q_exits_cleanly(self):
-        child = spawn(menu=True)
+        child = spawn_mock(menu=True)
         try:
             boot_legacy(child)
             child.send("q")
@@ -141,7 +119,7 @@ class TestExitPaths:
 
     def test_ctrl_d_exits_cleanly(self):
         """Covered by test_expect_compat.py; included here for completeness."""
-        child = spawn(menu=True)
+        child = spawn_mock(menu=True)
         try:
             boot_legacy(child)
             child.send(CTRL_D)
@@ -150,7 +128,7 @@ class TestExitPaths:
             child.close(force=True)
 
     def test_ctrl_d_exits_from_inside_plugin(self):
-        child = spawn(menu=True)
+        child = spawn_mock(menu=True)
         try:
             boot_legacy(child)
             child.send("1\r")  # activate first plugin
@@ -160,7 +138,7 @@ class TestExitPaths:
             child.close(force=True)
 
     def test_q_exits_default_mode(self):
-        child = spawn()
+        child = spawn_mock()
         try:
             boot_default(child)
             child.send("q")
@@ -172,7 +150,7 @@ class TestExitPaths:
 class TestNumberKeyNavigation:
     def test_key_1_activates_first_plugin(self):
         """Typing '1' and Enter opens the first legacy item (network interfaces)."""
-        child = spawn(menu=True)
+        child = spawn_mock(menu=True)
         try:
             boot_legacy(child)
             child.send("1\r")
@@ -182,7 +160,7 @@ class TestNumberKeyNavigation:
 
     def test_key_5_activates_otp_plugin(self):
         """Typing '5' and Enter opens the fifth legacy item (OTP)."""
-        child = spawn(menu=True)
+        child = spawn_mock(menu=True)
         try:
             boot_legacy(child)
             child.send("5\r")
@@ -194,7 +172,7 @@ class TestNumberKeyNavigation:
 class TestRefreshKey:
     def test_r_key_does_not_crash(self):
         """'r' triggers a sysinfo refresh; TUI must stay alive afterwards."""
-        child = spawn(menu=True)
+        child = spawn_mock(menu=True)
         try:
             boot_legacy(child)
             child.send("r")
@@ -207,7 +185,7 @@ class TestRefreshKey:
 class TestEscKey:
     def test_esc_from_plugin_returns_to_menu(self):
         """Open a plugin that returns on 'q' (StaticRoutes); verify menu reappears."""
-        child = spawn(menu=True)
+        child = spawn_mock(menu=True)
         try:
             boot_legacy(child)
             child.send("3\r")  # StaticRoutes: shows empty list, 'q' exits
@@ -220,7 +198,7 @@ class TestEscKey:
 
 class TestTerminalSize:
     def test_narrow_terminal_does_not_crash(self):
-        child = spawn(menu=True, cols=40, rows=12)
+        child = spawn_mock(menu=True, cols=40, rows=12)
         try:
             child.expect("Enter an option from 1-", timeout=TIMEOUT)
             child.send("q")
@@ -229,7 +207,7 @@ class TestTerminalSize:
             child.close(force=True)
 
     def test_wide_terminal_does_not_crash(self):
-        child = spawn(menu=True, cols=220, rows=50)
+        child = spawn_mock(menu=True, cols=220, rows=50)
         try:
             child.expect("Enter an option from 1-", timeout=TIMEOUT)
             child.send("q")

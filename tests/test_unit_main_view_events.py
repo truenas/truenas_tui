@@ -31,8 +31,6 @@ def test_timeout_tick_triggers_info_refresh(stdscr):
     stdscr.getch.side_effect = [-1, ord("q")]  # tick, then quit
 
     with (
-        patch("curses.curs_set"),
-        patch("curses.color_pair", return_value=0),
         patch("curses.doupdate"),
         patch("truenas_tui.tui.main_view.pair", return_value=0),
     ):

@@ -57,9 +57,9 @@ from truenas_tui.plugins.base import BasePlugin
 from truenas_tui.plugins.tui_settings.view import TuiSettingsPlugin
 from truenas_tui.session import Session
 
-from . import HardExit, colors, format_error, set_cursor
+from . import CTRL_D, ENTER_KEYS, HardExit, colors, put, set_cursor
 from .colors import pair
-from .dialogs import message_dialog
+from .dialogs import error_dialog
 from .system_info import INFO_REFRESH_SECS, draw_system_info
 
 __all__ = ("KMSG_REDRAW_SECS", "MENU_MAX_FRAC", "MENU_MIN", "MainView")
@@ -123,7 +123,7 @@ class MainView:
             self.draw()
             key = self.wait_for_key()
 
-            if key == 4:  # Ctrl+D – hard exit
+            if key == CTRL_D:
                 raise HardExit()
             elif key in (ord("q"), ord("Q")):  # quit
                 break
@@ -137,7 +137,7 @@ class MainView:
             elif key == curses.KEY_DOWN:
                 self._info_mode = False
                 self.selected = min(len(self.plugins) - 1, self.selected + 1)
-            elif key in (ord("\n"), ord("\r"), curses.KEY_ENTER):
+            elif key in ENTER_KEYS:
                 self._info_mode = False
                 if self._typed:
                     # A typed number selects that item, as in midcli. midcli also
@@ -238,7 +238,7 @@ class MainView:
         try:
             plugin.run(self.stdscr, self.session)
         except Exception as e:
-            message_dialog(self.stdscr, "Error", format_error(e))
+            error_dialog(self.stdscr, e)
         finally:
             set_cursor(0)
             curses.flushinp()  # Drop the keys that a held key queued meanwhile.
@@ -271,19 +271,17 @@ class MainView:
             gap = 1
         header = f"{left}{' ' * gap}{right}"
 
-        try:
-            self.stdscr.addstr(0, 0, header[:sw], pair(colors.HEADER) | curses.A_BOLD)
-        except curses.error:
-            pass
+        put(self.stdscr, 0, 0, header[:sw], pair(colors.HEADER) | curses.A_BOLD)
 
         if username == "root":
             warn = " *** " + TRANSLATE("WARNING: You are logged in as root!") + " ***"
-            try:
-                self.stdscr.addstr(
-                    1, 0, warn[:sw].center(sw), pair(colors.WARNING) | curses.A_BOLD
-                )
-            except curses.error:
-                pass
+            put(
+                self.stdscr,
+                1,
+                0,
+                warn[:sw].center(sw),
+                pair(colors.WARNING) | curses.A_BOLD,
+            )
 
         # The web UI URLs stay on the screen, as in midcli. Do not use the text
         # that the expect scripts look for. They read the URLs that main.py prints
@@ -292,10 +290,7 @@ class MainView:
             urls = f" {TRANSLATE('Web UI')}: {'   '.join(self._urls)}"
         else:
             urls = f" {TRANSLATE('Web UI')}: {TRANSLATE('No address. Check the network configuration.')}"
-        try:
-            self.stdscr.addstr(self.header_rows() - 1, 0, urls[:sw], curses.A_BOLD)
-        except curses.error:
-            pass
+        put(self.stdscr, self.header_rows() - 1, 0, urls[:sw], curses.A_BOLD)
 
     def header_rows(self) -> int:
         """The header, the root warning when there is one, and the web UI URLs."""
@@ -356,12 +351,9 @@ class MainView:
                 if i == self.selected
                 else pair(colors.MENU_NORMAL)
             )
-            try:
-                self.stdscr.addstr(row, 0, line, attr)
-                if i == self.selected:
-                    self.stdscr.addstr(row, 0, ">", attr | curses.A_BOLD)
-            except curses.error:
-                pass
+            put(self.stdscr, row, 0, line, attr)
+            if i == self.selected:
+                put(self.stdscr, row, 0, ">", attr | curses.A_BOLD)
 
     def draw_content(self, top: int, bottom: int, left: int, sw: int) -> None:
         if not self.plugins:
@@ -373,21 +365,19 @@ class MainView:
         col = left + 2
 
         title = f" {plugin.get_label(self.session)} "
-        try:
-            self.stdscr.addstr(
-                top, left + 1, title[:content_w], pair(colors.TITLE) | curses.A_BOLD
-            )
-        except curses.error:
-            pass
+        put(
+            self.stdscr,
+            top,
+            left + 1,
+            title[:content_w],
+            pair(colors.TITLE) | curses.A_BOLD,
+        )
 
         for i, line in enumerate(lines):
             row = top + 1 + i
             if row > bottom:
                 break
-            try:
-                self.stdscr.addstr(row, col, line[:content_w])
-            except curses.error:
-                pass
+            put(self.stdscr, row, col, line[:content_w])
 
         # Privilege indicator at the bottom of the pane
         if plugin.can_write(self.session.roles):
@@ -396,10 +386,7 @@ class MainView:
         else:
             access_text = TRANSLATE("Access: Read-only")
             access_attr = pair(colors.WARNING) | curses.A_BOLD
-        try:
-            self.stdscr.addstr(bottom, col, access_text[:content_w], access_attr)
-        except curses.error:
-            pass
+        put(self.stdscr, bottom, col, access_text[:content_w], access_attr)
 
     def draw_footer(self, sh: int, sw: int) -> None:
         if self._menu_mode:
@@ -419,10 +406,7 @@ class MainView:
                 keys = " ↑↓ Navigate   Enter Select   r Refresh   s Settings   Esc Info   ^D/q Quit"
             footer = keys.ljust(sw)
 
-        try:
-            self.stdscr.addstr(sh - 1, 0, footer[:sw], pair(colors.HEADER))
-        except curses.error:
-            pass
+        put(self.stdscr, sh - 1, 0, footer[:sw], pair(colors.HEADER))
 
     def handle_resize(self, signum: int, frame: FrameType | None) -> None:
         self._resize_pending = True

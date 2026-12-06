@@ -6,8 +6,7 @@ form never renders to a real terminal.
 
 StaticRoutesPlugin has an inner while loop driven by stdscr.getch().  We
 control the loop by setting stdscr.getch.side_effect to an iterator that
-emits a key sequence ending in 'q'.  curses.curs_set and the color helper
-pair() are also patched to avoid terminal initialisation errors.
+emits a key sequence ending in 'q'.  The color helper pair() is also patched.
 """
 
 import curses
@@ -91,13 +90,11 @@ def run_static_routes(plugin, stdscr, session, keys):
     """
     Run StaticRoutesPlugin.run() with a controlled key sequence.
 
-    curses.curs_set and the pair() color helper are patched to avoid
-    terminal errors.  keys is a list of integer key codes; 'q' (27 / ord('q'))
-    must appear last to exit the loop.
+    The pair() color helper is patched.  keys is a list of integer key codes;
+    'q' (27 / ord('q')) must appear last to exit the loop.
     """
     stdscr.getch.side_effect = iter(keys)
     with (
-        patch("curses.curs_set"),
         patch(f"{SR}.pair", return_value=0),
         patch(f"{SR}.colors"),
     ):
@@ -147,7 +144,7 @@ class TestStaticRoutesPlugin:
             "gateway": "192.168.0.1",
             "description": "vpn",
         }
-        with patch(f"{SR}.Form") as MockForm, patch(f"{SR}.message_dialog"):
+        with patch(f"{SR}.Form") as MockForm, patch(f"{SR}.error_dialog"):
             MockForm.return_value.run.return_value = new_route
             run_static_routes(
                 StaticRoutesPlugin(), stdscr, session, keys=[ord("a"), ord("q")]
@@ -179,7 +176,7 @@ class TestStaticRoutesPlugin:
         session = session_with_route(route)
         with (
             patch(f"{SR}.confirm_dialog", return_value=True),
-            patch(f"{SR}.message_dialog"),
+            patch(f"{SR}.error_dialog"),
         ):
             run_static_routes(
                 StaticRoutesPlugin(), stdscr, session, keys=[ord("d"), ord("q")]
@@ -224,7 +221,7 @@ class TestStaticRoutesPlugin:
             "gateway": "10.0.0.1",
             "description": "updated",
         }
-        with patch(f"{SR}.Form") as MockForm, patch(f"{SR}.message_dialog"):
+        with patch(f"{SR}.Form") as MockForm, patch(f"{SR}.error_dialog"):
             MockForm.return_value.run.return_value = updated
             run_static_routes(
                 StaticRoutesPlugin(), stdscr, session, keys=[ord("\n"), ord("q")]

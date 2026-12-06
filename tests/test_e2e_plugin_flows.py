@@ -25,33 +25,12 @@ Legacy plugin map (local, --menu):
   8 – RebootPlugin, 9 – ShutdownPlugin
 """
 
-import os
 import shutil
-import sys
 
 import pexpect
 import pytest
 
-SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "run_mock_tui.py")
-PYTHON = sys.executable
-CTRL_D = "\x04"
-ESC = "\x1b"
-TIMEOUT = 12
-
-
-def spawn(local=False, menu=True):
-    args = [SCRIPT]
-    if local:
-        args.append("--local")
-    if menu:
-        args.append("--menu")
-    return pexpect.spawn(
-        PYTHON,
-        args,
-        timeout=TIMEOUT,
-        dimensions=(24, 80),
-        env={**os.environ, "TERM": "xterm"},
-    )
+from pexpect_helpers import CTRL_D, ESC, TIMEOUT, spawn_mock
 
 
 def boot(child):
@@ -64,7 +43,7 @@ def boot_default(child):
 
 def open_plugin(key: str, local=False):
     """Boot the legacy TUI, type the number of a plugin and Enter. Returns the child."""
-    child = spawn(local=local, menu=True)
+    child = spawn_mock(local=local, menu=True)
     boot(child)
     child.send(key + "\r")
     return child
@@ -216,7 +195,7 @@ class TestLinuxShellPlugin:
         TUI after the shell exits.  We send 'exit\\n' to close the shell and
         verify the TUI menu reappears.
         """
-        child = spawn(local=True, menu=True)
+        child = spawn_mock(local=True, menu=True)
         try:
             child.expect(r"Enter an option from 1-9:", timeout=TIMEOUT)
             child.send("7\r")
@@ -232,7 +211,7 @@ class TestLinuxShellPlugin:
     )
     def test_ctrl_d_in_shell_returns_to_tui(self):
         """Ctrl+D from the shell (EOF) also closes the shell and restores TUI."""
-        child = spawn(local=True, menu=True)
+        child = spawn_mock(local=True, menu=True)
         try:
             child.expect(r"Enter an option from 1-9:", timeout=TIMEOUT)
             child.send("7\r")
@@ -249,7 +228,7 @@ class TestPowerControlPlugin:
         In default mode the menu renders PowerControlPlugin's label.
         Verify it appears in the screen output on startup.
         """
-        child = spawn(menu=False)
+        child = spawn_mock(menu=False)
         try:
             # Look for the label directly — it is rendered before the footer
             child.expect("(?i)reboot/shutdown", timeout=TIMEOUT)
@@ -260,7 +239,7 @@ class TestPowerControlPlugin:
 
     def test_default_mode_no_numbered_prompt(self):
         """Default mode footer must NOT contain 'Enter an option from 1-'."""
-        child = spawn(menu=False)
+        child = spawn_mock(menu=False)
         try:
             boot_default(child)
             child.send("q")

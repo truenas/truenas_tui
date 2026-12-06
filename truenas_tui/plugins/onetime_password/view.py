@@ -13,8 +13,7 @@ import curses
 from truenas_tui.localization import TRANSLATE
 from truenas_tui.plugins.base import BasePlugin
 from truenas_tui.session import Session
-from truenas_tui.tui import format_error
-from truenas_tui.tui.dialogs import message_dialog
+from truenas_tui.tui.dialogs import error_dialog, message_dialog
 
 __all__ = ("OTP_DISPLAY_TIMEOUT", "OnetimePasswordPlugin", "show_onetime_password")
 
@@ -29,7 +28,7 @@ def show_onetime_password(
     try:
         otp = session.call("auth.generate_onetime_password", {"username": username})
     except Exception as e:
-        message_dialog(stdscr, TRANSLATE("Error"), format_error(e))
+        error_dialog(stdscr, e)
         return
 
     message_dialog(

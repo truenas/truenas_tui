@@ -10,8 +10,12 @@ import curses
 from truenas_tui.localization import TRANSLATE
 from truenas_tui.plugins.base import BasePlugin
 from truenas_tui.session import Session
-from truenas_tui.tui import format_error
-from truenas_tui.tui.dialogs import confirm_dialog, input_dialog, message_dialog
+from truenas_tui.tui.dialogs import (
+    confirm_dialog,
+    error_dialog,
+    input_dialog,
+    message_dialog,
+)
 
 __all__ = ("RebootPlugin",)
 
@@ -64,4 +68,4 @@ class RebootPlugin(BasePlugin):
             session.call(self._METHOD, {"reason": reason})
             message_dialog(stdscr, done_title, done_body)
         except Exception as e:
-            message_dialog(stdscr, TRANSLATE("Error"), format_error(e))
+            error_dialog(stdscr, e)

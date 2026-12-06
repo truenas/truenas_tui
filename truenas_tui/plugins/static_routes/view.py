@@ -16,9 +16,9 @@ from typing import Any
 from truenas_tui.localization import TRANSLATE
 from truenas_tui.plugins.base import BasePlugin
 from truenas_tui.session import Session
-from truenas_tui.tui import HardExit, colors, format_error, set_cursor
+from truenas_tui.tui import ENTER_KEYS, colors, list_key, put, set_cursor
 from truenas_tui.tui.colors import pair
-from truenas_tui.tui.dialogs import confirm_dialog, message_dialog
+from truenas_tui.tui.dialogs import confirm_dialog, error_dialog
 from truenas_tui.tui.forms import Form, FormField
 
 __all__ = ("StaticRoutesPlugin",)
@@ -48,21 +48,16 @@ class StaticRoutesPlugin(BasePlugin):
                 try:
                     routes = session.call("staticroute.query")
                 except Exception as e:
-                    message_dialog(stdscr, TRANSLATE("Error"), format_error(e))
+                    error_dialog(stdscr, e)
                     return
 
             self.draw_list(stdscr, routes, selected)
             key = stdscr.getch()
 
-            if key == 4:
-                raise HardExit()
-            elif key in (27, ord("q")):
+            selected = list_key(key, selected, len(routes))
+            if key in (27, ord("q")):
                 return
-            elif key == curses.KEY_UP:
-                selected = max(0, selected - 1)
-            elif key == curses.KEY_DOWN:
-                selected = min(max(len(routes) - 1, 0), selected + 1)
-            elif key in (ord("\n"), ord("\r"), curses.KEY_ENTER) and routes:
+            elif key in ENTER_KEYS and routes:
                 self.edit_route(stdscr, session, routes[selected])
                 routes = None
             elif key == ord("a"):
@@ -84,17 +79,11 @@ class StaticRoutesPlugin(BasePlugin):
         )
 
         if not routes:
-            try:
-                stdscr.addstr(2, 4, TRANSLATE("No static routes configured."))
-            except curses.error:
-                pass
+            put(stdscr, 2, 4, TRANSLATE("No static routes configured."))
         else:
             # Header row
             hdr = f"  {'Destination':<22}  {'Gateway':<20}  Description"
-            try:
-                stdscr.addstr(1, 0, hdr[:sw], curses.A_BOLD)
-            except curses.error:
-                pass
+            put(stdscr, 1, 0, hdr[:sw], curses.A_BOLD)
             for i, route in enumerate(routes):
                 row = 2 + i
                 if row >= sh - 2:
@@ -108,16 +97,10 @@ class StaticRoutesPlugin(BasePlugin):
                     if i == selected
                     else curses.A_NORMAL
                 )
-                try:
-                    stdscr.addstr(row, 0, line[: sw - 1].ljust(sw - 1), attr)
-                except curses.error:
-                    pass
+                put(stdscr, row, 0, line[: sw - 1].ljust(sw - 1), attr)
 
         hint = TRANSLATE("[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back")
-        try:
-            stdscr.addstr(sh - 1, 0, hint[:sw], pair(colors.HEADER))
-        except curses.error:
-            pass
+        put(stdscr, sh - 1, 0, hint[:sw], pair(colors.HEADER))
         stdscr.refresh()
 
     def route_form(
@@ -149,7 +132,7 @@ class StaticRoutesPlugin(BasePlugin):
         try:
             session.call("staticroute.create", result)
         except Exception as e:
-            message_dialog(stdscr, TRANSLATE("Error"), format_error(e))
+            error_dialog(stdscr, e)
 
     def edit_route(
         self, stdscr: curses.window, session: Session, route: dict[str, Any]
@@ -160,7 +143,7 @@ class StaticRoutesPlugin(BasePlugin):
         try:
             session.call("staticroute.update", route["id"], result)
         except Exception as e:
-            message_dialog(stdscr, TRANSLATE("Error"), format_error(e))
+            error_dialog(stdscr, e)
 
     def delete_route(
         self, stdscr: curses.window, session: Session, route: dict[str, Any]
@@ -174,4 +157,4 @@ class StaticRoutesPlugin(BasePlugin):
             try:
                 session.call("staticroute.delete", route["id"])
             except Exception as e:
-                message_dialog(stdscr, TRANSLATE("Error"), format_error(e))
+                error_dialog(stdscr, e)

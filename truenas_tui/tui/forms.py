@@ -50,13 +50,12 @@ from typing import Any, Callable, Sequence
 
 from truenas_tui.localization import TRANSLATE
 
-from . import HardExit, colors, set_cursor
+from . import CTRL_D, ENTER_KEYS, HardExit, colors, edit_buffer, put, set_cursor
 from .colors import pair
-from .dialogs import select_dialog
+from .dialogs import draw_title, select_dialog
 from .list_editor import run_list_editor
 
 __all__ = (
-    "ENTER",
     "BoolField",
     "ChoiceField",
     "Form",
@@ -67,9 +66,6 @@ __all__ = (
     "initial_state",
     "is_text",
 )
-
-
-ENTER = (ord("\n"), ord("\r"))
 
 
 @dataclass(slots=True, kw_only=True, frozen=True)
@@ -192,17 +188,17 @@ class Form:
             key = self.stdscr.getch()
             cur = self._cursor_field
 
-            if key == 4:  # Ctrl+D → hard exit
+            if key == CTRL_D:
                 set_cursor(0)
                 raise HardExit()
-            if key == 27 or (key in ENTER and cur == cancel_idx):  # Esc / Cancel
+            if key == 27 or (key in ENTER_KEYS and cur == cancel_idx):  # Esc / Cancel
                 set_cursor(0)
                 return None
             if key in (curses.KEY_UP, curses.KEY_BTAB):
                 self._cursor_field = self.advance(cur, -1)
             elif key in (curses.KEY_DOWN, ord("\t")):
                 self._cursor_field = self.advance(cur, +1)
-            elif key in ENTER and cur == save_idx:
+            elif key in ENTER_KEYS and cur == save_idx:
                 result = self.collect()
                 self._error = self.validate(result)
                 if not self._error:
@@ -214,7 +210,7 @@ class Form:
     def field_key(self, idx: int, key: int) -> None:
         """Apply a keypress to the field at idx."""
         f = self.fields[idx]
-        enter = key in ENTER
+        enter = key in ENTER_KEYS
         if isinstance(f, SectionField):
             return
         if isinstance(f, BoolField):
@@ -260,23 +256,7 @@ class Form:
         field_w = max(sw - self.LABEL_W - 6, 10)
         field_x = 2 + self.LABEL_W + 2
 
-        # Title
-        title_str = f"  {self.title}  "
-        try:
-            stdscr.addstr(
-                0,
-                max(0, (sw - len(title_str)) // 2),
-                title_str,
-                pair(colors.HEADER) | curses.A_BOLD,
-            )
-        except curses.error:
-            pass
-
-        # Top separator
-        try:
-            stdscr.addstr(1, 0, "─" * sw, pair(colors.BORDER))
-        except curses.error:
-            pass
+        draw_title(stdscr, self.title)
 
         start_y = 3
         y = start_y
@@ -288,17 +268,9 @@ class Form:
             active = self._cursor_field == i
 
             if isinstance(f, SectionField):
-                try:
-                    stdscr.addstr(y, 2, f.label[: sw - 3], curses.A_BOLD)
-                    if y + 1 < sh - 4:
-                        stdscr.addstr(
-                            y + 1,
-                            2,
-                            "─" * max(0, sw - 4),
-                            pair(colors.DIM),
-                        )
-                except curses.error:
-                    pass
+                put(stdscr, y, 2, f.label[: sw - 3], curses.A_BOLD)
+                if y + 1 < sh - 4:
+                    put(stdscr, y + 1, 2, "─" * max(0, sw - 4), pair(colors.DIM))
                 y += 2
                 continue
 
@@ -325,16 +297,14 @@ class Form:
                 if active and not f.readonly:
                     cursor_y = y
                     cursor_x = field_x + 1 + (self._cursors[i] - self._scrolls[i])
-            try:
-                stdscr.addstr(
-                    y,
-                    2,
-                    f"{f.label[: self.LABEL_W - 1]:<{self.LABEL_W}}",
-                    curses.A_BOLD if active else pair(colors.DIM),
-                )
-                stdscr.addstr(y, field_x, f"[{text:<{field_w}}]", attr)
-            except curses.error:
-                pass
+            put(
+                stdscr,
+                y,
+                2,
+                f"{f.label[: self.LABEL_W - 1]:<{self.LABEL_W}}",
+                curses.A_BOLD if active else pair(colors.DIM),
+            )
+            put(stdscr, y, field_x, f"[{text:<{field_w}}]", attr)
             y += 1
 
         # Buttons row, with the focused field's help text on the row above it
@@ -345,49 +315,40 @@ class Form:
         cf = self._cursor_field
         help_text = self.fields[cf].help_text if cf < len(self.fields) else ""
         if help_text and start_y <= btn_y - 1 < sh - 2:
-            try:
-                stdscr.addstr(btn_y - 1, 2, help_text[: sw - 3], pair(colors.DIM))
-            except curses.error:
-                pass
+            put(stdscr, btn_y - 1, 2, help_text[: sw - 3], pair(colors.DIM))
 
         if btn_y < sh - 2:
             focus = pair(colors.MENU_SELECTED) | curses.A_BOLD
             save_idx = len(self.fields)
-            try:
-                stdscr.addstr(
-                    btn_y,
-                    4,
-                    f"[ {TRANSLATE('Save')} ]",
-                    focus if cf == save_idx else curses.A_NORMAL,
-                )
-                stdscr.addstr(
-                    btn_y,
-                    16,
-                    f"[ {TRANSLATE('Cancel')} ]",
-                    focus if cf == save_idx + 1 else curses.A_NORMAL,
-                )
-            except curses.error:
-                pass
+            put(
+                stdscr,
+                btn_y,
+                4,
+                f"[ {TRANSLATE('Save')} ]",
+                focus if cf == save_idx else curses.A_NORMAL,
+            )
+            put(
+                stdscr,
+                btn_y,
+                16,
+                f"[ {TRANSLATE('Cancel')} ]",
+                focus if cf == save_idx + 1 else curses.A_NORMAL,
+            )
 
         # Navigation hint
         hint = TRANSLATE("Tab/↑↓: navigate   Enter: confirm   Esc: cancel")
         if sh > 2:
-            try:
-                stdscr.addstr(sh - 2, 2, hint[: sw - 3], pair(colors.DIM))
-            except curses.error:
-                pass
+            put(stdscr, sh - 2, 2, hint[: sw - 3], pair(colors.DIM))
 
         # Error message
         if self._error and sh > 1:
-            try:
-                stdscr.addstr(
-                    sh - 1,
-                    2,
-                    self._error[: sw - 3],
-                    pair(colors.ERROR) | curses.A_BOLD,
-                )
-            except curses.error:
-                pass
+            put(
+                stdscr,
+                sh - 1,
+                2,
+                self._error[: sw - 3],
+                pair(colors.ERROR) | curses.A_BOLD,
+            )
 
         # Show / hide hardware cursor
         if cursor_y >= 0:
@@ -406,24 +367,8 @@ class Form:
         cursor = self._cursors[idx]
         field_w = max(self.stdscr.getmaxyx()[1] - self.LABEL_W - 6, 10)
 
-        if key in (curses.KEY_BACKSPACE, 127, 8):
-            if cursor > 0:
-                del buf[cursor - 1]
-                cursor -= 1
-        elif key == curses.KEY_DC:
-            if cursor < len(buf):
-                del buf[cursor]
-        elif key == curses.KEY_LEFT:
-            cursor = max(0, cursor - 1)
-        elif key == curses.KEY_RIGHT:
-            cursor = min(len(buf), cursor + 1)
-        elif key in (curses.KEY_HOME, 1):  # Home / Ctrl+A
-            cursor = 0
-        elif key in (curses.KEY_END, 5):  # End / Ctrl+E
-            cursor = len(buf)
-        elif key == 21:  # Ctrl+U – clear
-            buf.clear()
-            cursor = 0
+        if (moved := edit_buffer(buf, cursor, key)) is not None:
+            cursor = moved
         elif 32 <= key < 256:
             ch = chr(key)
             # IntField accepts digits and a leading minus sign only
