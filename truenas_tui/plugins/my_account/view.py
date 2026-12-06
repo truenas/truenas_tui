@@ -146,7 +146,6 @@ class MyAccountPlugin(BasePlugin):
 
         selected = 0
         stdscr.keypad(True)
-        stdscr.timeout(-1)
 
         while True:
             self._draw(stdscr, username, info_rows, actions, selected)

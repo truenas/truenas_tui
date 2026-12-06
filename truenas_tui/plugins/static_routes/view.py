@@ -37,15 +37,17 @@ class StaticRoutesPlugin(BasePlugin):
 
     def run(self, stdscr: curses.window, session: Session) -> None:
         selected = 0
+        routes = None  # None → load the routes, at the start and after a change
         stdscr.keypad(True)
         set_cursor(0)
 
         while True:
-            try:
-                routes = session.call("staticroute.query")
-            except Exception as e:
-                message_dialog(stdscr, TRANSLATE("Error"), format_error(e))
-                return
+            if routes is None:
+                try:
+                    routes = session.call("staticroute.query")
+                except Exception as e:
+                    message_dialog(stdscr, TRANSLATE("Error"), format_error(e))
+                    return
 
             self._draw_list(stdscr, routes, selected)
             key = stdscr.getch()
@@ -58,15 +60,16 @@ class StaticRoutesPlugin(BasePlugin):
                 selected = max(0, selected - 1)
             elif key == curses.KEY_DOWN:
                 selected = min(max(len(routes) - 1, 0), selected + 1)
-            elif key in (ord("\n"), ord("\r"), curses.KEY_ENTER):
-                if routes:
-                    self._edit_route(stdscr, session, routes[selected])
+            elif key in (ord("\n"), ord("\r"), curses.KEY_ENTER) and routes:
+                self._edit_route(stdscr, session, routes[selected])
+                routes = None
             elif key == ord("a"):
                 self._add_route(stdscr, session)
-            elif key == ord("d"):
-                if routes:
-                    self._delete_route(stdscr, session, routes[selected])
-                    selected = max(0, selected - 1)
+                routes = None
+            elif key == ord("d") and routes:
+                self._delete_route(stdscr, session, routes[selected])
+                selected = max(0, selected - 1)
+                routes = None
 
     def _draw_list(
         self, stdscr: curses.window, routes: list[dict[str, Any]], selected: int

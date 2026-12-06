@@ -242,7 +242,7 @@ class MainView:
 
     def _run_plugin(self, plugin: BasePlugin) -> None:
         set_cursor(1)
-        self.stdscr.timeout(1000)  # The plugins expect a key or -1 every second.
+        self.stdscr.timeout(-1)  # The plugins wait for a key.
         try:
             plugin.run(self.stdscr, self.session)
         except Exception as e:

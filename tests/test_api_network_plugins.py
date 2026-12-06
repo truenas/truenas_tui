@@ -10,6 +10,7 @@ emits a key sequence ending in 'q'.  curses.curs_set and the color helper
 pair() are also patched to avoid terminal initialisation errors.
 """
 
+import curses
 from unittest.mock import MagicMock, patch
 
 from truenas_tui.plugins.network_settings.view import NetworkSettingsPlugin
@@ -122,6 +123,15 @@ class TestStaticRoutesPlugin:
             StaticRoutesPlugin(), stdscr, recording_session, keys=[ord("q")]
         )
         assert recording_session.was_called("staticroute.query")
+
+    def test_loads_routes_only_at_open_and_after_a_change(self, stdscr):
+        """Moving the selection does not call middleware. A change loads again."""
+        session = _session_with_route()
+        plugin = StaticRoutesPlugin()
+        keys = [curses.KEY_DOWN, curses.KEY_UP] * 20 + [ord("a"), ord("q")]
+        with patch.object(plugin, "_add_route"):
+            _run_static_routes(plugin, stdscr, session, keys=keys)
+        assert len(session.called_with("staticroute.query")) == 2
 
     def test_add_route_calls_create(self, stdscr):
         session = (
