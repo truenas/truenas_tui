@@ -12,18 +12,18 @@ import pathlib
 
 I18N_DIR = pathlib.Path(__file__).parent / "i18n"
 
-_table: dict[str, str] = {}
+table: dict[str, str] = {}
 
 
 def setup_locale(language: str) -> None:
     """Load translations for *language*; English or an unknown code loads none."""
-    global _table
+    global table
     try:
         path = I18N_DIR / f"{language}.json"
-        _table = json.loads(path.read_text(encoding="utf-8"))
+        table = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        _table = {}
+        table = {}
 
 
 def TRANSLATE(message: str) -> str:
-    return _table.get(message) or message
+    return table.get(message) or message

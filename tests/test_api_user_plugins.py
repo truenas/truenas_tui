@@ -26,14 +26,14 @@ from truenas_tui.plugins.my_account.view import (
 from truenas_tui.plugins.onetime_password.view import OnetimePasswordPlugin
 
 # Aliases for the patch targets (import binding sites in plugin modules)
-_PW = "truenas_tui.plugins.legacy_password.view"
-_OTP = "truenas_tui.plugins.onetime_password.view"
-_DLG = "truenas_tui.tui.dialogs"
+PW = "truenas_tui.plugins.legacy_password.view"
+OTP = "truenas_tui.plugins.onetime_password.view"
+DLG = "truenas_tui.tui.dialogs"
 
 
 class TestOnetimePasswordPlugin:
     def test_calls_generate_with_session_username(self, recording_session, stdscr):
-        with patch(f"{_OTP}.message_dialog"):
+        with patch(f"{OTP}.message_dialog"):
             OnetimePasswordPlugin().run(stdscr, recording_session)
 
         assert recording_session.was_called("auth.generate_onetime_password")
@@ -41,7 +41,7 @@ class TestOnetimePasswordPlugin:
         assert args[0] == {"username": recording_session.username}
 
     def test_otp_displayed_in_message_dialog(self, recording_session, stdscr):
-        with patch(f"{_OTP}.message_dialog") as mock_msg:
+        with patch(f"{OTP}.message_dialog") as mock_msg:
             OnetimePasswordPlugin().run(stdscr, recording_session)
 
         mock_msg.assert_called_once()
@@ -68,7 +68,7 @@ class TestOnetimePasswordPlugin:
 
         recording_session.call = raising_call
 
-        with patch(f"{_OTP}.message_dialog") as mock_msg:
+        with patch(f"{OTP}.message_dialog") as mock_msg:
             OnetimePasswordPlugin().run(stdscr, recording_session)
 
         mock_msg.assert_called_once()
@@ -82,10 +82,10 @@ def _password_flow(select, inputs):
     dialogs.new_password_dialog, so they are patched in the dialogs module.
     """
     with (
-        patch(f"{_PW}.select_dialog", return_value=select),
-        patch(f"{_DLG}.input_dialog", side_effect=inputs),
-        patch(f"{_DLG}.message_dialog"),
-        patch(f"{_PW}.message_dialog"),
+        patch(f"{PW}.select_dialog", return_value=select),
+        patch(f"{DLG}.input_dialog", side_effect=inputs),
+        patch(f"{DLG}.message_dialog"),
+        patch(f"{PW}.message_dialog"),
     ):
         yield
 
@@ -127,7 +127,7 @@ class TestPasswordPluginChangePassword:
             PasswordPlugin().run(stdscr, recording_session)
 
         (args, _) = recording_session.called_with("user.update")[0]
-        assert args[0] == 1  # id from _FAKE_ADMINS
+        assert args[0] == 1  # id from FAKE_ADMINS
 
     def test_twofactor_disabled_after_password_change(self, recording_session, stdscr):
         with _password_flow(select=0, inputs=["s3cur3pass", "s3cur3pass"]):
@@ -247,10 +247,10 @@ class TestPasswordPluginSetupAdministrator:
         assert not session.was_called("user.update")
 
 
-_MA = "truenas_tui.plugins.my_account.view"
+MA = "truenas_tui.plugins.my_account.view"
 
 # Fake 2FA provisioning URI returned by MockSession for USER_RENEW_2FA_SECRET
-_FAKE_2FA_URI = (
+FAKE_2FA_URI = (
     "otpauth://totp/admin-mocknas%40TrueNAS"
     "?secret=JBSWY3DPEBLW64TMMQ"
     "&issuer=iXsystems&digits=6&period=30"
@@ -266,7 +266,7 @@ class TestMyAccountPlugin2FA:
         with (
             patch("curses.doupdate"),
             patch("curses.color_pair", return_value=0),
-            patch(f"{_MA}.pair", return_value=0),
+            patch(f"{MA}.pair", return_value=0),
         ):
             yield
 
@@ -282,9 +282,9 @@ class TestMyAccountPlugin2FA:
             ord("q"),  # exit main loop
         ]
         with (
-            patch(f"{_MA}._find_qr_tool", return_value="/usr/bin/qr"),
-            patch(f"{_MA}._render_qr", return_value="QR\n"),
-            patch(f"{_MA}.message_dialog"),
+            patch(f"{MA}._find_qr_tool", return_value="/usr/bin/qr"),
+            patch(f"{MA}._render_qr", return_value="QR\n"),
+            patch(f"{MA}.message_dialog"),
         ):
             MyAccountPlugin().run(stdscr, recording_session)
 
@@ -300,9 +300,9 @@ class TestMyAccountPlugin2FA:
             ord("q"),
         ]
         with (
-            patch(f"{_MA}._find_qr_tool", return_value="/usr/bin/qr"),
-            patch(f"{_MA}._render_qr", return_value="QR\n"),
-            patch(f"{_MA}.message_dialog"),
+            patch(f"{MA}._find_qr_tool", return_value="/usr/bin/qr"),
+            patch(f"{MA}._render_qr", return_value="QR\n"),
+            patch(f"{MA}.message_dialog"),
         ):
             MyAccountPlugin().run(stdscr, recording_session)
 
@@ -333,9 +333,9 @@ class TestMyAccountPlugin2FA:
             ord("q"),  # exit after action completes
         ]
         with (
-            patch(f"{_MA}._find_qr_tool", return_value="/usr/bin/qr"),
-            patch(f"{_MA}.confirm_dialog", return_value=True),
-            patch(f"{_MA}.message_dialog"),
+            patch(f"{MA}._find_qr_tool", return_value="/usr/bin/qr"),
+            patch(f"{MA}.confirm_dialog", return_value=True),
+            patch(f"{MA}.message_dialog"),
         ):
             MyAccountPlugin().run(stdscr, recording_session)
 
@@ -363,9 +363,9 @@ class TestMyAccountPlugin2FA:
             ord("q"),  # exit
         ]
         with (
-            patch(f"{_MA}._find_qr_tool", return_value="/usr/bin/qr"),
-            patch(f"{_MA}.confirm_dialog", return_value=False),
-            patch(f"{_MA}.message_dialog"),
+            patch(f"{MA}._find_qr_tool", return_value="/usr/bin/qr"),
+            patch(f"{MA}.confirm_dialog", return_value=False),
+            patch(f"{MA}.message_dialog"),
         ):
             MyAccountPlugin().run(stdscr, recording_session)
 
@@ -394,8 +394,8 @@ class TestMyAccountPlugin2FA:
             ord("q"),  # exit
         ]
         with (
-            patch(f"{_MA}._find_qr_tool", return_value=None),
-            patch(f"{_MA}.message_dialog") as mock_msg,
+            patch(f"{MA}._find_qr_tool", return_value=None),
+            patch(f"{MA}.message_dialog") as mock_msg,
         ):
             MyAccountPlugin().run(stdscr, recording_session)
 

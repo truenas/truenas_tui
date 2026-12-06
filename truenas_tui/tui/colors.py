@@ -12,16 +12,16 @@ SUCCESS = 7
 DIM = 8
 TITLE = 9
 
-_active_theme: str = "default"
-_has_colors = False
+active_theme: str = "default"
+has_colors = False
 
 # Pairs that get A_REVERSE injected in high_contrast mode
-_HIGH_CONTRAST_REVERSE = frozenset({HEADER, MENU_SELECTED, ERROR})
+HIGH_CONTRAST_REVERSE = frozenset({HEADER, MENU_SELECTED, ERROR})
 
 
 def init_colors(theme: str = "default") -> None:
     """Initialise curses color pairs. Safe to call multiple times (live reload)."""
-    global _active_theme, _has_colors
+    global active_theme, has_colors
 
     try:
         curses.start_color()
@@ -29,10 +29,10 @@ def init_colors(theme: str = "default") -> None:
     except curses.error:
         # The terminal has no colours, such as vt220 on the serial console. The
         # high contrast theme needs no colours. It uses reverse video.
-        _has_colors = False
-        _active_theme = "high_contrast"
+        has_colors = False
+        active_theme = "high_contrast"
         return
-    _has_colors = True
+    has_colors = True
 
     W = curses.COLOR_WHITE
     BL = curses.COLOR_BLUE
@@ -69,17 +69,17 @@ def init_colors(theme: str = "default") -> None:
             (TITLE, G, -1),
         ],
         # All pairs use terminal defaults; pair() injects A_REVERSE for
-        # HEADER, MENU_SELECTED, ERROR via _HIGH_CONTRAST_REVERSE.
+        # HEADER, MENU_SELECTED, ERROR via HIGH_CONTRAST_REVERSE.
         "high_contrast": high_contrast,
     }
-    _active_theme = theme if theme in palettes else "default"
-    for pair_id, fg, bg in palettes[_active_theme]:
+    active_theme = theme if theme in palettes else "default"
+    for pair_id, fg, bg in palettes[active_theme]:
         curses.init_pair(pair_id, fg, bg)
 
 
 def pair(color_id: int) -> int:
     """Return the curses attribute for color_id, including theme-specific adjustments."""
-    attr = curses.color_pair(color_id) if _has_colors else 0
-    if _active_theme == "high_contrast" and color_id in _HIGH_CONTRAST_REVERSE:
+    attr = curses.color_pair(color_id) if has_colors else 0
+    if active_theme == "high_contrast" and color_id in HIGH_CONTRAST_REVERSE:
         attr |= curses.A_REVERSE
     return attr

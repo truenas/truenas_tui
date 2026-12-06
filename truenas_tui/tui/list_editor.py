@@ -14,7 +14,7 @@ from .dialogs import confirm_dialog, input_dialog, message_dialog
 if TYPE_CHECKING:
     from .forms import ListField
 
-_ENTER = (ord("\n"), ord("\r"))
+ENTER = (ord("\n"), ord("\r"))
 
 
 def run_list_editor(
@@ -111,7 +111,7 @@ def run_list_editor(
             if confirm_dialog(stdscr, "Confirm Delete", f'Delete "{items[current]}"?'):
                 del items[current]
                 current = max(0, min(current, len(items) - 1))
-        elif key in _ENTER and items:  # Edit
+        elif key in ENTER and items:  # Edit
             val = input_dialog(
                 stdscr,
                 f"Edit {f.item_label}",

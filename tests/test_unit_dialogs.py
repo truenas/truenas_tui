@@ -434,7 +434,7 @@ def test_input_dialog_delete_key(stdscr, mock_win):
 
 def test_dialog_button_follows_theme(stdscr, mock_win, monkeypatch):
     """High contrast theme adds reverse video to the dialog button."""
-    monkeypatch.setattr(colors, "_active_theme", "high_contrast")
+    monkeypatch.setattr(colors, "active_theme", "high_contrast")
     mock_win.getch.side_effect = [ord("\n")]
     with (
         patch("curses.newwin", return_value=mock_win),

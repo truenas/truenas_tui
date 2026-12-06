@@ -7,13 +7,13 @@ from truenas_tui.tui import colors
 
 
 def test_pair_plain_in_default_theme(monkeypatch):
-    monkeypatch.setattr(colors, "_active_theme", "default")
+    monkeypatch.setattr(colors, "active_theme", "default")
     with patch("curses.color_pair", return_value=0):
         assert colors.pair(colors.HEADER) == 0
 
 
 def test_pair_adds_reverse_in_high_contrast(monkeypatch):
-    monkeypatch.setattr(colors, "_active_theme", "high_contrast")
+    monkeypatch.setattr(colors, "active_theme", "high_contrast")
     with patch("curses.color_pair", return_value=0):
         assert colors.pair(colors.HEADER) & curses.A_REVERSE
         assert colors.pair(colors.MENU_SELECTED) & curses.A_REVERSE
@@ -23,7 +23,7 @@ def test_pair_adds_reverse_in_high_contrast(monkeypatch):
 
 def test_terminal_without_colours_uses_reverse_video(monkeypatch):
     """vt220 on the serial console: use_default_colors() fails."""
-    monkeypatch.setattr(colors, "_active_theme", "default")
+    monkeypatch.setattr(colors, "active_theme", "default")
     with (
         patch("curses.start_color"),
         patch("curses.use_default_colors", side_effect=curses.error("ERR")),

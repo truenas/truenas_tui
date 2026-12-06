@@ -14,7 +14,7 @@ from .colors import pair
 
 MIN_PASSWORD_LEN = 8
 
-_DISMISS_KEYS = (ord("\n"), ord("\r"), ord(" "), 27, ord("q"), ord("Q"))
+DISMISS_KEYS = (ord("\n"), ord("\r"), ord(" "), 27, ord("q"), ord("Q"))
 
 
 def _draw_box(win: curses.window, title: str = "") -> None:
@@ -112,7 +112,7 @@ def message_dialog(
         key = win.getch()
         if key == 4:
             raise HardExit()
-        if key in _DISMISS_KEYS:
+        if key in DISMISS_KEYS:
             break
         if key == -1:  # timeout tick
             remaining -= 1

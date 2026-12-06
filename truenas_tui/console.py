@@ -9,7 +9,7 @@ import sys
 
 from truenas_tui.session import Session
 
-_SAFE_SHELLS = {
+SAFE_SHELLS = {
     "/usr/bin/sh",
     "/bin/sh",
     "/usr/bin/bash",
@@ -22,7 +22,7 @@ _SAFE_SHELLS = {
 
 # Read at most this many records at a time, so that a flood of messages cannot keep
 # us reading. The rest stay in the kernel ring buffer for the next read.
-_MAX_RECORDS = 10000
+MAX_RECORDS = 10000
 
 
 def ui_urls(session: Session) -> list[str]:
@@ -63,7 +63,7 @@ def spawn_shell() -> None:
         shell = pwd.getpwuid(os.getuid()).pw_shell
     except Exception:
         shell = ""
-    if shell not in _SAFE_SHELLS:
+    if shell not in SAFE_SHELLS:
         shell = "/usr/bin/zsh"
     os.system(shell)
 
@@ -95,7 +95,7 @@ class KernelMessages:
     def drain(self) -> bool:
         """Read the waiting records. Return True if the console shows one of them."""
         printed = False
-        for _ in range(_MAX_RECORDS):
+        for _ in range(MAX_RECORDS):
             try:
                 record = os.read(self.fd, 8192)
             except BlockingIOError:

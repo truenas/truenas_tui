@@ -256,7 +256,7 @@ def test_int_field_accepts_minus():
 
 def test_form_title_follows_theme(monkeypatch):
     """High contrast theme adds reverse video to the form header on row 0."""
-    monkeypatch.setattr(colors, "_active_theme", "high_contrast")
+    monkeypatch.setattr(colors, "active_theme", "high_contrast")
     stdscr = _make_stdscr()
     form = Form(stdscr, "Test", [FormField(key="a", label="A", value="")])
     with patch("curses.curs_set"), patch("curses.color_pair", return_value=0):
@@ -272,7 +272,7 @@ def test_form_title_follows_theme(monkeypatch):
 
 def test_form_inactive_label_follows_theme(monkeypatch):
     """Inactive field labels use the themed DIM pair, not the raw A_DIM attribute."""
-    monkeypatch.setattr(colors, "_active_theme", "high_contrast")
+    monkeypatch.setattr(colors, "active_theme", "high_contrast")
     stdscr = _make_stdscr()
     fields = [
         FormField(key="a", label="A", value=""),

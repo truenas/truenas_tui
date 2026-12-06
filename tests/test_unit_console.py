@@ -39,7 +39,7 @@ def test_drain_reports_messages_on_the_console(records, printed):
 def test_drain_stops_reading_a_flood():
     with (
         patch("os.read", return_value=b"7,1,0,-;debug") as read,
-        patch("truenas_tui.console._MAX_RECORDS", 5),
+        patch("truenas_tui.console.MAX_RECORDS", 5),
     ):
         assert _kernel_messages().drain() is False
     assert read.call_count == 5

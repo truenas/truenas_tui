@@ -15,7 +15,7 @@ class MockConfig:
         return None
 
 
-_FAKE_INTERFACES = [
+FAKE_INTERFACES = [
     {
         "id": "eno1",
         "name": "eno1",
@@ -38,7 +38,7 @@ _FAKE_INTERFACES = [
     },
 ]
 
-_FAKE_NETCFG = {
+FAKE_NETCFG = {
     "hostname": "mocknas",
     "domain": "test.local",
     "ipv4gateway": "192.168.1.1",
@@ -48,7 +48,7 @@ _FAKE_NETCFG = {
     "nameserver3": "",
 }
 
-_FAKE_ME = {
+FAKE_ME = {
     "pw_name": "admin",
     "pw_gecos": "Administrator",
     "pw_dir": "/root",
@@ -85,7 +85,7 @@ _FAKE_ME = {
     },
 }
 
-_FAKE_SYSINFO = {
+FAKE_SYSINFO = {
     "hostname": "mocknas",
     "version": "TrueNAS-SCALE-25.10.0",
     "model": "Intel(R) Xeon(R) E-2136",
@@ -104,7 +104,7 @@ _FAKE_SYSINFO = {
     "license": None,
 }
 
-_FAKE_ADMINS = [
+FAKE_ADMINS = [
     {"id": 1, "username": "admin"},
 ]
 
@@ -114,8 +114,8 @@ class MockSession:
 
     def __init__(self):
         self.config = MockConfig()
-        self.me = _FAKE_ME
-        self.system_info = _FAKE_SYSINFO
+        self.me = FAKE_ME
+        self.system_info = FAKE_SYSINFO
         self.tui_prefs = TuiPreferences()
 
     def connect(self):
@@ -149,29 +149,29 @@ class MockSession:
 
     def call(self, method, *args, **kwargs):
         dispatch = {
-            "auth.me": lambda: _FAKE_ME,
-            "system.info": lambda: _FAKE_SYSINFO,
-            "interface.query": lambda: _FAKE_INTERFACES,
+            "auth.me": lambda: FAKE_ME,
+            "system.info": lambda: FAKE_SYSINFO,
+            "interface.query": lambda: FAKE_INTERFACES,
             "interface.has_pending_changes": lambda: False,
             "interface.checkin_waiting": lambda: None,
             "interface.commit": lambda: None,
             "interface.checkin": lambda: None,
-            "interface.update": lambda: _FAKE_INTERFACES[0],
-            "network.configuration.config": lambda: _FAKE_NETCFG,
-            "network.configuration.update": lambda: _FAKE_NETCFG,
+            "interface.update": lambda: FAKE_INTERFACES[0],
+            "network.configuration.config": lambda: FAKE_NETCFG,
+            "network.configuration.update": lambda: FAKE_NETCFG,
             "staticroute.query": lambda: [],
             "staticroute.create": lambda: {},
             "staticroute.update": lambda: {},
             "staticroute.delete": lambda: True,
             "user.has_local_administrator_set_up": lambda: True,
-            "privilege.local_administrators": lambda: _FAKE_ADMINS,
+            "privilege.local_administrators": lambda: FAKE_ADMINS,
             "user.update": lambda: {},
             "auth.twofactor.update": lambda: {},
             "user.setup_local_administrator": lambda: {},
             "auth.generate_onetime_password": lambda: "mock-otp-abc123",
             "user.set_password": lambda: None,
             "user.renew_2fa_secret": lambda: {
-                **_FAKE_ME,
+                **FAKE_ME,
                 "two_factor_config": {
                     "secret_configured": True,
                     "provisioning_uri": (

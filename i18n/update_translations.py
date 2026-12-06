@@ -24,7 +24,7 @@ I18N_DIR = SRC_DIR / "i18n"
 
 # Maps TUI language codes to Google Translate codes.
 # Missing from map = pass through as-is.
-_GOOGLE_LANG_MAP: dict[str, str] = {
+GOOGLE_LANG_MAP: dict[str, str] = {
     # Regional / script variants → parent language code
     "zh-hans": "zh-CN",
     "zh-hant": "zh-TW",
@@ -135,7 +135,7 @@ def update(lang_filter: str | None, delay: float) -> None:
     for json_file, data, missing in to_translate:
         lang = json_file.stem
         print(f"  {lang}: translating {len(missing)} strings", flush=True)
-        target = _GOOGLE_LANG_MAP.get(lang, lang)
+        target = GOOGLE_LANG_MAP.get(lang, lang)
         try:
             results = GoogleTranslator(source="en", target=target).translate_batch(
                 missing

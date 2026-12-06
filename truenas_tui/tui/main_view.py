@@ -64,9 +64,9 @@ from .system_info import INFO_REFRESH_SECS, draw_system_info
 
 # Redraw this long after the first kernel message of a burst, so that a flood of
 # messages causes at most one redraw in this time.
-_KMSG_REDRAW_SECS = 2
-_MENU_MIN = 24
-_MENU_MAX_FRAC = 0.45  # never wider than 45 % of the terminal
+KMSG_REDRAW_SECS = 2
+MENU_MIN = 24
+MENU_MAX_FRAC = 0.45  # never wider than 45 % of the terminal
 
 
 class MainView:
@@ -184,7 +184,7 @@ class MainView:
             os.read(self._wakeup_fd, 512)
         if kmsg is not None and kmsg.fd in readable:
             # Stop watching until the redraw, and read the whole burst then.
-            self._kmsg_redraw_at = time.monotonic() + _KMSG_REDRAW_SECS
+            self._kmsg_redraw_at = time.monotonic() + KMSG_REDRAW_SECS
 
         self._handle_events()
         key = self.stdscr.getch()
@@ -299,12 +299,12 @@ class MainView:
         return 3 if self.session.username == "root" else 2
 
     def _divider_x(self, sw: int) -> int:
-        max_label = _MENU_MIN
+        max_label = MENU_MIN
         for p in self.plugins:
             label_w = 5 + len(p.get_label(self.session))
             if label_w > max_label:
                 max_label = label_w
-        return min(max(max_label + 1, _MENU_MIN), int(sw * _MENU_MAX_FRAC))
+        return min(max(max_label + 1, MENU_MIN), int(sw * MENU_MAX_FRAC))
 
     def _draw_panes(self, sh: int, sw: int) -> None:
         header_rows = self._header_rows()

@@ -20,7 +20,7 @@ from .config import Config
 from .localization import setup_locale
 from .tui_preferences import TUI_PREFERENCES_KEY, TuiPreferences
 
-_KEEPALIVE_INTERVAL = 5  # seconds of idle before sending core.ping
+KEEPALIVE_INTERVAL = 5  # seconds of idle before sending core.ping
 
 
 class Session:
@@ -77,9 +77,9 @@ class Session:
         threading.Thread(target=self._keepalive_loop, daemon=True).start()
 
     def _keepalive_loop(self) -> None:
-        """Send core.ping every _KEEPALIVE_INTERVAL seconds of inactivity."""
+        """Send core.ping every KEEPALIVE_INTERVAL seconds of inactivity."""
         while not self._keepalive_stop.wait(1.0):
-            if time.monotonic() - self._last_call_time >= _KEEPALIVE_INTERVAL:
+            if time.monotonic() - self._last_call_time >= KEEPALIVE_INTERVAL:
                 try:
                     self.call("core.ping")
                 except Exception:

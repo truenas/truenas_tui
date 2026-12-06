@@ -19,13 +19,13 @@ from truenas_tui.tui.forms import (
     SectionField,
 )
 
-_LAG_PROTOCOLS = ["LACP", "FAILOVER", "LOADBALANCE", "ROUNDROBIN", "NONE"]
-_XMIT_POLICIES = ["LAYER2", "LAYER2+3", "LAYER3+4"]
-_LACPDU_RATES = ["SLOW", "FAST"]
-_IFACE_TYPES = ["BRIDGE", "LINK_AGGREGATION", "VLAN"]
+LAG_PROTOCOLS = ["LACP", "FAILOVER", "LOADBALANCE", "ROUNDROBIN", "NONE"]
+XMIT_POLICIES = ["LAYER2", "LAYER2+3", "LAYER3+4"]
+LACPDU_RATES = ["SLOW", "FAST"]
+IFACE_TYPES = ["BRIDGE", "LINK_AGGREGATION", "VLAN"]
 
 # Form result keys copied straight into the API payload, per interface type.
-_TYPE_KEYS = {
+TYPE_KEYS = {
     "VLAN": ("vlan_parent_interface", "vlan_tag", "vlan_pcp"),
     "BRIDGE": ("bridge_members",),
     "LINK_AGGREGATION": (
@@ -336,8 +336,8 @@ def _build_edit_fields(
             ChoiceField(
                 key="lag_protocol",
                 label=TRANSLATE("Protocol"),
-                choices=_LAG_PROTOCOLS,
-                value=_choice_idx(_LAG_PROTOCOLS, iface.get("lag_protocol", "LACP")),
+                choices=LAG_PROTOCOLS,
+                value=_choice_idx(LAG_PROTOCOLS, iface.get("lag_protocol", "LACP")),
             ),
             ListField(
                 key="lag_ports",
@@ -351,16 +351,16 @@ def _build_edit_fields(
             ChoiceField(
                 key="xmit_hash_policy",
                 label=TRANSLATE("Xmit Hash Policy"),
-                choices=_XMIT_POLICIES,
+                choices=XMIT_POLICIES,
                 value=_choice_idx(
-                    _XMIT_POLICIES, iface.get("xmit_hash_policy", "LAYER2+3")
+                    XMIT_POLICIES, iface.get("xmit_hash_policy", "LAYER2+3")
                 ),
             ),
             ChoiceField(
                 key="lacpdu_rate",
                 label=TRANSLATE("LACPDU Rate"),
-                choices=_LACPDU_RATES,
-                value=_choice_idx(_LACPDU_RATES, iface.get("lacpdu_rate", "SLOW")),
+                choices=LACPDU_RATES,
+                value=_choice_idx(LACPDU_RATES, iface.get("lacpdu_rate", "SLOW")),
             ),
         ]
 
@@ -417,7 +417,7 @@ def _collect_payload(
                 parsed.append(_parse_ip_only(s))
             payload[key] = parsed
 
-    type_keys = _TYPE_KEYS.get(iface.get("type", "PHYSICAL"), ())
+    type_keys = TYPE_KEYS.get(iface.get("type", "PHYSICAL"), ())
     for k in type_keys:
         if k in result:
             payload[k] = result[k]

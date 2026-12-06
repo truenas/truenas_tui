@@ -28,7 +28,7 @@ from typing import Any
 from truenas_tui.localization import TRANSLATE
 from truenas_tui.plugins.base import BasePlugin
 from truenas_tui.plugins.network_interface.fields import (
-    _IFACE_TYPES,
+    IFACE_TYPES,
     _build_edit_fields,
     _collect_payload,
     _iface_summary,
@@ -255,7 +255,7 @@ class NetworkInterfacePlugin(BasePlugin):
             ChoiceField(
                 key="type",
                 label=TRANSLATE("Interface Type"),
-                choices=_IFACE_TYPES,
+                choices=IFACE_TYPES,
                 value=0,
             ),
             FormField(key="name", label=TRANSLATE("Name"), value=""),

@@ -13,7 +13,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from truenas_tui.console import _SAFE_SHELLS
+from truenas_tui.console import SAFE_SHELLS
 from truenas_tui.plugins.legacy_linux_shell.view import LinuxShellPlugin
 
 
@@ -27,7 +27,7 @@ class TestLinuxShellPlugin:
     def test_has_label(self):
         assert LinuxShellPlugin.LABEL  # non-empty string
 
-    @pytest.mark.parametrize("shell", sorted(_SAFE_SHELLS))
+    @pytest.mark.parametrize("shell", sorted(SAFE_SHELLS))
     def test_safe_shell_used_directly(self, shell, local_session, stdscr):
         with (
             patch("os.getuid", return_value=0),
@@ -116,12 +116,12 @@ class TestLinuxShellPlugin:
 
 
 def test_safe_shells_contains_bash():
-    assert "/usr/bin/bash" in _SAFE_SHELLS
+    assert "/usr/bin/bash" in SAFE_SHELLS
 
 
 def test_safe_shells_contains_zsh():
-    assert "/usr/bin/zsh" in _SAFE_SHELLS
+    assert "/usr/bin/zsh" in SAFE_SHELLS
 
 
 def test_safe_shells_does_not_contain_fish():
-    assert "/usr/bin/fish" not in _SAFE_SHELLS
+    assert "/usr/bin/fish" not in SAFE_SHELLS

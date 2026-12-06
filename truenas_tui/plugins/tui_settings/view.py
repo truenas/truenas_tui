@@ -16,10 +16,10 @@ from truenas_tui.tui_preferences import (
     TuiPreferences,
 )
 
-_THEME_CHOICES = sorted(VALID_THEMES)
-_STARTUP_CHOICES = sorted(VALID_STARTUP_VIEWS)
-_LANG_CODES = list(LANGUAGES)
-_LANG_LABELS = list(LANGUAGES.values())
+THEME_CHOICES = sorted(VALID_THEMES)
+STARTUP_CHOICES = sorted(VALID_STARTUP_VIEWS)
+LANG_CODES = list(LANGUAGES)
+LANG_LABELS = list(LANGUAGES.values())
 
 
 class TuiSettingsPlugin(BasePlugin):
@@ -40,23 +40,23 @@ class TuiSettingsPlugin(BasePlugin):
             ChoiceField(
                 key="theme",
                 label=TRANSLATE("Theme"),
-                choices=_THEME_CHOICES,
-                value=_THEME_CHOICES.index(p.theme),
+                choices=THEME_CHOICES,
+                value=THEME_CHOICES.index(p.theme),
             ),
             SectionField(key="", label=TRANSLATE("Startup")),
             ChoiceField(
                 key="startup_view",
                 label=TRANSLATE("Startup view"),
-                choices=_STARTUP_CHOICES,
-                value=_STARTUP_CHOICES.index(p.startup_view),
+                choices=STARTUP_CHOICES,
+                value=STARTUP_CHOICES.index(p.startup_view),
             ),
             SectionField(key="", label=TRANSLATE("Locale")),
             ChoiceField(
                 key="language",
                 label=TRANSLATE("Language"),
-                choices=_LANG_CODES,
-                labels=_LANG_LABELS,
-                value=_LANG_CODES.index(p.language),
+                choices=LANG_CODES,
+                labels=LANG_LABELS,
+                value=LANG_CODES.index(p.language),
             ),
         ]
 

@@ -32,14 +32,14 @@ def test_i18n_dir_is_inside_package():
 
 def test_english_loads_no_table():
     loc.setup_locale("en")
-    assert loc._table == {}
+    assert loc.table == {}
     assert loc.TRANSLATE("Error") == "Error"
 
 
 def test_translation_lookup():
     loc.setup_locale("fr")
-    assert loc._table
-    assert loc.TRANSLATE("Error") == loc._table["Error"]
+    assert loc.table
+    assert loc.TRANSLATE("Error") == loc.table["Error"]
     assert loc.TRANSLATE("Error") != "Error"
 
 
@@ -52,7 +52,7 @@ def test_missing_key_falls_back_to_source():
 def test_unknown_language_falls_back(bad):
     loc.setup_locale("fr")
     loc.setup_locale(bad)
-    assert loc._table == {}
+    assert loc.table == {}
     assert loc.TRANSLATE("Error") == "Error"
 
 

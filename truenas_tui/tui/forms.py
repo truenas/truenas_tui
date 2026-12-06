@@ -55,7 +55,7 @@ from .colors import pair
 from .dialogs import select_dialog
 from .list_editor import run_list_editor
 
-_ENTER = (ord("\n"), ord("\r"))
+ENTER = (ord("\n"), ord("\r"))
 
 
 @dataclass(slots=True, kw_only=True, frozen=True)
@@ -181,14 +181,14 @@ class Form:
             if key == 4:  # Ctrl+D → hard exit
                 set_cursor(0)
                 raise HardExit()
-            if key == 27 or (key in _ENTER and cur == cancel_idx):  # Esc / Cancel
+            if key == 27 or (key in ENTER and cur == cancel_idx):  # Esc / Cancel
                 set_cursor(0)
                 return None
             if key in (curses.KEY_UP, curses.KEY_BTAB):
                 self._cursor_field = self._advance(cur, -1)
             elif key in (curses.KEY_DOWN, ord("\t")):
                 self._cursor_field = self._advance(cur, +1)
-            elif key in _ENTER and cur == save_idx:
+            elif key in ENTER and cur == save_idx:
                 result = self._collect()
                 self._error = self._validate(result)
                 if not self._error:
@@ -200,7 +200,7 @@ class Form:
     def _field_key(self, idx: int, key: int) -> None:
         """Apply a keypress to the field at idx."""
         f = self.fields[idx]
-        enter = key in _ENTER
+        enter = key in ENTER
         if isinstance(f, SectionField):
             return
         if isinstance(f, BoolField):
