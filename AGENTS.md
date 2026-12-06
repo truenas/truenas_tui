@@ -3,6 +3,7 @@
 ## Code
 
 - Keep each file at 500 lines or less.
+- Do not start the name of a module level variable or constant with an underscore.
 
 ## Writing
 
