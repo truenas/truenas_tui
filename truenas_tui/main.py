@@ -65,12 +65,12 @@ __all__ = (
 # Menu contents and order.  In --menu mode an item's number is its position
 # in LEGACY_MENU, which mirrors midcli --menu.  TuiSettingsPlugin is in
 # neither menu; default mode reaches it with the 's' hotkey.
-DEFAULT_MENU: list[type[BasePlugin]] = [
+DEFAULT_MENU: tuple[type[BasePlugin], ...] = (
     NetworkPlugin,
     MyAccountPlugin,
     PowerControlPlugin,
-]
-LEGACY_MENU: list[type[BasePlugin]] = [
+)
+LEGACY_MENU: tuple[type[BasePlugin], ...] = (
     NetworkInterfacePlugin,
     NetworkSettingsPlugin,
     StaticRoutesPlugin,
@@ -80,7 +80,7 @@ LEGACY_MENU: list[type[BasePlugin]] = [
     LinuxShellPlugin,
     RebootPlugin,
     ShutdownPlugin,
-]
+)
 
 
 def menu_plugins(session: Session, menu_mode: bool) -> list[BasePlugin]:
@@ -92,11 +92,11 @@ def menu_plugins(session: Session, menu_mode: bool) -> list[BasePlugin]:
     """
     menu = LEGACY_MENU if menu_mode else DEFAULT_MENU
     if menu_mode and not has_local_administrator(session):
-        menu = [
+        menu = tuple(
             SetupAdministratorPlugin if cls is PasswordPlugin else cls
             for cls in menu
             if cls is not OnetimePasswordPlugin
-        ]
+        )
     plugins: list[BasePlugin] = []
     for cls in menu:
         if not (cls.LOCAL_ONLY and session.config.server):

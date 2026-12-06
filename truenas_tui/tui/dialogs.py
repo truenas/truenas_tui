@@ -5,6 +5,7 @@ All dialogs are modal overlays drawn in the centre of the screen.
 They save/restore the underlying screen content automatically.
 """
 
+from collections.abc import Sequence
 import curses
 
 from truenas_tui.localization import TRANSLATE
@@ -367,7 +368,7 @@ def new_password_dialog(stdscr: curses.window, title: str, username: str) -> str
 
 
 def select_dialog(
-    stdscr: curses.window, title: str, options: list[str], selected: int = 0
+    stdscr: curses.window, title: str, options: Sequence[str], selected: int = 0
 ) -> int | None:
     """
     Scrollable list selection dialog.

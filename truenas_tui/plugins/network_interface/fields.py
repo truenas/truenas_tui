@@ -4,7 +4,8 @@ The form fields and the API payload for the network interface plugin.
 
 import curses
 import ipaddress
-from typing import Any, Callable
+from types import MappingProxyType
+from typing import Any, Callable, Sequence
 
 from truenas_tui.localization import TRANSLATE
 from truenas_tui.session import Session
@@ -40,22 +41,24 @@ __all__ = (
 )
 
 
-LAG_PROTOCOLS = ["LACP", "FAILOVER", "LOADBALANCE", "ROUNDROBIN", "NONE"]
-XMIT_POLICIES = ["LAYER2", "LAYER2+3", "LAYER3+4"]
-LACPDU_RATES = ["SLOW", "FAST"]
-IFACE_TYPES = ["BRIDGE", "LINK_AGGREGATION", "VLAN"]
+LAG_PROTOCOLS = ("LACP", "FAILOVER", "LOADBALANCE", "ROUNDROBIN", "NONE")
+XMIT_POLICIES = ("LAYER2", "LAYER2+3", "LAYER3+4")
+LACPDU_RATES = ("SLOW", "FAST")
+IFACE_TYPES = ("BRIDGE", "LINK_AGGREGATION", "VLAN")
 
 # Form result keys copied straight into the API payload, per interface type.
-TYPE_KEYS = {
-    "VLAN": ("vlan_parent_interface", "vlan_tag", "vlan_pcp"),
-    "BRIDGE": ("bridge_members",),
-    "LINK_AGGREGATION": (
-        "lag_protocol",
-        "lag_ports",
-        "xmit_hash_policy",
-        "lacpdu_rate",
-    ),
-}
+TYPE_KEYS = MappingProxyType(
+    {
+        "VLAN": ("vlan_parent_interface", "vlan_tag", "vlan_pcp"),
+        "BRIDGE": ("bridge_members",),
+        "LINK_AGGREGATION": (
+            "lag_protocol",
+            "lag_ports",
+            "xmit_hash_policy",
+            "lacpdu_rate",
+        ),
+    }
+)
 
 
 def alias_str(alias: dict[str, Any]) -> str:
@@ -149,7 +152,7 @@ def parse_ip_only(s: str) -> dict[str, str]:
     }
 
 
-def choice_idx(choices: list[str], value: str) -> int:
+def choice_idx(choices: Sequence[str], value: str) -> int:
     """Return index of value in choices, or 0 if not found."""
     try:
         return choices.index(value)
@@ -182,7 +185,9 @@ def load_choices(
         return None
 
 
-def choice_validator(choices: list[str], message: str) -> Callable[[str], str | None]:
+def choice_validator(
+    choices: Sequence[str], message: str
+) -> Callable[[str], str | None]:
     """Build a ListField item_validator that only accepts values from choices.
 
     message is a translated string with a {v} placeholder for the rejected value.

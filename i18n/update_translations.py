@@ -16,6 +16,7 @@ import json
 import pathlib
 import sys
 import time
+from types import MappingProxyType
 from typing import Any
 
 __all__ = (
@@ -39,22 +40,24 @@ I18N_DIR = SRC_DIR / "i18n"
 
 # Maps TUI language codes to Google Translate codes.
 # Missing from map = pass through as-is.
-GOOGLE_LANG_MAP: dict[str, str] = {
-    # Regional / script variants → parent language code
-    "zh-hans": "zh-CN",
-    "zh-hant": "zh-TW",
-    "pt-br": "pt",
-    "sr-latn": "sr",
-    "es-ar": "es",
-    "es-co": "es",
-    "es-mx": "es",
-    "es-ni": "es",
-    "es-ve": "es",
-    "nb": "no",
-    "nn": "no",
-    # Google uses legacy code 'iw' for Hebrew
-    "he": "iw",
-}
+GOOGLE_LANG_MAP = MappingProxyType(
+    {
+        # Regional / script variants → parent language code
+        "zh-hans": "zh-CN",
+        "zh-hant": "zh-TW",
+        "pt-br": "pt",
+        "sr-latn": "sr",
+        "es-ar": "es",
+        "es-co": "es",
+        "es-mx": "es",
+        "es-ni": "es",
+        "es-ve": "es",
+        "nb": "no",
+        "nn": "no",
+        # Google uses legacy code 'iw' for Hebrew
+        "he": "iw",
+    }
+)
 
 
 def extract_strings(py_file: pathlib.Path) -> set[str]:

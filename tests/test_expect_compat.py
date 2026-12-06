@@ -19,7 +19,7 @@ import pexpect
 CONTROL_D = "\x04"
 SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "run_mock_tui.py")
 PYTHON = sys.executable
-BOOT_PATTERNS = ["The web user interface is at", "Enter an option from 1-"]
+BOOT_PATTERNS = ("The web user interface is at", "Enter an option from 1-")
 
 
 def spawn():
@@ -36,7 +36,7 @@ def wait_for_boot(timeout=10):
     """Mirrors ixnode wait_for_boot()."""
     child = spawn()
     child.sendline()
-    index = child.expect(BOOT_PATTERNS, timeout=timeout)
+    index = child.expect(list(BOOT_PATTERNS), timeout=timeout)
     if index in [0, 1]:
         child.close(force=True)
         return True
@@ -51,7 +51,7 @@ def find_ip_addresses(itimeout=5, timeout=30):
     try:
         child.sendline()
         while timeout > 0:
-            index = child.expect(BOOT_PATTERNS, timeout=itimeout)
+            index = child.expect(list(BOOT_PATTERNS), timeout=itimeout)
             timeout -= itimeout
             if index in [0, 1]:
                 if index == 1:
@@ -123,13 +123,13 @@ def test_plugin_active_ctrl_d_still_exits():
         child.close(force=True)
 
 
-TESTS = [
+TESTS = (
     test_wait_for_boot,
     test_find_ip_addresses_returns,
     test_find_ip_addresses_extracts_ip,
     test_ctrl_d_exits_from_menu,
     test_plugin_active_ctrl_d_still_exits,
-]
+)
 
 
 def main():

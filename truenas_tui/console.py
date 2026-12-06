@@ -21,16 +21,18 @@ __all__ = (
 )
 
 
-SAFE_SHELLS = {
-    "/usr/bin/sh",
-    "/bin/sh",
-    "/usr/bin/bash",
-    "/bin/bash",
-    "/usr/bin/dash",
-    "/bin/dash",
-    "/usr/bin/zsh",
-    "/bin/zsh",
-}
+SAFE_SHELLS = frozenset(
+    {
+        "/usr/bin/sh",
+        "/bin/sh",
+        "/usr/bin/bash",
+        "/bin/bash",
+        "/usr/bin/dash",
+        "/bin/dash",
+        "/usr/bin/zsh",
+        "/bin/zsh",
+    }
+)
 
 # Read at most this many records at a time, so that a flood of messages cannot keep
 # us reading. The rest stay in the kernel ring buffer for the next read.

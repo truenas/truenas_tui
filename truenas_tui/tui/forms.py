@@ -46,7 +46,7 @@ Usage::
 
 import curses
 from dataclasses import dataclass, field
-from typing import Any, Callable
+from typing import Any, Callable, Sequence
 
 from truenas_tui.localization import TRANSLATE
 
@@ -101,8 +101,8 @@ class ChoiceField(FormField):
     choices strings are displayed directly."""
 
     value: int = 0  # index into choices
-    choices: list[str] = field(default_factory=list)
-    labels: list[str] = field(default_factory=list)
+    choices: Sequence[str] = ()
+    labels: Sequence[str] = ()
 
 
 @dataclass(slots=True, kw_only=True, frozen=True)

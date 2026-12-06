@@ -103,10 +103,10 @@ def test_find_ip_addresses(config_path):
     assert isinstance(ips, list)
 
 
-TESTS = [
+TESTS = (
     test_wait_for_boot,
     test_find_ip_addresses,
-]
+)
 
 
 def main():

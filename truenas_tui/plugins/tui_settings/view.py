@@ -25,10 +25,10 @@ __all__ = (
 )
 
 
-THEME_CHOICES = sorted(VALID_THEMES)
-STARTUP_CHOICES = sorted(VALID_STARTUP_VIEWS)
-LANG_CODES = list(LANGUAGES)
-LANG_LABELS = list(LANGUAGES.values())
+THEME_CHOICES = tuple(sorted(VALID_THEMES))
+STARTUP_CHOICES = tuple(sorted(VALID_STARTUP_VIEWS))
+LANG_CODES = tuple(LANGUAGES)
+LANG_LABELS = tuple(LANGUAGES.values())
 
 
 class TuiSettingsPlugin(BasePlugin):

@@ -3,6 +3,8 @@ Fake session with hardcoded responses — no network connection required.
 Used by run_mock_tui.py so we can test TUI behaviour with pexpect.
 """
 
+from types import MappingProxyType
+
 from truenas_tui.tui_preferences import TuiPreferences
 
 __all__ = (
@@ -26,7 +28,7 @@ class MockConfig:
         return None
 
 
-FAKE_INTERFACES = [
+FAKE_INTERFACES = (
     {
         "id": "eno1",
         "name": "eno1",
@@ -47,77 +49,81 @@ FAKE_INTERFACES = [
         "aliases": [],
         "state": {"aliases": []},
     },
-]
+)
 
-FAKE_NETCFG = {
-    "hostname": "mocknas",
-    "domain": "test.local",
-    "ipv4gateway": "192.168.1.1",
-    "ipv6gateway": "",
-    "nameserver1": "8.8.8.8",
-    "nameserver2": "",
-    "nameserver3": "",
-}
+FAKE_NETCFG = MappingProxyType(
+    {
+        "hostname": "mocknas",
+        "domain": "test.local",
+        "ipv4gateway": "192.168.1.1",
+        "ipv6gateway": "",
+        "nameserver1": "8.8.8.8",
+        "nameserver2": "",
+        "nameserver3": "",
+    }
+)
 
-FAKE_ME = {
-    "pw_name": "admin",
-    "pw_gecos": "Administrator",
-    "pw_dir": "/root",
-    "pw_shell": "/usr/bin/cli_console",
-    "pw_uid": 0,
-    "pw_gid": 0,
-    "source": "LOCAL",
-    "local": True,
-    "account_attributes": ["LOCAL"],
-    "privilege": {
-        "roles": {
-            "FULL_ADMIN",
-            "NETWORK_INTERFACE_READ",
-            "NETWORK_INTERFACE_WRITE",
-            "NETWORK_GENERAL_READ",
-            "NETWORK_GENERAL_WRITE",
-            "ACCOUNT_READ",
-            "ACCOUNT_WRITE",
+FAKE_ME = MappingProxyType(
+    {
+        "pw_name": "admin",
+        "pw_gecos": "Administrator",
+        "pw_dir": "/root",
+        "pw_shell": "/usr/bin/cli_console",
+        "pw_uid": 0,
+        "pw_gid": 0,
+        "source": "LOCAL",
+        "local": True,
+        "account_attributes": ["LOCAL"],
+        "privilege": {
+            "roles": {
+                "FULL_ADMIN",
+                "NETWORK_INTERFACE_READ",
+                "NETWORK_INTERFACE_WRITE",
+                "NETWORK_GENERAL_READ",
+                "NETWORK_GENERAL_WRITE",
+                "ACCOUNT_READ",
+                "ACCOUNT_WRITE",
+            },
+            "allowlist": [],
         },
-        "allowlist": [],
-    },
-    "attributes": {
-        "preferences": {
-            "language": "en",
-            "dateFormat": "yyyy-MM-DD",
-            "timeFormat": "HH:mm:ss",
+        "attributes": {
+            "preferences": {
+                "language": "en",
+                "dateFormat": "yyyy-MM-DD",
+                "timeFormat": "HH:mm:ss",
+            },
         },
-    },
-    "two_factor_config": {
-        "secret_configured": False,
-        "provisioning_uri": None,
-        "interval": 30,
-        "otp_digits": 6,
-    },
-}
+        "two_factor_config": {
+            "secret_configured": False,
+            "provisioning_uri": None,
+            "interval": 30,
+            "otp_digits": 6,
+        },
+    }
+)
 
-FAKE_SYSINFO = {
-    "hostname": "mocknas",
-    "version": "TrueNAS-SCALE-25.10.0",
-    "model": "Intel(R) Xeon(R) E-2136",
-    "cores": 12,
-    "physical_cores": 6,
-    "physmem": 68719476736,  # 64 GiB
-    "ecc_memory": True,
-    "uptime": "3 days, 4:12:05",
-    "uptime_seconds": 273125.0,
-    "loadavg": [0.25, 0.18, 0.12],
-    "system_product": "TRUENAS-R20",
-    "system_serial": "A123456",
-    "system_manufacturer": "iXsystems",
-    "timezone": "America/New_York",
-    "boottime": None,
-    "license": None,
-}
+FAKE_SYSINFO = MappingProxyType(
+    {
+        "hostname": "mocknas",
+        "version": "TrueNAS-SCALE-25.10.0",
+        "model": "Intel(R) Xeon(R) E-2136",
+        "cores": 12,
+        "physical_cores": 6,
+        "physmem": 68719476736,  # 64 GiB
+        "ecc_memory": True,
+        "uptime": "3 days, 4:12:05",
+        "uptime_seconds": 273125.0,
+        "loadavg": [0.25, 0.18, 0.12],
+        "system_product": "TRUENAS-R20",
+        "system_serial": "A123456",
+        "system_manufacturer": "iXsystems",
+        "timezone": "America/New_York",
+        "boottime": None,
+        "license": None,
+    }
+)
 
-FAKE_ADMINS = [
-    {"id": 1, "username": "admin"},
-]
+FAKE_ADMINS = ({"id": 1, "username": "admin"},)
 
 
 class MockSession:
