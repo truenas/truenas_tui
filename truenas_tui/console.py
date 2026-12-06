@@ -7,6 +7,8 @@ import pwd
 import signal
 import sys
 
+from truenas_tui.session import Session
+
 _SAFE_SHELLS = {
     "/usr/bin/sh",
     "/bin/sh",
@@ -21,6 +23,33 @@ _SAFE_SHELLS = {
 # Read at most this many records at a time, so that a flood of messages cannot keep
 # us reading. The rest stay in the kernel ring buffer for the next read.
 _MAX_RECORDS = 10000
+
+
+def ui_urls(session: Session) -> list[str]:
+    """
+    Return the web UI URLs. Try system.general.get_ui_urls first. When that call
+    is denied or unavailable, construct https:// URLs from the active INET
+    interface addresses.
+    """
+    urls: list[str] = []
+    if session.config.server:
+        # Remote connection: system.general.get_ui_urls is a private method
+        # unavailable on the public WebSocket API.  Construct from config.
+        return [f"https://{session.config.server}"]
+    try:
+        urls = session.call("system.general.get_ui_urls") or []
+    except Exception:
+        pass
+    if not urls:
+        try:
+            ifaces = session.call("interface.query")
+            for iface in ifaces:
+                for alias in (iface.get("state") or {}).get("aliases", []):
+                    if alias.get("type") == "INET":
+                        urls.append(f"https://{alias['address']}")
+        except Exception:
+            pass
+    return urls
 
 
 def is_main_console() -> bool:

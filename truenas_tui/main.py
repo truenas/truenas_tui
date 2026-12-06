@@ -106,31 +106,9 @@ def _print_ui_urls(session: Session) -> None:
     followed by http/https URLs to extract the server IP.  Without this
     plain-text banner the expect script cannot detect the server address.
 
-    Tries system.general.get_ui_urls first; falls back to constructing
-    https:// URLs from active INET interface addresses if that call is
-    denied or unavailable.
+    The main view shows the same URLs, from console.ui_urls().
     """
-    urls: list[str] = []
-    if session.config.server:
-        # Remote connection: system.general.get_ui_urls is a private method
-        # unavailable on the public WebSocket API.  Construct from config.
-        urls = [f"https://{session.config.server}"]
-    else:
-        # Local AF_UNIX: private API is allowed, try get_ui_urls first.
-        try:
-            urls = session.call("system.general.get_ui_urls") or []
-        except Exception:
-            pass
-        if not urls:
-            # Fallback: derive URLs from active interface IP addresses.
-            try:
-                ifaces = session.call("interface.query")
-                for iface in ifaces:
-                    for alias in (iface.get("state") or {}).get("aliases", []):
-                        if alias.get("type") == "INET":
-                            urls.append(f"https://{alias['address']}")
-            except Exception:
-                pass
+    urls = console.ui_urls(session)
 
     print()
     if urls:

@@ -570,3 +570,33 @@ def test_digit_alone_does_not_activate(stdscr):
     stdscr.getch.side_effect = [ord("2"), ord("q")]
     _run_with_patches(view, stdscr)
     plugins[1].run.assert_not_called()
+
+
+def _header_text(view, stdscr):
+    stdscr.addstr.reset_mock()
+    with patch("truenas_tui.tui.main_view.pair", return_value=0):
+        view._draw_header(24, 100)
+    return [c.args[2] for c in stdscr.addstr.call_args_list]
+
+
+def test_header_shows_web_ui_urls(stdscr):
+    view = _make_view(stdscr, _make_session(), [_make_plugin()])
+    urls = ["https://10.0.0.5", "http://10.0.0.5"]
+    with patch("truenas_tui.tui.main_view.ui_urls", return_value=urls):
+        view._refresh_urls()
+    assert any(
+        "https://10.0.0.5   http://10.0.0.5" in t for t in _header_text(view, stdscr)
+    )
+
+
+def test_header_says_when_there_is_no_web_ui_address(stdscr):
+    view = _make_view(stdscr, _make_session(), [_make_plugin()])
+    assert any("No address" in t for t in _header_text(view, stdscr))
+
+
+def test_sigusr1_reloads_web_ui_urls(stdscr):
+    view = _make_view(stdscr, _make_session(), [_make_plugin()])
+    with patch("truenas_tui.tui.main_view.ui_urls", return_value=["https://10.0.0.9"]):
+        view._handle_reload(signal.SIGUSR1, None)
+        view._handle_events()
+    assert view._urls == ["https://10.0.0.9"]

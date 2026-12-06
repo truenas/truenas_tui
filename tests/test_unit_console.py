@@ -8,7 +8,7 @@ from unittest.mock import MagicMock, call, patch
 import pytest
 from truenas_api_client.exc import ClientException
 
-from truenas_tui.console import KernelMessages
+from truenas_tui.console import KernelMessages, ui_urls
 from truenas_tui.main import _connect
 
 
@@ -88,3 +88,41 @@ def test_kernel_messages_skip_old_records(tmp_path):
         assert kmsg._console_level == 8
     finally:
         os.close(kmsg.fd)
+
+
+def _url_session(server, responses):
+    session = MagicMock()
+    session.config.server = server
+
+    def call(method):
+        value = responses[method]
+        if isinstance(value, Exception):
+            raise value
+        return value
+
+    session.call.side_effect = call
+    return session
+
+
+def test_ui_urls_from_middleware():
+    session = _url_session(None, {"system.general.get_ui_urls": ["https://10.0.0.5"]})
+    assert ui_urls(session) == ["https://10.0.0.5"]
+
+
+def test_ui_urls_from_interfaces_when_the_call_fails():
+    aliases = [
+        {"type": "INET", "address": "10.0.0.6"},
+        {"type": "INET6", "address": "fe80::1"},
+    ]
+    session = _url_session(
+        None,
+        {
+            "system.general.get_ui_urls": ClientException("denied"),
+            "interface.query": [{"state": {"aliases": aliases}}],
+        },
+    )
+    assert ui_urls(session) == ["https://10.0.0.6"]
+
+
+def test_ui_urls_for_a_remote_session():
+    assert ui_urls(_url_session("nas.example", {})) == ["https://nas.example"]

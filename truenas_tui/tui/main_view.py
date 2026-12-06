@@ -51,7 +51,7 @@ import signal
 import time
 from types import FrameType
 
-from truenas_tui.console import KernelMessages
+from truenas_tui.console import KernelMessages, ui_urls
 from truenas_tui.localization import TRANSLATE
 from truenas_tui.plugins.base import BasePlugin
 from truenas_tui.plugins.tui_settings.view import TuiSettingsPlugin
@@ -99,6 +99,7 @@ class MainView:
         self._resize_pending = False
         self._reload_pending = False
         self._typed = ""  # The digits of a menu number, in --menu mode.
+        self._urls: list[str] = []
         self._kernel_messages = kernel_messages
         self._kmsg_redraw_at: float | None = None
         self._wakeup_fd = -1
@@ -117,6 +118,7 @@ class MainView:
         os.set_blocking(write_fd, False)
         old_wakeup_fd = signal.set_wakeup_fd(write_fd, warn_on_full_buffer=False)
         self._wakeup_fd = read_fd
+        self._refresh_urls()
         try:
             self._loop()
         finally:
@@ -157,6 +159,7 @@ class MainView:
                     self._run_plugin(self.plugins[self.selected])
             elif key in (ord("r"), ord("R")):
                 self._refresh_info()
+                self._refresh_urls()
             elif self._menu_mode and ord("0") <= key <= ord("9"):
                 if len(self._typed) < len(str(len(self.plugins))):
                     self._typed += chr(key)
@@ -218,6 +221,7 @@ class MainView:
         if self._reload_pending:
             self._reload_pending = False
             self._refresh_info()
+            self._refresh_urls()
         now = time.monotonic()
         if self._kmsg_redraw_at is not None and now >= self._kmsg_redraw_at:
             self._kmsg_redraw_at = None
@@ -232,6 +236,9 @@ class MainView:
         except Exception:
             pass
         self._info_next_refresh = time.monotonic() + _INFO_REFRESH_SECS
+
+    def _refresh_urls(self) -> None:
+        self._urls = ui_urls(self.session)
 
     def _run_plugin(self, plugin: BasePlugin) -> None:
         set_cursor(1)
@@ -286,6 +293,22 @@ class MainView:
             except curses.error:
                 pass
 
+        # The web UI URLs stay on the screen, as in midcli. Do not use the text
+        # that the expect scripts look for. They read the URLs that main.py prints
+        # before curses starts.
+        if self._urls:
+            urls = f" {TRANSLATE('Web UI')}: {'   '.join(self._urls)}"
+        else:
+            urls = f" {TRANSLATE('Web UI')}: {TRANSLATE('No address. Check the network configuration.')}"
+        try:
+            self.stdscr.addstr(self._header_rows() - 1, 0, urls[:sw], curses.A_BOLD)
+        except curses.error:
+            pass
+
+    def _header_rows(self) -> int:
+        """The header, the root warning when there is one, and the web UI URLs."""
+        return 3 if self.session.username == "root" else 2
+
     def _divider_x(self, sw: int) -> int:
         max_label = _MENU_MIN
         for p in self.plugins:
@@ -295,7 +318,7 @@ class MainView:
         return min(max(max_label + 1, _MENU_MIN), int(sw * _MENU_MAX_FRAC))
 
     def _draw_panes(self, sh: int, sw: int) -> None:
-        header_rows = 2 if self.session.username == "root" else 1
+        header_rows = self._header_rows()
         footer_rows = 1
         pane_top = header_rows
         pane_bottom = sh - footer_rows - 1
