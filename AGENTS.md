@@ -7,6 +7,8 @@
   with an underscore.
 - Give each module that has public names an `__all__` tuple. Put every name that
   the module defines in it, and every name that other modules import from it.
+- Give each module level variable that is not a string constant an immutable
+  type. Use a tuple, a frozenset or a MappingProxyType.
 
 ## Writing
 
