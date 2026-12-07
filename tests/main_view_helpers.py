@@ -53,7 +53,7 @@ def make_plugin(label="Test Plugin", description="A test plugin", can_write=True
     return plugin
 
 
-def make_view(stdscr, session, plugins, *, patches=True, menu_mode=False):
+def make_view(stdscr, session, plugins, *, menu_mode=False):
     """Create a MainView with signal.signal patched."""
     with patch("signal.signal"):
         view = MainView(stdscr, session, plugins, menu_mode=menu_mode)

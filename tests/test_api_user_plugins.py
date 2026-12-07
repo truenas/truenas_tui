@@ -249,13 +249,6 @@ class TestPasswordPluginSetupAdministrator:
 
 MA = "truenas_tui.plugins.my_account.view"
 
-# Fake 2FA provisioning URI returned by MockSession for USER_RENEW_2FA_SECRET
-FAKE_2FA_URI = (
-    "otpauth://totp/admin-mocknas%40TrueNAS"
-    "?secret=JBSWY3DPEBLW64TMMQ"
-    "&issuer=iXsystems&digits=6&period=30"
-)
-
 
 class TestMyAccountPlugin2FA:
     """Tests for 2FA set-up, renewal, and disable flows in MyAccountPlugin."""
