@@ -9,6 +9,15 @@
   the module defines in it, and every name that other modules import from it.
 - Give each module level variable that is not a string constant an immutable
   type. Use a tuple, a frozenset or a MappingProxyType.
+- Use the helpers in `truenas_tui/tui/__init__.py` and `truenas_tui/tui/dialogs.py`.
+  Put a new helper that two modules use there.
+
+## Tests
+
+- Do not patch `curses.curs_set` or `curses.color_pair`.
+- Use `tests/pexpect_helpers.py` to run the TUI. Also run with `TEST_TERM=vt220`.
+- Before each commit, run `ruff check`, `ruff format --check`, `mypy`,
+  `mypy --platform linux` and `pytest`.
 
 ## Writing
 
