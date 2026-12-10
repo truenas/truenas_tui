@@ -7,7 +7,6 @@ import ipaddress
 from types import MappingProxyType
 from typing import Any, Callable, Sequence
 
-from truenas_tui.localization import TRANSLATE
 from truenas_tui.session import Session
 from truenas_tui.tui.dialogs import error_dialog
 from truenas_tui.tui.forms import (
@@ -93,7 +92,7 @@ def iface_summary(iface: dict[str, Any]) -> str:
         parts.append("cfg: " + ", ".join(configured))
     if active:
         parts.append("act: " + ", ".join(active))
-    suffix = "  ".join(parts) if parts else TRANSLATE("(no addresses)")
+    suffix = "  ".join(parts) if parts else "(no addresses)"
     return f"{name:<12}  {suffix}"
 
 
@@ -104,24 +103,22 @@ def parse_alias_entry(entry: str) -> tuple[dict[str, Any] | None, str | None]:
     Returns (alias_dict, None) on success or (None, error_message) on failure.
     """
     if "/" not in entry:
-        return None, TRANSLATE(
-            "Alias must be in CIDR notation (e.g. 192.168.1.1/24): {e}"
-        ).format(e=entry)
+        return None, "Alias must be in CIDR notation (e.g. 192.168.1.1/24): {e}".format(
+            e=entry
+        )
     addr, plen_str = entry.rsplit("/", 1)
     try:
         plen = int(plen_str)
     except ValueError:
-        return None, TRANSLATE("Invalid prefix length in alias: {e}").format(e=entry)
+        return None, "Invalid prefix length in alias: {e}".format(e=entry)
     try:
         ip = ipaddress.ip_address(addr)
     except ValueError:
-        return None, TRANSLATE("Invalid IP address in alias: {e}").format(e=entry)
+        return None, "Invalid IP address in alias: {e}".format(e=entry)
     aftype = "INET6" if isinstance(ip, ipaddress.IPv6Address) else "INET"
     max_prefix = 128 if aftype == "INET6" else 32
     if not (0 <= plen <= max_prefix):
-        return None, TRANSLATE("Prefix length out of range in alias: {e}").format(
-            e=entry
-        )
+        return None, "Prefix length out of range in alias: {e}".format(e=entry)
     return {"type": aftype, "address": addr, "netmask": plen}, None
 
 
@@ -134,12 +131,12 @@ def validate_alias_str(s: str) -> str | None:
 def validate_ip_only(s: str) -> str | None:
     """Validate a bare IP address (no prefix length).  Used for HA failover lists."""
     if "/" in s:
-        return TRANSLATE("Specify a bare IP address (no prefix length)")
+        return "Specify a bare IP address (no prefix length)"
     try:
         ipaddress.ip_address(s)
         return None
     except ValueError:
-        return TRANSLATE("Invalid IP address: {s}").format(s=s)
+        return "Invalid IP address: {s}".format(s=s)
 
 
 def parse_ip_only(s: str) -> dict[str, str]:
@@ -189,7 +186,7 @@ def choice_validator(
 ) -> Callable[[str], str | None]:
     """Build a ListField item_validator that only accepts values from choices.
 
-    message is a translated string with a {v} placeholder for the rejected value.
+    message has a {v} placeholder for the rejected value.
     """
 
     def validate(v: str) -> str | None:
@@ -211,16 +208,16 @@ def build_edit_fields(
     """
     iface_type = iface.get("type", "PHYSICAL")
     fields: list[FormField] = [
-        SectionField(key="", label=TRANSLATE("Interface Settings")),
+        SectionField(key="", label="Interface Settings"),
         FormField(
             key="name",
-            label=TRANSLATE("Name"),
+            label="Name",
             value=iface.get("name", ""),
             readonly=name_readonly,
         ),
         FormField(
             key="description",
-            label=TRANSLATE("Description"),
+            label="Description",
             value=iface.get("description", ""),
         ),
     ]
@@ -230,12 +227,12 @@ def build_edit_fields(
         fields += [
             BoolField(
                 key="ipv4_dhcp",
-                label=TRANSLATE("IPv4 DHCP"),
+                label="IPv4 DHCP",
                 value=iface.get("ipv4_dhcp", False),
             ),
             BoolField(
                 key="ipv6_auto",
-                label=TRANSLATE("IPv6 Auto"),
+                label="IPv6 Auto",
                 value=iface.get("ipv6_auto", False),
             ),
         ]
@@ -247,9 +244,9 @@ def build_edit_fields(
     fields.append(
         ListField(
             key="_aliases",
-            label=TRANSLATE("Aliases (CIDR)"),
+            label="Aliases (CIDR)",
             value=alias_strs,
-            item_label=TRANSLATE("Address"),
+            item_label="Address",
             item_validator=validate_alias_str,
         )
     )
@@ -262,30 +259,30 @@ def build_edit_fields(
         for a in iface.get("failover_virtual_aliases", []):
             virtual_ips.append(a.get("address", ""))
         fields += [
-            SectionField(key="", label=TRANSLATE("Failover Settings")),
+            SectionField(key="", label="Failover Settings"),
             BoolField(
                 key="failover_critical",
-                label=TRANSLATE("Failover Critical"),
+                label="Failover Critical",
                 value=iface.get("failover_critical", False),
             ),
             IntField(
                 key="failover_group",
-                label=TRANSLATE("Failover Group"),
+                label="Failover Group",
                 value=iface.get("failover_group") or 1,
                 min_val=1,
             ),
             ListField(
                 key="_failover_aliases",
-                label=TRANSLATE("This Node IPs"),
+                label="This Node IPs",
                 value=node_ips,
-                item_label=TRANSLATE("IP Address"),
+                item_label="IP Address",
                 item_validator=validate_ip_only,
             ),
             ListField(
                 key="_failover_virtual_aliases",
-                label=TRANSLATE("Virtual IPs"),
+                label="Virtual IPs",
                 value=virtual_ips,
-                item_label=TRANSLATE("IP Address"),
+                item_label="IP Address",
                 item_validator=validate_ip_only,
             ),
         ]
@@ -294,29 +291,29 @@ def build_edit_fields(
         choices = load_choices(
             stdscr,
             session,
-            TRANSLATE("Could not load VLAN parent choices:\n"),
+            "Could not load VLAN parent choices:\n",
             "interface.vlan_parent_interface_choices",
         )
         if choices is None:
             return None
         fields += [
-            SectionField(key="", label=TRANSLATE("VLAN Settings")),
+            SectionField(key="", label="VLAN Settings"),
             ChoiceField(
                 key="vlan_parent_interface",
-                label=TRANSLATE("Parent Interface"),
+                label="Parent Interface",
                 choices=choices,
                 value=choice_idx(choices, iface.get("vlan_parent_interface", "")),
             ),
             IntField(
                 key="vlan_tag",
-                label=TRANSLATE("VLAN Tag"),
+                label="VLAN Tag",
                 value=iface.get("vlan_tag") or 1,
                 min_val=1,
                 max_val=4094,
             ),
             IntField(
                 key="vlan_pcp",
-                label=TRANSLATE("Priority (PCP)"),
+                label="Priority (PCP)",
                 value=iface.get("vlan_pcp") or 0,
                 min_val=0,
                 max_val=7,
@@ -327,22 +324,20 @@ def build_edit_fields(
         choices = load_choices(
             stdscr,
             session,
-            TRANSLATE("Could not load bridge member choices:\n"),
+            "Could not load bridge member choices:\n",
             "interface.bridge_members_choices",
             iface.get("name", ""),
         )
         if choices is None:
             return None
         fields += [
-            SectionField(key="", label=TRANSLATE("Bridge Settings")),
+            SectionField(key="", label="Bridge Settings"),
             ListField(
                 key="bridge_members",
-                label=TRANSLATE("Members"),
+                label="Members",
                 value=list(iface.get("bridge_members", [])),
-                item_label=TRANSLATE("Interface"),
-                item_validator=choice_validator(
-                    choices, TRANSLATE("Not a valid member: {v}")
-                ),
+                item_label="Interface",
+                item_validator=choice_validator(choices, "Not a valid member: {v}"),
             ),
         ]
 
@@ -350,32 +345,30 @@ def build_edit_fields(
         port_choices = load_choices(
             stdscr,
             session,
-            TRANSLATE("Could not load LAG port choices:\n"),
+            "Could not load LAG port choices:\n",
             "interface.lag_ports_choices",
             iface.get("name", ""),
         )
         if port_choices is None:
             return None
         fields += [
-            SectionField(key="", label=TRANSLATE("Link Aggregation Settings")),
+            SectionField(key="", label="Link Aggregation Settings"),
             ChoiceField(
                 key="lag_protocol",
-                label=TRANSLATE("Protocol"),
+                label="Protocol",
                 choices=LAG_PROTOCOLS,
                 value=choice_idx(LAG_PROTOCOLS, iface.get("lag_protocol", "LACP")),
             ),
             ListField(
                 key="lag_ports",
-                label=TRANSLATE("Ports"),
+                label="Ports",
                 value=list(iface.get("lag_ports", [])),
-                item_label=TRANSLATE("Port"),
-                item_validator=choice_validator(
-                    port_choices, TRANSLATE("Not a valid port: {v}")
-                ),
+                item_label="Port",
+                item_validator=choice_validator(port_choices, "Not a valid port: {v}"),
             ),
             ChoiceField(
                 key="xmit_hash_policy",
-                label=TRANSLATE("Xmit Hash Policy"),
+                label="Xmit Hash Policy",
                 choices=XMIT_POLICIES,
                 value=choice_idx(
                     XMIT_POLICIES, iface.get("xmit_hash_policy", "LAYER2+3")
@@ -383,21 +376,21 @@ def build_edit_fields(
             ),
             ChoiceField(
                 key="lacpdu_rate",
-                label=TRANSLATE("LACPDU Rate"),
+                label="LACPDU Rate",
                 choices=LACPDU_RATES,
                 value=choice_idx(LACPDU_RATES, iface.get("lacpdu_rate", "SLOW")),
             ),
         ]
 
     fields += [
-        SectionField(key="", label=TRANSLATE("Other Settings")),
+        SectionField(key="", label="Other Settings"),
         IntField(
             key="mtu",
-            label=TRANSLATE("MTU"),
+            label="MTU",
             value=iface.get("mtu") or 0,
             min_val=0,
             max_val=9000,
-            help_text=TRANSLATE("Set to 0 to use the system default MTU"),
+            help_text="Set to 0 to use the system default MTU",
         ),
     ]
 

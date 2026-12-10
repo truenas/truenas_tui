@@ -5,8 +5,6 @@ Full-screen editor for the items of a ListField.
 import curses
 from typing import TYPE_CHECKING
 
-from truenas_tui.localization import TRANSLATE
-
 from . import CTRL_D, ENTER_KEYS, HardExit, colors, put, set_cursor
 from .colors import pair
 from .dialogs import confirm_dialog, draw_title, input_dialog, message_dialog
@@ -63,7 +61,7 @@ def run_list_editor(
                 put(stdscr, y, 2, f"{items[idx]:<{max(1, sw - 5)}}", attr)
 
         # Footer hint
-        footer = TRANSLATE("[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done")
+        footer = "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done"
         put(stdscr, sh - 2, 2, footer[: sw - 3], pair(colors.DIM))
 
         stdscr.refresh()

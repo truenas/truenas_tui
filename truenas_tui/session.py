@@ -3,11 +3,9 @@ TrueNAS session management.
 
 Handles:
 - Connecting via AF_UNIX (local) or wss:// (remote, always api/current)
-- auth.me → user info, privilege roles, UI locale preference
-- Locale initialisation via localization.setup_locale()
+- auth.me → user info, privilege roles, TUI preferences
 """
 
-from dataclasses import asdict
 import errno
 import threading
 import time
@@ -17,7 +15,6 @@ from truenas_api_client import Client
 from truenas_api_client.exc import ClientException
 
 from .config import Config
-from .localization import setup_locale
 from .tui_preferences import TUI_PREFERENCES_KEY, TuiPreferences
 
 __all__ = ("KEEPALIVE_INTERVAL", "Session")
@@ -110,7 +107,7 @@ class Session:
         return self._client
 
     def fetch_metadata(self) -> None:
-        """Populate me, system_info, preferences and locale."""
+        """Populate me, system_info and the TUI preferences."""
         client = self.connected()
         self.me = client.call("auth.me")
         self.system_info = client.call("system.info")
@@ -129,23 +126,7 @@ class Session:
             )
 
         attrs = self.me.get("attributes", {})
-        stored = attrs.get(TUI_PREFERENCES_KEY)
-        if stored is None:
-            # First run: seed the language from the Web UI preference, then persist.
-            web_prefs = attrs.get("preferences", {})
-            self.tui_prefs = TuiPreferences.from_dict(
-                {"language": web_prefs.get("language")}
-            )
-            try:
-                client.call(
-                    "auth.set_attribute", TUI_PREFERENCES_KEY, asdict(self.tui_prefs)
-                )
-            except Exception:
-                pass  # non-fatal; prefs live in-memory only this session
-        else:
-            self.tui_prefs = TuiPreferences.from_dict(stored)
-
-        setup_locale(self.tui_prefs.language)
+        self.tui_prefs = TuiPreferences.from_dict(attrs.get(TUI_PREFERENCES_KEY) or {})
 
     def close(self) -> None:
         self._keepalive_stop.set()

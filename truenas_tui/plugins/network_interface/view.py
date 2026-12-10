@@ -25,7 +25,6 @@ API:
 import curses
 from typing import Any
 
-from truenas_tui.localization import TRANSLATE
 from truenas_tui.plugins.base import BasePlugin
 from truenas_tui.plugins.network_interface.fields import (
     IFACE_TYPES,
@@ -102,11 +101,11 @@ class NetworkInterfacePlugin(BasePlugin):
         try:
             waiting = session.call("interface.checkin_waiting")
             if waiting is not None:
-                return TRANSLATE(
-                    "Changes applied. Press [p] to persist or they roll back in {n}s."
-                ).format(n=int(waiting))
+                return "Changes applied. Press [p] to persist or they roll back in {n}s.".format(
+                    n=int(waiting)
+                )
             if session.call("interface.has_pending_changes"):
-                return TRANSLATE("Pending changes. Press [a] to apply.")
+                return "Pending changes. Press [a] to apply."
         except Exception:
             pass
         return ""
@@ -121,7 +120,7 @@ class NetworkInterfacePlugin(BasePlugin):
         stdscr.erase()
         sh, sw = stdscr.getmaxyx()
 
-        title = TRANSLATE("Network Interfaces")
+        title = "Network Interfaces"
         stdscr.addstr(
             0, 0, f" {title} ".center(sw), pair(colors.HEADER) | curses.A_BOLD
         )
@@ -142,9 +141,7 @@ class NetworkInterfacePlugin(BasePlugin):
             )
             put(stdscr, row, 2, f"{summary:<{sw - 4}}", attr)
 
-        hint = TRANSLATE(
-            "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back"
-        )
+        hint = "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back"
         put(stdscr, sh - 1, 0, hint[:sw], pair(colors.HEADER))
 
         stdscr.refresh()
@@ -154,11 +151,9 @@ class NetworkInterfacePlugin(BasePlugin):
             session.call("interface.commit")
             message_dialog(
                 stdscr,
-                TRANSLATE("Applied"),
-                TRANSLATE(
-                    "Changes applied. Network will roll back in ~60 seconds\n"
-                    "unless you press [p] to persist them."
-                ),
+                "Applied",
+                "Changes applied. Network will roll back in ~60 seconds\n"
+                "unless you press [p] to persist them.",
             )
         except Exception as e:
             error_dialog(stdscr, e)
@@ -168,8 +163,8 @@ class NetworkInterfacePlugin(BasePlugin):
             session.call("interface.checkin")
             message_dialog(
                 stdscr,
-                TRANSLATE("Persisted"),
-                TRANSLATE("Network changes persisted successfully."),
+                "Persisted",
+                "Network changes persisted successfully.",
             )
         except Exception as e:
             error_dialog(stdscr, e)
@@ -181,18 +176,18 @@ class NetworkInterfacePlugin(BasePlugin):
         iface_name = iface.get("name", iface_id)
         if not confirm_dialog(
             stdscr,
-            TRANSLATE("Confirm Delete"),
-            TRANSLATE("Delete interface {name}?").format(name=iface_name),
+            "Confirm Delete",
+            "Delete interface {name}?".format(name=iface_name),
         ):
             return
         try:
             session.call("interface.delete", iface_id)
             message_dialog(
                 stdscr,
-                TRANSLATE("Deleted"),
-                TRANSLATE(
-                    "Interface {name} deleted.\nUse [a] from the list to apply changes."
-                ).format(name=iface_name),
+                "Deleted",
+                "Interface {name} deleted.\nUse [a] from the list to apply changes.".format(
+                    name=iface_name
+                ),
             )
         except Exception as e:
             error_dialog(stdscr, e)
@@ -213,24 +208,24 @@ class NetworkInterfacePlugin(BasePlugin):
             # Error already shown inside build_edit_fields
             return
 
-        form = Form(stdscr, f"{TRANSLATE('Interface')}: {iface_name}", fields)
+        form = Form(stdscr, f"Interface: {iface_name}", fields)
         result = form.run()
         if result is None:
             return
 
         payload = collect_payload(result, iface, failover_licensed)
         if isinstance(payload, str):
-            message_dialog(stdscr, TRANSLATE("Error"), payload)
+            message_dialog(stdscr, "Error", payload)
             return
 
         try:
             session.call("interface.update", iface_id, payload)
             message_dialog(
                 stdscr,
-                TRANSLATE("Saved"),
-                TRANSLATE(
-                    "Interface {name} updated.\nUse [a] from the list to apply changes."
-                ).format(name=iface_name),
+                "Saved",
+                "Interface {name} updated.\nUse [a] from the list to apply changes.".format(
+                    name=iface_name
+                ),
             )
         except Exception as e:
             error_dialog(stdscr, e)
@@ -240,14 +235,14 @@ class NetworkInterfacePlugin(BasePlugin):
         step1_fields = [
             ChoiceField(
                 key="type",
-                label=TRANSLATE("Interface Type"),
+                label="Interface Type",
                 choices=IFACE_TYPES,
                 value=0,
             ),
-            FormField(key="name", label=TRANSLATE("Name"), value=""),
-            FormField(key="description", label=TRANSLATE("Description"), value=""),
+            FormField(key="name", label="Name", value=""),
+            FormField(key="description", label="Description", value=""),
         ]
-        form1 = Form(stdscr, TRANSLATE("New Interface – Step 1"), step1_fields)
+        form1 = Form(stdscr, "New Interface – Step 1", step1_fields)
         r1 = form1.run()
         if r1 is None:
             return
@@ -257,9 +252,7 @@ class NetworkInterfacePlugin(BasePlugin):
         description = r1["description"].strip()
 
         if not iface_name:
-            message_dialog(
-                stdscr, TRANSLATE("Error"), TRANSLATE("Interface name is required.")
-            )
+            message_dialog(stdscr, "Error", "Interface name is required.")
             return
 
         # Build a stub iface dict so build_edit_fields can re-use the same logic
@@ -296,14 +289,14 @@ class NetworkInterfacePlugin(BasePlugin):
         if fields is None:
             return
 
-        form2 = Form(stdscr, TRANSLATE("New Interface – Step 2"), fields)
+        form2 = Form(stdscr, "New Interface – Step 2", fields)
         result = form2.run()
         if result is None:
             return
 
         payload = collect_payload(result, stub_iface, failover_licensed)
         if isinstance(payload, str):
-            message_dialog(stdscr, TRANSLATE("Error"), payload)
+            message_dialog(stdscr, "Error", payload)
             return
 
         # Add top-level create-only fields
@@ -315,10 +308,10 @@ class NetworkInterfacePlugin(BasePlugin):
             session.call("interface.create", payload)
             message_dialog(
                 stdscr,
-                TRANSLATE("Created"),
-                TRANSLATE(
-                    "Interface {name} created.\nUse [a] from the list to apply changes."
-                ).format(name=iface_name),
+                "Created",
+                "Interface {name} created.\nUse [a] from the list to apply changes.".format(
+                    name=iface_name
+                ),
             )
         except Exception as e:
             error_dialog(stdscr, e)

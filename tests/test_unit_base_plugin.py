@@ -2,7 +2,6 @@
 
 import pytest
 
-from truenas_tui.localization import setup_locale
 from truenas_tui.plugins.base import BasePlugin
 
 
@@ -43,13 +42,6 @@ class TestCanWrite:
 class TestLabels:
     def test_get_label_returns_label(self):
         assert plugin(LABEL="My Label").get_label(None) == "My Label"
-
-    def test_get_label_is_translated(self):
-        setup_locale("fr")
-        try:
-            assert plugin(LABEL="Error").get_label(None) != "Error"
-        finally:
-            setup_locale("en")
 
     def test_get_description_returns_description(self):
         p = plugin(DESCRIPTION="Some multi-line\ndescription.")

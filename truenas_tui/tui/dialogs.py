@@ -8,8 +8,6 @@ They save/restore the underlying screen content automatically.
 from collections.abc import Sequence
 import curses
 
-from truenas_tui.localization import TRANSLATE
-
 from . import (
     CTRL_D,
     ENTER_KEYS,
@@ -153,7 +151,7 @@ def message_dialog(
 
 def error_dialog(stdscr: curses.window, error: Exception, prefix: str = "") -> None:
     """Show prefix and the first line of error in a message dialog."""
-    message_dialog(stdscr, TRANSLATE("Error"), prefix + format_error(error))
+    message_dialog(stdscr, "Error", prefix + format_error(error))
 
 
 def confirm_dialog(
@@ -200,8 +198,8 @@ def confirm_dialog(
             if choice == 1
             else curses.A_NORMAL
         )
-        yes_btn = f"[ {TRANSLATE(yes_label)} ]"
-        no_btn = f"[ {TRANSLATE(no_label)} ]"
+        yes_btn = f"[ {yes_label} ]"
+        no_btn = f"[ {no_label} ]"
         combined = f"{yes_btn}   {no_btn}"
         bx = max(1, (width - len(combined)) // 2)
         put(win, height - 2, bx, yes_btn, yes_attr)
@@ -257,7 +255,7 @@ def input_dialog(
     field_y = 1 + len(prompt_lines) + 1
     put(win, field_y, 1, " " * inner_w, pair(colors.MENU_SELECTED))
 
-    hint = TRANSLATE("Enter: confirm  Esc: cancel")
+    hint = "Enter: confirm  Esc: cancel"
     put(win, height - 2, 2, hint[:inner_w], pair(colors.DIM))
 
     set_cursor(1)
@@ -325,7 +323,7 @@ def new_password_dialog(stdscr: curses.window, title: str, username: str) -> str
     pw1 = input_dialog(
         stdscr,
         title,
-        TRANSLATE("New password for {u}:").format(u=username),
+        "New password for {u}:".format(u=username),
         secret=True,
     )
     if not pw1:
@@ -333,22 +331,20 @@ def new_password_dialog(stdscr: curses.window, title: str, username: str) -> str
     if len(pw1) < MIN_PASSWORD_LEN:
         message_dialog(
             stdscr,
-            TRANSLATE("Error"),
-            TRANSLATE("Password must be at least {n} characters.").format(
-                n=MIN_PASSWORD_LEN
-            ),
+            "Error",
+            "Password must be at least {n} characters.".format(n=MIN_PASSWORD_LEN),
         )
         return None
     pw2 = input_dialog(
         stdscr,
         title,
-        TRANSLATE("Retype password for {u}:").format(u=username),
+        "Retype password for {u}:".format(u=username),
         secret=True,
     )
     if pw2 is None:
         return None
     if pw1 != pw2:
-        message_dialog(stdscr, TRANSLATE("Error"), TRANSLATE("Passwords do not match."))
+        message_dialog(stdscr, "Error", "Passwords do not match.")
         return None
     return pw1
 
@@ -377,7 +373,7 @@ def select_dialog(
     win = center_win(stdscr, height, width)
     draw_box(win, title)
 
-    hint = TRANSLATE("↑↓ Navigate  Enter Select  Esc Cancel")
+    hint = "↑↓ Navigate  Enter Select  Esc Cancel"
     put(win, height - 2, 2, hint[: width - 3], pair(colors.DIM))
 
     set_cursor(0)

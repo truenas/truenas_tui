@@ -12,7 +12,6 @@ Version notes:
 
 import curses
 
-from truenas_tui.localization import TRANSLATE
 from truenas_tui.plugins.base import BasePlugin
 from truenas_tui.session import Session
 from truenas_tui.tui.dialogs import (
@@ -43,27 +42,25 @@ class ResetConfigPlugin(BasePlugin):
         # First confirmation
         if not confirm_dialog(
             stdscr,
-            TRANSLATE("Reset Configuration"),
-            TRANSLATE(
-                "This will ERASE all configuration and reset to defaults.\n"
-                "Are you absolutely sure?"
-            ),
-            yes_label=TRANSLATE("Yes, reset"),
-            no_label=TRANSLATE("Cancel"),
+            "Reset Configuration",
+            "This will ERASE all configuration and reset to defaults.\n"
+            "Are you absolutely sure?",
+            yes_label="Yes, reset",
+            no_label="Cancel",
         ):
             return
 
         # Second confirmation – type "RESET" to proceed
         typed = input_dialog(
             stdscr,
-            TRANSLATE("Confirm Reset"),
-            TRANSLATE("Type RESET to confirm (case-sensitive):"),
+            "Confirm Reset",
+            "Type RESET to confirm (case-sensitive):",
         )
         if typed != "RESET":
             message_dialog(
                 stdscr,
-                TRANSLATE("Cancelled"),
-                TRANSLATE("Configuration reset cancelled."),
+                "Cancelled",
+                "Configuration reset cancelled.",
             )
             return
 
@@ -71,11 +68,9 @@ class ResetConfigPlugin(BasePlugin):
             session.call("system.config.reset")
             message_dialog(
                 stdscr,
-                TRANSLATE("Reset"),
-                TRANSLATE(
-                    "Configuration reset initiated.\n"
-                    "The system will reboot with default settings."
-                ),
+                "Reset",
+                "Configuration reset initiated.\n"
+                "The system will reboot with default settings.",
             )
         except Exception as e:
             error_dialog(stdscr, e)

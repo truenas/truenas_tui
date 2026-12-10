@@ -27,7 +27,6 @@ __all__ = ("main",)
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from mock_session import MockSession
-from truenas_tui.localization import setup_locale
 from truenas_tui.main import print_ui_urls, tui_main
 from truenas_tui.tui import HardExit
 
@@ -44,7 +43,6 @@ def main():
     )
     args = parser.parse_args()
 
-    setup_locale("en")
     session = MockSession()
     if args.local:
         session.config.server = None  # instance attr shadows class attr

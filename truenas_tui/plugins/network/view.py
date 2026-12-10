@@ -11,7 +11,6 @@ The individual plugins are also items 1, 2 and 3 of the legacy --menu mode.
 
 import curses
 
-from truenas_tui.localization import TRANSLATE
 from truenas_tui.plugins.base import BasePlugin
 from truenas_tui.plugins.network_interface.view import NetworkInterfacePlugin
 from truenas_tui.plugins.network_settings.view import NetworkSettingsPlugin
@@ -40,13 +39,13 @@ class NetworkPlugin(BasePlugin):
             StaticRoutesPlugin(),
         ]
         options = [
-            TRANSLATE("Interface settings"),
-            TRANSLATE("Network settings"),
-            TRANSLATE("Static routes"),
+            "Interface settings",
+            "Network settings",
+            "Static routes",
         ]
         selected = 0
         while True:
-            choice = select_dialog(stdscr, TRANSLATE("Network"), options, selected)
+            choice = select_dialog(stdscr, "Network", options, selected)
             if choice is None:
                 break
             selected = choice

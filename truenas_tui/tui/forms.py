@@ -48,8 +48,6 @@ import curses
 from dataclasses import dataclass, field
 from typing import Any, Callable, Sequence
 
-from truenas_tui.localization import TRANSLATE
-
 from . import CTRL_D, ENTER_KEYS, HardExit, colors, edit_buffer, put, set_cursor
 from .colors import pair
 from .dialogs import draw_title, select_dialog
@@ -280,7 +278,7 @@ class Form:
                 else curses.A_NORMAL
             )
             if isinstance(f, BoolField):
-                text = TRANSLATE("Yes") if self._state[i] else TRANSLATE("No")
+                text = "Yes" if self._state[i] else "No"
             elif isinstance(f, ChoiceField):
                 chosen = (f.labels or f.choices)[self._state[i]] if f.choices else ""
                 text = f"< {chosen} >" if active else chosen
@@ -324,19 +322,19 @@ class Form:
                 stdscr,
                 btn_y,
                 4,
-                f"[ {TRANSLATE('Save')} ]",
+                "[ Save ]",
                 focus if cf == save_idx else curses.A_NORMAL,
             )
             put(
                 stdscr,
                 btn_y,
                 16,
-                f"[ {TRANSLATE('Cancel')} ]",
+                "[ Cancel ]",
                 focus if cf == save_idx + 1 else curses.A_NORMAL,
             )
 
         # Navigation hint
-        hint = TRANSLATE("Tab/↑↓: navigate   Enter: confirm   Esc: cancel")
+        hint = "Tab/↑↓: navigate   Enter: confirm   Esc: cancel"
         if sh > 2:
             put(stdscr, sh - 2, 2, hint[: sw - 3], pair(colors.DIM))
 

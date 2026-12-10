@@ -53,7 +53,6 @@ import time
 from types import FrameType
 
 from truenas_tui.console import KernelMessages, ui_urls
-from truenas_tui.localization import TRANSLATE
 from truenas_tui.plugins.base import BasePlugin
 from truenas_tui.plugins.tui_settings.view import TuiSettingsPlugin
 from truenas_tui.session import Session
@@ -279,7 +278,7 @@ class MainView:
         put(self.stdscr, 0, 0, header[:sw], pair(colors.HEADER) | curses.A_BOLD)
 
         if username == "root":
-            warn = " *** " + TRANSLATE("WARNING: You are logged in as root!") + " ***"
+            warn = " *** " + "WARNING: You are logged in as root!" + " ***"
             put(
                 self.stdscr,
                 1,
@@ -292,9 +291,9 @@ class MainView:
         # that the expect scripts look for. They read the URLs that main.py prints
         # before curses starts.
         if self._urls:
-            urls = f" {TRANSLATE('Web UI')}: {'   '.join(self._urls)}"
+            urls = f" Web UI: {'   '.join(self._urls)}"
         else:
-            urls = f" {TRANSLATE('Web UI')}: {TRANSLATE('No address. Check the network configuration.')}"
+            urls = " Web UI: No address. Check the network configuration."
         put(self.stdscr, self.header_rows() - 1, 0, urls[:sw], curses.A_BOLD)
 
     def header_rows(self) -> int:
@@ -386,10 +385,10 @@ class MainView:
 
         # Privilege indicator at the bottom of the pane
         if plugin.can_write(self.session.roles):
-            access_text = TRANSLATE("Access: Read/Write")
+            access_text = "Access: Read/Write"
             access_attr = pair(colors.SUCCESS) | curses.A_BOLD
         else:
-            access_text = TRANSLATE("Access: Read-only")
+            access_text = "Access: Read-only"
             access_attr = pair(colors.WARNING) | curses.A_BOLD
         put(self.stdscr, bottom, col, access_text[:content_w], access_attr)
 

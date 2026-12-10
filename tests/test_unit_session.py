@@ -30,8 +30,8 @@ class LocalConfig:
         return None
 
 
-def make_me(roles=None, language="en", tui_prefs=None):
-    attrs = {"preferences": {"language": language}}
+def make_me(roles=None, tui_prefs=None):
+    attrs = {}
     if tui_prefs is not None:
         attrs[TUI_PREFERENCES_KEY] = tui_prefs
     return {
@@ -189,17 +189,15 @@ def test_connect_local_creates_client():
 def test_fetch_metadata_sets_attrs():
     session = Session(MockConfig())
     mock_client = MagicMock()
-    me = make_me(roles={"FULL_ADMIN"}, language="fr")
+    me = make_me(roles={"FULL_ADMIN"})
     sysinfo = make_sysinfo(version="25.10.0", hostname="nas1")
-    mock_client.call.side_effect = [me, sysinfo, None]  # 3rd: auth.set_attribute
+    mock_client.call.side_effect = [me, sysinfo]
     session._client = mock_client
 
-    with patch("truenas_tui.session.setup_locale") as mock_locale:
-        session.fetch_metadata()
+    session.fetch_metadata()
 
     assert session.me["pw_name"] == "admin"
     assert session.system_info["hostname"] == "nas1"
-    mock_locale.assert_called_once_with("fr")
 
 
 def test_fetch_metadata_insufficient_role():
@@ -207,26 +205,11 @@ def test_fetch_metadata_insufficient_role():
     mock_client = MagicMock()
     me = make_me(roles={"SOME_CUSTOM_ROLE"})
     sysinfo = make_sysinfo()
-    mock_client.call.side_effect = [me, sysinfo]  # raises before auth.set_attribute
+    mock_client.call.side_effect = [me, sysinfo]
     session._client = mock_client
 
-    with patch("truenas_tui.session.setup_locale"), pytest.raises(PermissionError):
+    with pytest.raises(PermissionError):
         session.fetch_metadata()
-
-
-def test_fetch_metadata_locale_setup():
-    """setup_locale is called with the language from preferences."""
-    session = Session(MockConfig())
-    mock_client = MagicMock()
-    me = make_me(roles={"READONLY_ADMIN"}, language="de")
-    sysinfo = make_sysinfo()
-    mock_client.call.side_effect = [me, sysinfo, None]  # 3rd: auth.set_attribute
-    session._client = mock_client
-
-    with patch("truenas_tui.session.setup_locale") as mock_locale:
-        session.fetch_metadata()
-
-    mock_locale.assert_called_once_with("de")
 
 
 def test_call_delegates_to_client():
@@ -246,77 +229,22 @@ def test_tui_prefs_default_on_init():
     assert session.tui_prefs == TuiPreferences()
 
 
-def test_fetch_metadata_first_run_seeds_from_web_prefs():
-    """No tui_preferences key: language seeded from preferences.language and persisted."""
-    session = Session(MockConfig())
-    mock_client = MagicMock()
-    me = make_me(roles={"FULL_ADMIN"}, language="fr")
-    sysinfo = make_sysinfo()
-    mock_client.call.side_effect = [me, sysinfo, None]
-    session._client = mock_client
-
-    with patch("truenas_tui.session.setup_locale"):
-        session.fetch_metadata()
-
-    assert session.tui_prefs.language == "fr"
-    assert session.tui_prefs.theme == "default"
-    # auth.set_attribute was called (3rd call) with the serialised prefs
-    method, key, value = mock_client.call.call_args_list[2][0]
-    assert method == "auth.set_attribute"
-    assert key == TUI_PREFERENCES_KEY
-    assert value == {"language": "fr", "theme": "default", "startup_view": "sysinfo"}
-
-
-def test_fetch_metadata_first_run_writeback_failure_nonfatal():
-    """auth.set_attribute raises; no exception propagated; tui_prefs still set."""
-    session = Session(MockConfig())
-    mock_client = MagicMock()
-    me = make_me(roles={"FULL_ADMIN"}, language="en")
-    sysinfo = make_sysinfo()
-    mock_client.call.side_effect = [me, sysinfo, RuntimeError("API error")]
-    session._client = mock_client
-
-    with patch("truenas_tui.session.setup_locale"):
-        session.fetch_metadata()  # must not raise
-
-    assert session.tui_prefs.language == "en"
-
-
 def test_fetch_metadata_existing_tui_prefs_deserialized():
     """tui_preferences key present: from_dict used; auth.set_attribute NOT called."""
-    stored = {"language": "de", "theme": "dark", "startup_view": "menu"}
+    stored = {"theme": "dark", "startup_view": "menu"}
     session = Session(MockConfig())
     mock_client = MagicMock()
-    me = make_me(roles={"FULL_ADMIN"}, language="en", tui_prefs=stored)
+    me = make_me(roles={"FULL_ADMIN"}, tui_prefs=stored)
     sysinfo = make_sysinfo()
     mock_client.call.side_effect = [me, sysinfo]
     session._client = mock_client
 
-    with patch("truenas_tui.session.setup_locale"):
-        session.fetch_metadata()
+    session.fetch_metadata()
 
-    assert session.tui_prefs.language == "de"
     assert session.tui_prefs.theme == "dark"
     assert session.tui_prefs.startup_view == "menu"
     # Only 2 calls: auth.me and system.info; no auth.set_attribute
     assert mock_client.call.call_count == 2
-
-
-def test_fetch_metadata_setup_locale_uses_tui_prefs_language():
-    """setup_locale receives tui_prefs.language, not preferences.language."""
-    stored = {"language": "zh-hans", "theme": "default", "startup_view": "sysinfo"}
-    session = Session(MockConfig())
-    mock_client = MagicMock()
-    # Web UI prefs say 'en', but tui_prefs stores 'zh-hans'
-    me = make_me(roles={"FULL_ADMIN"}, language="en", tui_prefs=stored)
-    sysinfo = make_sysinfo()
-    mock_client.call.side_effect = [me, sysinfo]
-    session._client = mock_client
-
-    with patch("truenas_tui.session.setup_locale") as mock_locale:
-        session.fetch_metadata()
-
-    mock_locale.assert_called_once_with("zh-hans")
 
 
 def test_keepalive_starts_on_remote_connect():

@@ -10,7 +10,6 @@ API:
 
 import curses
 
-from truenas_tui.localization import TRANSLATE
 from truenas_tui.plugins.base import BasePlugin
 from truenas_tui.session import Session
 from truenas_tui.tui.dialogs import error_dialog, message_dialog
@@ -33,8 +32,8 @@ def show_onetime_password(
 
     message_dialog(
         stdscr,
-        TRANSLATE("One-Time Password"),
-        TRANSLATE(
+        "One-Time Password",
+        (
             'One-time password for "{u}":\n\n  {otp}\n\n'
             "This password can only be used once.\n"
             "Dialog closes automatically after {t} seconds."
@@ -55,9 +54,7 @@ class OnetimePasswordPlugin(BasePlugin):
     )
 
     def get_label(self, session: Session) -> str:
-        return TRANSLATE('Create one-time password for "{u}"').format(
-            u=session.username
-        )
+        return 'Create one-time password for "{u}"'.format(u=session.username)
 
     def run(self, stdscr: curses.window, session: Session) -> None:
         show_onetime_password(stdscr, session, session.username)

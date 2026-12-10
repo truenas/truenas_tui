@@ -13,7 +13,6 @@ API:
 import curses
 from typing import Any
 
-from truenas_tui.localization import TRANSLATE
 from truenas_tui.plugins.base import BasePlugin
 from truenas_tui.session import Session
 from truenas_tui.tui import ENTER_KEYS, colors, list_key, put, set_cursor
@@ -73,13 +72,13 @@ class StaticRoutesPlugin(BasePlugin):
     ) -> None:
         stdscr.erase()
         sh, sw = stdscr.getmaxyx()
-        title = TRANSLATE("Static Routes")
+        title = "Static Routes"
         stdscr.addstr(
             0, 0, f" {title} ".center(sw), pair(colors.HEADER) | curses.A_BOLD
         )
 
         if not routes:
-            put(stdscr, 2, 4, TRANSLATE("No static routes configured."))
+            put(stdscr, 2, 4, "No static routes configured.")
         else:
             # Header row
             hdr = f"  {'Destination':<22}  {'Gateway':<20}  Description"
@@ -99,7 +98,7 @@ class StaticRoutesPlugin(BasePlugin):
                 )
                 put(stdscr, row, 0, line[: sw - 1].ljust(sw - 1), attr)
 
-        hint = TRANSLATE("[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back")
+        hint = "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back"
         put(stdscr, sh - 1, 0, hint[:sw], pair(colors.HEADER))
         stdscr.refresh()
 
@@ -109,24 +108,24 @@ class StaticRoutesPlugin(BasePlugin):
         fields = [
             FormField(
                 key="destination",
-                label=TRANSLATE("Destination (CIDR)"),
+                label="Destination (CIDR)",
                 value=route.get("destination", ""),
             ),
             FormField(
                 key="gateway",
-                label=TRANSLATE("Gateway"),
+                label="Gateway",
                 value=route.get("gateway", ""),
             ),
             FormField(
                 key="description",
-                label=TRANSLATE("Description"),
+                label="Description",
                 value=route.get("description", ""),
             ),
         ]
         return Form(stdscr, title, fields).run()
 
     def add_route(self, stdscr: curses.window, session: Session) -> None:
-        result = self.route_form(stdscr, TRANSLATE("Add Static Route"), {})
+        result = self.route_form(stdscr, "Add Static Route", {})
         if result is None:
             return
         try:
@@ -137,7 +136,7 @@ class StaticRoutesPlugin(BasePlugin):
     def edit_route(
         self, stdscr: curses.window, session: Session, route: dict[str, Any]
     ) -> None:
-        result = self.route_form(stdscr, TRANSLATE("Edit Static Route"), route)
+        result = self.route_form(stdscr, "Edit Static Route", route)
         if result is None:
             return
         try:
@@ -151,8 +150,8 @@ class StaticRoutesPlugin(BasePlugin):
         dest = route.get("destination", "?")
         if confirm_dialog(
             stdscr,
-            TRANSLATE("Delete Route"),
-            TRANSLATE("Delete static route {dest}?").format(dest=dest),
+            "Delete Route",
+            "Delete static route {dest}?".format(dest=dest),
         ):
             try:
                 session.call("staticroute.delete", route["id"])
