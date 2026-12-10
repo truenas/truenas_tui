@@ -11,7 +11,7 @@ Layout (legacy --menu mode)::
   │    ...                       │                                           │
   │    9. Shutdown               │                                           │
   ├──────────────────────────────────────────────────────────────────────────┤
-  │ Enter an option from 1-9:  ↑↓ Navigate  Enter Select  ^D/q Quit         │
+  │ Enter an option from 1-9:  ↑↓ Navigate  r Refresh  ^D/q Quit            │
   └──────────────────────────────────────────────────────────────────────────┘
 
 Layout (default mode)::
@@ -34,11 +34,12 @@ Right-pane modes:
 Keyboard shortcuts:
   Legacy mode only:
     a number, then Enter – activate the menu item with that number, as in midcli
+    Enter   – draw the screen again, as midcli prints its prompt again
   Default mode only:
+    Enter   – activate selected item
     s       – open the TUI settings form
   Both modes:
     ↑ / ↓   – move selection
-    Enter   – activate selected item
     r       – refresh system info
     Esc     – return to system info view
     Ctrl+D / q – quit
@@ -137,6 +138,10 @@ class MainView:
             elif key == curses.KEY_DOWN:
                 self._info_mode = False
                 self.selected = min(len(self.plugins) - 1, self.selected + 1)
+            elif key in ENTER_KEYS and self._menu_mode and not self._typed:
+                # midcli prints its prompt again on a bare Enter. The QA expect script
+                # depends on this, so send the whole screen again.
+                self.stdscr.clearok(True)
             elif key in ENTER_KEYS:
                 self._info_mode = False
                 if self._typed:
@@ -392,9 +397,9 @@ class MainView:
         if self._menu_mode:
             prompt = f" Enter an option from 1-{len(self.plugins)}: {self._typed}"
             if self._info_mode:
-                keys = "↑↓/Enter Navigate/Select   r Refresh   ^D/q Quit"
+                keys = "↑↓ Navigate   r Refresh   ^D/q Quit"
             else:
-                keys = "↑↓ Navigate   Enter Select   r Refresh   Esc Info   ^D/q Quit"
+                keys = "↑↓ Navigate   r Refresh   Esc Info   ^D/q Quit"
             gap = sw - len(prompt) - len(keys)
             if gap < 1:
                 gap = 1

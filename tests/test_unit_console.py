@@ -9,7 +9,7 @@ import pytest
 from truenas_api_client.exc import ClientException
 
 from truenas_tui.console import KernelMessages, ui_urls
-from truenas_tui.main import connect
+from truenas_tui.main import connect, main
 
 
 def kernel_messages(console_level=4):
@@ -72,6 +72,24 @@ def test_connect_gives_up_after_the_retries():
     with patch("time.sleep"), pytest.raises(TimeoutError):
         connect(session)
     assert session.connect.call_count == 6
+
+
+@pytest.mark.parametrize("answer, shell", [("", True), (EOFError, False)])
+def test_recovery_shell_on_the_console(answer, shell):
+    """Enter opens the shell when middleware does not work. Ctrl+D exits instead."""
+    with (
+        patch("truenas_tui.main.connect", side_effect=ConnectionRefusedError()),
+        patch("truenas_tui.main.console.is_main_console", return_value=True),
+        patch("builtins.input", side_effect=[answer]),
+        patch("truenas_tui.main.console.spawn_shell") as spawn_shell,
+        patch("signal.signal"),
+    ):
+        if shell:
+            main([])
+        else:
+            with pytest.raises(SystemExit):
+                main([])
+    assert spawn_shell.called is shell
 
 
 def test_kernel_messages_skip_old_records(tmp_path):

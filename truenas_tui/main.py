@@ -20,7 +20,6 @@ default mode is used (arrow keys + Enter, no number labels).
 """
 
 import argparse
-import contextlib
 import curses
 import signal
 import sys
@@ -203,8 +202,10 @@ def main(argv: list[str] | None = None) -> None:
             # When middleware does not work, this shell is the only way in from the
             # console. When the shell exits, getty starts us again.
             print(f"Failed to connect to TrueNAS: {e}. Press Enter to open shell.")
-            with contextlib.suppress(EOFError):
+            try:
                 input()
+            except EOFError:
+                sys.exit(1)  # Ctrl+D exits, as in midcli.
             console.spawn_shell()
             return
         if not isinstance(e, FileNotFoundError):

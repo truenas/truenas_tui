@@ -1,14 +1,14 @@
 """
 Helpers for the tests that run the TUI in a pseudo-terminal with pexpect.
 
-wait_for_boot() and find_ip_addresses() copy the functions in ixnode/expect.py of
-api-ci-testbed, so that the tests use the same patterns as CI. Set TEST_TERM to run
-the TUI with a different terminal type, such as vt220 for the serial console.
+Set TEST_TERM to run the TUI with a different terminal type, such as vt220 for the
+serial console.
 """
 
 import ipaddress
 import os
 import sys
+import time
 
 import pexpect
 
@@ -20,8 +20,10 @@ __all__ = (
     "SCRIPT",
     "TIMEOUT",
     "find_ip_addresses",
+    "find_ip_addresses_once",
     "run_tests",
     "spawn",
+    "spawn_console",
     "spawn_mock",
     "wait_for_boot",
 )
@@ -56,24 +58,36 @@ def spawn_mock(local=False, menu=False, cols=80, rows=24):
     return spawn(*args, cols=cols, rows=rows)
 
 
-def wait_for_boot(start, timeout=10):
-    """Copy of ixnode wait_for_boot(). start() returns a new pexpect child."""
+def spawn_console(*args, cwd=None):
+    """Run python with args, and start it again each time it exits, as getty does."""
+    loop = f"import subprocess, sys\nwhile True:\n    subprocess.call([sys.executable, *{list(args)!r}])"
+    return spawn("-c", loop, cwd=cwd)
+
+
+# QA dependency. These copy ixnode/expect.py on the test_engineering branch of
+# api-ci-testbed, which QA uses. Keep them the same. Only the virsh spawn is changed.
+
+
+def wait_for_boot(start, timeout, initial_delay_secs=20):
+    """Wait for the specified virtual machine to boot an present the menu."""
     child = start()
+    # We may want to sleep past the initial GRUB menu
+    if initial_delay_secs:
+        time.sleep(initial_delay_secs)
+
+    # We send a return just in case we were late to the party
     child.sendline()
     index = child.expect(list(BOOT_PATTERNS), timeout=timeout)
     if index in [0, 1]:
-        child.close(force=True)
         return True
-    child.close(force=True)
-    raise TimeoutError("boot not detected")
+    raise TimeoutError("Failed to detect the system was booted")
 
 
-def find_ip_addresses(start, itimeout=5, timeout=30):
-    """Copy of ixnode find_ip_addresses(). start() returns a new pexpect child."""
+def find_ip_addresses_once(start, itimeout=5, timeout=30):
     ips = set()
     child = start()
     try:
-        child.sendline()
+        child.sendline(CTRL_D)
         while timeout > 0:
             index = child.expect(list(BOOT_PATTERNS), timeout=itimeout)
             timeout -= itimeout
@@ -82,13 +96,15 @@ def find_ip_addresses(start, itimeout=5, timeout=30):
                     child.sendline(CTRL_D)
                 else:
                     try:
-                        while child.expect(["http://", "https://"], timeout=1) in [
+                        while child.expect(
+                            ["http://", "https://"], timeout=itimeout
+                        ) in [
                             0,
                             1,
                         ]:
-                            i = child.expect([":"], timeout=1)
-                            timeout -= 2
-                            if i == 0:
+                            index = child.expect([":"], timeout=1)
+                            timeout -= itimeout + 1
+                            if index == 0:
                                 for line in child.before.decode("utf-8").split("\n"):
                                     addr = line.strip()
                                     try:
@@ -100,8 +116,24 @@ def find_ip_addresses(start, itimeout=5, timeout=30):
                     except pexpect.exceptions.TIMEOUT:
                         return list(ips)
     finally:
-        child.close(force=True)
-    return list(ips)
+        child.close()
+
+
+def find_ip_addresses(start, itimeout=5, timeout=100, retries=3):
+    """
+    Return a list of IP addresses as advertised on the console.
+
+    Once a HA system is configured this will no longer function
+    on the STANDBY node.
+    """
+    for i in range(retries, 0, -1):
+        try:
+            return find_ip_addresses_once(start, itimeout, timeout)
+        except Exception as e:
+            if i != 1:
+                continue
+            raise e from None
+    return None  # to Stop linter to complain even if this is not reached.
 
 
 def run_tests(tests, *args):

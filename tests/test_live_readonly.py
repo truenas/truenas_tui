@@ -18,21 +18,21 @@ from pexpect_helpers import (
     PKG_ROOT,
     find_ip_addresses,
     run_tests,
-    spawn,
+    spawn_console,
     wait_for_boot,
 )
 
 
 def start(config_path):
     """Return a function that runs the TUI against the server in config_path."""
-    return lambda: spawn(
-        "-m", "truenas_tui.main", "--config", config_path, timeout=20, cwd=PKG_ROOT
+    return lambda: spawn_console(
+        "-m", "truenas_tui.main", "--config", config_path, cwd=PKG_ROOT
     )
 
 
 def test_wait_for_boot(config_path):
     """ixnode wait_for_boot() detects our TUI as a booted system."""
-    result = wait_for_boot(start(config_path), timeout=20)
+    result = wait_for_boot(start(config_path), timeout=20, initial_delay_secs=0)
     assert result is True
 
 

@@ -103,7 +103,7 @@ and the one-time password item is hidden, as in midcli:
 │  ...                         │                                   │
 │  9. Shutdown                 │                                   │
 ├──────────────────────────────────────────────────────────────────┤
-│ Enter an option from 1-9: ↑↓/Enter Navigate/Select  ^D/q Quit   │
+│ Enter an option from 1-9: ↑↓ Navigate  r Refresh  ^D/q Quit      │
 └──────────────────────────────────────────────────────────────────┘
 ```
 
@@ -118,7 +118,7 @@ and the one-time password item is hidden, as in midcli:
 |-----|--------|
 | a number, then `Enter` | Activate that menu item, as in midcli (`--menu` mode only). `Backspace` corrects the number |
 | `↑` / `↓` | Move selection |
-| `Enter` | Activate selected item |
+| `Enter` | Activate selected item (default mode). In `--menu` mode it draws the screen again, as midcli prints its prompt again |
 | `r` | Force-refresh system info |
 | `s` | Open TUI Settings (default mode only) |
 | `Esc` | Return to system info view |
