@@ -5,25 +5,25 @@ Layout (legacy --menu mode)::
 
   ┌─ TrueNAS 25.10.0 - bobnas (192.168.1.108)  User: admin [READONLY_ADMIN] ─┐
   │ Menu                         │ Description / active plugin               │
-  │ ─────────────────────────── │ ──────────────────────────────────────── │
+  │ ──────────────────────────── │ ───────────────────────────────────────── │
   │ >  1. Network interfaces     │                                           │
   │    2. Network settings       │  <right pane – plugin desc or sysinfo>    │
   │    ...                       │                                           │
   │    9. Shutdown               │                                           │
   ├──────────────────────────────────────────────────────────────────────────┤
-  │ Enter an option from 1-9:  ↑↓ Navigate  r Refresh  ^D/q Quit            │
+  │ Enter an option from 1-9:  ↑↓ Navigate  r Refresh  ^D/q Quit             │
   └──────────────────────────────────────────────────────────────────────────┘
 
 Layout (default mode)::
 
   ┌─ TrueNAS 25.10.0 - bobnas (192.168.1.108)  User: admin [READONLY_ADMIN] ─┐
   │ Menu                         │ Description / active plugin               │
-  │ ─────────────────────────── │ ──────────────────────────────────────── │
+  │ ──────────────────────────── │ ───────────────────────────────────────── │
   │ >    Network interfaces      │                                           │
   │      Network settings        │  <right pane – plugin desc or sysinfo>    │
   │      ...                     │                                           │
   ├──────────────────────────────────────────────────────────────────────────┤
-  │ ↑↓ Navigate   Enter Select   r Refresh   Esc Info   ^D/q Quit           │
+  │ ↑↓ Navigate   Enter Select   r Refresh   Esc Info   ^D/q Quit            │
   └──────────────────────────────────────────────────────────────────────────┘
 
 Right-pane modes:
