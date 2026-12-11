@@ -33,6 +33,7 @@ class TestLinuxShellPlugin:
             patch("os.getuid", return_value=0),
             patch("pwd.getpwuid") as mock_pwd,
             patch("curses.endwin"),
+            patch("os.chdir"),
             patch("os.system") as mock_sys,
         ):
             mock_pwd.return_value = MagicMock(pw_shell=shell)
@@ -56,6 +57,7 @@ class TestLinuxShellPlugin:
             patch("os.getuid", return_value=0),
             patch("pwd.getpwuid") as mock_pwd,
             patch("curses.endwin"),
+            patch("os.chdir"),
             patch("os.system") as mock_sys,
         ):
             mock_pwd.return_value = MagicMock(pw_shell=unsafe)
@@ -68,10 +70,26 @@ class TestLinuxShellPlugin:
             patch("os.getuid", return_value=0),
             patch("pwd.getpwuid", side_effect=KeyError("unknown uid")),
             patch("curses.endwin"),
+            patch("os.chdir"),
             patch("os.system") as mock_sys,
         ):
             LinuxShellPlugin().run(stdscr, local_session)
 
+        mock_sys.assert_called_once_with("/usr/bin/zsh")
+
+    @pytest.mark.parametrize("error", [None, FileNotFoundError()])
+    def test_shell_starts_in_the_home_directory(self, error, local_session, stdscr):
+        user = MagicMock(pw_shell="/usr/bin/zsh", pw_dir="/root")
+        with (
+            patch("os.getuid", return_value=0),
+            patch("pwd.getpwuid", return_value=user),
+            patch("curses.endwin"),
+            patch("os.chdir", side_effect=error) as chdir,
+            patch("os.system") as mock_sys,
+        ):
+            LinuxShellPlugin().run(stdscr, local_session)
+
+        chdir.assert_called_once_with("/root")
         mock_sys.assert_called_once_with("/usr/bin/zsh")
 
     def test_menu_cleared_before_the_shell(self, local_session, stdscr):
@@ -82,6 +100,7 @@ class TestLinuxShellPlugin:
             patch("os.getuid", return_value=0),
             patch("pwd.getpwuid") as mock_pwd,
             patch("curses.endwin", side_effect=lambda: order.append("endwin")),
+            patch("os.chdir"),
             patch("os.system", side_effect=lambda s: order.append("system")),
         ):
             mock_pwd.return_value = MagicMock(pw_shell="/usr/bin/zsh")

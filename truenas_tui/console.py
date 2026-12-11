@@ -2,6 +2,7 @@
 Helpers for the console, where systemd starts truenas_tui as `cli --menu` on a getty.
 """
 
+import contextlib
 import os
 import pwd
 import signal
@@ -72,11 +73,18 @@ def is_main_console() -> bool:
 
 
 def spawn_shell() -> None:
-    """Run the login shell of the user, or zsh when it is not a known shell."""
+    """
+    Run the login shell of the user in their home directory. Use zsh when the shell is
+    not a known shell.
+    """
     try:
-        shell = pwd.getpwuid(os.getuid()).pw_shell
+        user = pwd.getpwuid(os.getuid())
     except Exception:
         shell = ""
+    else:
+        shell = user.pw_shell
+        with contextlib.suppress(OSError):
+            os.chdir(user.pw_dir)  # getty starts the menu in /.
     if shell not in SAFE_SHELLS:
         shell = "/usr/bin/zsh"
     os.system(shell)
