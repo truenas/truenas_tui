@@ -27,7 +27,7 @@ __all__ = ("main",)
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from mock_session import MockSession
-from truenas_tui.main import print_ui_urls, tui_main
+from truenas_tui.main import prepare_terminal, print_ui_urls, tui_main
 from truenas_tui.tui import HardExit
 
 
@@ -42,6 +42,7 @@ def main():
         "--menu", action="store_true", help="Enable legacy numbered menu mode"
     )
     args = parser.parse_args()
+    prepare_terminal()
 
     session = MockSession()
     if args.local:

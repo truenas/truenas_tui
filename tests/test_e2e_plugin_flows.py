@@ -281,3 +281,21 @@ class TestSignals:
             child.expect("Enter an option from 1-", timeout=TIMEOUT)
         finally:
             child.close(force=True)
+
+    def test_ctrl_c_does_nothing(self):
+        child = self.open_dialog()
+        try:
+            child.sendintr()
+            menu = child.expect(
+                [pexpect.TIMEOUT, "Enter an option from 1-", pexpect.EOF], timeout=2
+            )
+            assert menu == 0, "Ctrl+C closed the dialog"
+            child.send("\r")
+            child.expect("Enter an option from 1-", timeout=TIMEOUT)
+            child.sendintr()
+            child.send(CTRL_D)
+            child.expect(pexpect.EOF, timeout=5)
+            assert b"Traceback" not in child.before
+        finally:
+            child.close(force=True)
+        assert child.exitstatus == 0

@@ -44,7 +44,7 @@ from .plugins.onetime_password.view import OnetimePasswordPlugin
 from .plugins.power_control.view import PowerControlPlugin
 from .plugins.static_routes.view import StaticRoutesPlugin
 from .session import Session
-from .tui import HardExit
+from .tui import HardExit, set_signal_handler
 from .tui.colors import init_colors
 from .tui.main_view import MainView
 
@@ -57,6 +57,7 @@ __all__ = (
     "main_console",
     "menu_plugins",
     "parse_args",
+    "prepare_terminal",
     "print_ui_urls",
     "tui_main",
 )
@@ -179,6 +180,15 @@ def tui_main(
     MainView(stdscr, session, plugins, menu_mode, kernel_messages).run()
 
 
+def prepare_terminal() -> None:
+    """Set the signal handlers. The mock TUI of the tests also calls this."""
+    # Middleware sends SIGUSR1 to /usr/bin/cli, and the default action stops the
+    # process. Ctrl+C sends SIGINT. A shell that the menu starts gets the default
+    # actions again, because exec() does not keep a handler.
+    for signum in (signal.SIGUSR1, signal.SIGINT):
+        set_signal_handler(signum, lambda signum, frame: None)
+
+
 def connect(session: Session) -> None:
     """Connect. While middleware starts, try again 5 times, 2 seconds apart, as midcli does."""
     for _ in range(5):
@@ -199,8 +209,7 @@ def main(argv: list[str] | None = None) -> None:
     if not (os.isatty(0) and os.isatty(1)):
         # sshd runs the login shell with no terminal for "ssh host command".
         sys.exit("The menu needs a terminal. Use ssh -t.")
-    # Middleware sends SIGUSR1 to /usr/bin/cli. The default action stops the process.
-    signal.signal(signal.SIGUSR1, lambda signum, frame: None)
+    prepare_terminal()
     main_console = console.is_main_console()
     config = Config(args.config)
     session = Session(config)
