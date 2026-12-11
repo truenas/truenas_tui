@@ -1,14 +1,16 @@
 """
 Group 1 – Internal Logic: Network interface helper functions.
 
-Tests alias_str, parse_alias_entry, and aliases_to_payload directly,
+Tests alias_str, parse_alias and validate_alias_str directly,
 without curses or network.
 """
 
+import pytest
+
 from truenas_tui.plugins.network_interface.fields import (
     alias_str,
-    aliases_to_payload,
-    parse_alias_entry,
+    parse_alias,
+    validate_alias_str,
 )
 
 
@@ -40,115 +42,46 @@ class TestAliasStr:
         assert "/" not in result  # no spurious slash when no netmask
 
 
-class TestParseAliasEntrySuccess:
+class TestParseAlias:
     def test_valid_ipv4(self):
-        alias, err = parse_alias_entry("192.168.1.1/24")
-        assert err is None
+        alias = parse_alias("192.168.1.1/24")
         assert alias == {"type": "INET", "address": "192.168.1.1", "netmask": 24}
 
     def test_valid_ipv6(self):
-        alias, err = parse_alias_entry("::1/128")
-        assert err is None
+        alias = parse_alias("::1/128")
         assert alias == {"type": "INET6", "address": "::1", "netmask": 128}
 
     def test_full_ipv6_address(self):
-        alias, err = parse_alias_entry("2001:db8::1/64")
-        assert err is None
+        alias = parse_alias("2001:db8::1/64")
         assert alias["type"] == "INET6"
         assert alias["netmask"] == 64
 
     def test_ipv4_prefix_zero(self):
-        alias, err = parse_alias_entry("0.0.0.0/0")
-        assert err is None
-        assert alias["netmask"] == 0
+        assert parse_alias("0.0.0.0/0")["netmask"] == 0
 
     def test_ipv4_prefix_max(self):
-        alias, err = parse_alias_entry("192.168.1.1/32")
-        assert err is None
-        assert alias["netmask"] == 32
+        assert parse_alias("192.168.1.1/32")["netmask"] == 32
 
-    def test_ipv6_prefix_max(self):
-        alias, err = parse_alias_entry("::1/128")
-        assert err is None
-        assert alias["netmask"] == 128
-
-    def test_returns_tuple_of_two(self):
-        result = parse_alias_entry("10.0.0.1/8")
-        assert isinstance(result, tuple)
-        assert len(result) == 2
+    def test_ipv4_netmask(self):
+        assert parse_alias("10.0.0.1/255.255.0.0")["netmask"] == 16
 
 
-class TestParseAliasEntryErrors:
-    def test_no_slash_returns_error(self):
-        alias, err = parse_alias_entry("192.168.1.1")
-        assert alias is None
-        assert isinstance(err, str)
-        assert len(err) > 0
+class TestValidateAliasStr:
+    def test_valid(self):
+        assert validate_alias_str("10.0.0.1/8") is None
+        assert validate_alias_str("::1/128") is None
 
-    def test_non_numeric_prefix_returns_error(self):
-        alias, err = parse_alias_entry("192.168.1.1/abc")
-        assert alias is None
-        assert err is not None
-
-    def test_bad_ip_address_returns_error(self):
-        alias, err = parse_alias_entry("notanip/24")
-        assert alias is None
-        assert err is not None
-
-    def test_ipv4_prefix_too_large_returns_error(self):
-        alias, err = parse_alias_entry("10.0.0.1/33")
-        assert alias is None
-        assert err is not None
-
-    def test_ipv6_prefix_too_large_returns_error(self):
-        alias, err = parse_alias_entry("::1/129")
-        assert alias is None
-        assert err is not None
-
-    def test_negative_prefix_returns_error(self):
-        alias, err = parse_alias_entry("10.0.0.1/-1")
-        assert alias is None
-        assert err is not None
-
-    def test_empty_string_returns_error(self):
-        alias, err = parse_alias_entry("")
-        assert alias is None
-        assert err is not None
-
-
-class TestAliasesToPayload:
-    def test_empty_list_returns_empty(self):
-        assert aliases_to_payload([]) == []
-
-    def test_single_ipv4(self):
-        result = aliases_to_payload(["10.0.0.1/8"])
-        assert result == [{"type": "INET", "address": "10.0.0.1", "netmask": 8}]
-
-    def test_single_ipv6(self):
-        result = aliases_to_payload(["::1/128"])
-        assert result == [{"type": "INET6", "address": "::1", "netmask": 128}]
-
-    def test_multiple_mixed(self):
-        result = aliases_to_payload(["10.0.0.1/8", "::1/128"])
-        assert isinstance(result, list)
-        assert len(result) == 2
-        types = set()
-        for a in result:
-            types.add(a["type"])
-        assert types == {"INET", "INET6"}
-
-    def test_bad_entry_returns_error_string(self):
-        result = aliases_to_payload(["bad"])
-        assert isinstance(result, str)
-        assert len(result) > 0
-
-    def test_error_on_second_entry_returns_string(self):
-        # First entry valid, second invalid
-        result = aliases_to_payload(["10.0.0.1/8", "bad"])
-        assert isinstance(result, str)
-
-    def test_all_valid_entries_returns_list(self):
-        entries = ["10.0.0.1/8", "192.168.1.1/24", "172.16.0.1/12"]
-        result = aliases_to_payload(entries)
-        assert isinstance(result, list)
-        assert len(result) == 3
+    @pytest.mark.parametrize(
+        "entry",
+        [
+            "192.168.1.1",
+            "192.168.1.1/abc",
+            "notanip/24",
+            "10.0.0.1/33",
+            "::1/129",
+            "10.0.0.1/-1",
+            "",
+        ],
+    )
+    def test_invalid(self, entry):
+        assert validate_alias_str(entry)
