@@ -3,12 +3,12 @@ Group 1 – Internal Logic: the console helpers and the connection retries.
 """
 
 import os
-from unittest.mock import MagicMock, call, patch
+from unittest.mock import MagicMock, call, mock_open, patch
 
 import pytest
 from truenas_api_client.exc import ClientException
 
-from truenas_tui.console import KernelMessages, ui_urls
+from truenas_tui.console import KernelMessages, ui_urls, watch_kernel_messages
 from truenas_tui.main import connect, main
 
 
@@ -106,6 +106,30 @@ def test_kernel_messages_skip_old_records(tmp_path):
         assert kmsg._console_level == 8
     finally:
         os.close(kmsg.fd)
+
+
+@pytest.mark.parametrize(
+    "terminal, active, watched",
+    [
+        ("/dev/tty1", "tty0\n", True),
+        ("/dev/ttyS1", "tty1 ttyS1\n", True),
+        ("/dev/ttyS1", "tty0\n", False),
+        ("/dev/pts/0", "tty1 ttyS1\n", False),
+    ],
+)
+def test_kernel_messages_watched_on_kernel_consoles(terminal, active, watched):
+    with (
+        patch("sys.platform", "linux"),
+        patch("sys.stdout"),
+        patch("os.ttyname", return_value=terminal),
+        patch("builtins.open", mock_open(read_data=active)),
+        patch("signal.SIGRTMIN", 34, create=True),
+        patch("os.kill") as kill,
+        patch("truenas_tui.console.KernelMessages") as kmsg,
+    ):
+        result = watch_kernel_messages()
+    assert (result is kmsg.return_value) is watched
+    assert kill.called is watched
 
 
 def url_session(server, responses):

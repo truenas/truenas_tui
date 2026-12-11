@@ -125,14 +125,18 @@ class KernelMessages:
 
 def watch_kernel_messages() -> KernelMessages | None:
     """
-    On tty1, stop the systemd status messages and return the kernel messages to watch,
-    as midcli does. Return None on other terminals.
+    On tty1 or another kernel console, stop the systemd status messages and return the
+    kernel messages to watch. Return None on other terminals.
     """
     if sys.platform != "linux":
         return None
     try:
-        if os.ttyname(sys.stdout.fileno()) != "/dev/tty1":
-            return None
+        terminal = os.path.basename(os.ttyname(sys.stdout.fileno()))
+        # With no console= on the kernel command line, the list has tty0, not tty1.
+        if terminal != "tty1":
+            with open("/sys/class/tty/console/active") as f:
+                if terminal not in f.read().split():
+                    return None
         # SIGRTMIN+21 tells systemd to stop showing status messages on the console.
         os.kill(1, signal.SIGRTMIN + 21)
         return KernelMessages()
