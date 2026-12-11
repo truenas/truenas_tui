@@ -86,7 +86,7 @@ class Session:
                     pass  # reconnect (if needed) is handled inside call()
 
     def reconnect(self, failed_generation: int) -> None:
-        """Re-establish the remote connection if the generation hasn't changed."""
+        """Re-establish the connection if the generation hasn't changed."""
         with self._reconnect_lock:
             if self._reconnect_generation != failed_generation:
                 return  # another thread already reconnected
@@ -96,7 +96,10 @@ class Session:
                     old.__exit__(None, None, None)  # type: ignore[no-untyped-call]
                 except Exception:
                     pass
-            self.connect_remote(self.config)  # sets self._client on success
+            if self.config.server:
+                self.connect_remote(self.config)
+            else:
+                self.connect_local()
             self._reconnect_generation += 1
             self._last_call_time = time.monotonic()
 
@@ -144,7 +147,7 @@ class Session:
         try:
             return self.connected().call(method, *args, **kwargs)
         except ClientException as e:
-            if e.errno == errno.ECONNABORTED and self.config.server:
+            if e.errno == errno.ECONNABORTED:
                 self.reconnect(gen)
                 self._last_call_time = time.monotonic()
                 return self.connected().call(method, *args, **kwargs)

@@ -309,8 +309,11 @@ def test_close_stops_keepalive():
     assert session._keepalive_stop.is_set()
 
 
-def test_call_reconnects_on_econnaborted():
-    session = Session(MockConfig())
+@pytest.mark.parametrize(
+    "config, connect", [(MockConfig, "connect_remote"), (LocalConfig, "connect_local")]
+)
+def test_call_reconnects_on_econnaborted(config, connect):
+    session = Session(config())
 
     first_client = MagicMock()
     first_client.call.side_effect = ClientException(
@@ -321,28 +324,14 @@ def test_call_reconnects_on_econnaborted():
     second_client = MagicMock()
     second_client.call.return_value = {"result": "ok"}
 
-    def fake_connect_remote(cfg):
+    def fake_connect(*args):
         session._client = second_client
 
-    with patch.object(session, "connect_remote", side_effect=fake_connect_remote):
+    with patch.object(session, connect, side_effect=fake_connect):
         result = session.call("system.info")
 
     assert result == {"result": "ok"}
     assert session._reconnect_generation == 1
-
-
-def test_call_does_not_reconnect_for_local():
-    session = Session(LocalConfig())  # config.server is None
-    mock_client = MagicMock()
-    mock_client.call.side_effect = ClientException(
-        "connection aborted", errno.ECONNABORTED
-    )
-    session._client = mock_client
-
-    with pytest.raises(ClientException):
-        session.call("system.info")
-
-    assert session._reconnect_generation == 0
 
 
 def test_reconnect_generation_prevents_double_reconnect():
