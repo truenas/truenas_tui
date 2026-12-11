@@ -260,11 +260,8 @@ def input_dialog(
             break
         elif (moved := edit_buffer(buf, cursor, key)) is not None:
             cursor = moved
-        elif secret and 32 <= key <= 126:
-            # Secret fields: ASCII printable only (0x20–0x7e)
-            buf.insert(cursor, chr(key))
-            cursor += 1
-        elif not secret and 32 <= key < 256:
+        elif 32 <= key < (127 if secret else 256):
+            # A secret takes printable ASCII only (0x20–0x7e).
             buf.insert(cursor, chr(key))
             cursor += 1
 
