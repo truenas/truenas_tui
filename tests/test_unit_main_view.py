@@ -14,6 +14,7 @@ from truenas_api_client.exc import ClientException
 
 from main_view_helpers import make_plugin, make_session, make_view, run_with_patches
 from truenas_tui.tui import CTRL_D, HardExit
+from truenas_tui.tui.main_view import wrap_description
 
 
 @pytest.fixture(autouse=True)
@@ -400,6 +401,16 @@ def test_description_wraps_in_the_pane(stdscr):
     assert all(len(t) <= 38 for t in texts)
     assert texts[0].startswith("  • word")
     assert texts[1].startswith("    word")
+
+
+def test_wrap_description_joins_the_lines_of_a_paragraph():
+    text = "Erase all settings and reset to factory\ndefaults.\n\n  • One\n  • Two"
+    assert wrap_description(text, 80) == [
+        "Erase all settings and reset to factory defaults.",
+        "",
+        "  • One",
+        "  • Two",
+    ]
 
 
 def test_web_ui_urls_stay_when_middleware_does_not_respond(stdscr):

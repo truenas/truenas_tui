@@ -65,7 +65,13 @@ from .colors import pair
 from .dialogs import error_dialog
 from .system_info import INFO_REFRESH_SECS, draw_system_info
 
-__all__ = ("KMSG_REDRAW_SECS", "MENU_MAX_FRAC", "MENU_MIN", "MainView")
+__all__ = (
+    "KMSG_REDRAW_SECS",
+    "MENU_MAX_FRAC",
+    "MENU_MIN",
+    "MainView",
+    "wrap_description",
+)
 
 
 # Redraw this long after the first kernel message of a burst, so that a flood of
@@ -73,6 +79,24 @@ __all__ = ("KMSG_REDRAW_SECS", "MENU_MAX_FRAC", "MENU_MIN", "MainView")
 KMSG_REDRAW_SECS = 2
 MENU_MIN = 24
 MENU_MAX_FRAC = 0.55  # The midcli labels fit in 80 columns.
+
+
+def wrap_description(text: str, width: int) -> list[str]:
+    """Join the lines of each paragraph of text, and wrap the paragraphs to width."""
+    paragraphs: list[str] = []
+    for line in text.splitlines():
+        # A blank line, an indented line or a bullet point starts a new paragraph.
+        if paragraphs and paragraphs[-1] and line and not line.startswith((" ", "•")):
+            paragraphs[-1] += " " + line
+        else:
+            paragraphs.append(line)
+    lines: list[str] = []
+    for paragraph in paragraphs:
+        # Continue a bullet point under its text.
+        indent = " " * (len(paragraph) - len(paragraph.lstrip(" •")))
+        wrapped = textwrap.wrap(paragraph, max(width, 10), subsequent_indent=indent)
+        lines.extend(wrapped or [""])
+    return lines
 
 
 class MainView:
@@ -369,14 +393,7 @@ class MainView:
         plugin = self.plugins[self.selected]
         content_w = sw - left - 2
         col = left + 2
-        lines: list[str] = []
-        for paragraph in plugin.get_description().splitlines():
-            # Continue a bullet point under its text.
-            indent = " " * (len(paragraph) - len(paragraph.lstrip(" •")))
-            wrapped = textwrap.wrap(
-                paragraph, max(content_w, 10), subsequent_indent=indent
-            )
-            lines.extend(wrapped or [""])
+        lines = wrap_description(plugin.get_description(), content_w)
 
         title = f" {plugin.get_label(self.session)} "
         put(
