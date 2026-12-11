@@ -12,7 +12,19 @@ from .dialogs import confirm_dialog, draw_title, input_dialog, message_dialog
 if TYPE_CHECKING:
     from .forms import ListField
 
-__all__ = ("run_list_editor",)
+__all__ = ("ask_item", "run_list_editor")
+
+
+def ask_item(
+    stdscr: curses.window, f: "ListField", title: str, default: str = ""
+) -> str | None:
+    """Ask for an item. Return it when the item validator accepts it, or else None."""
+    val = input_dialog(stdscr, title, f"{title}:", default=default)
+    err = f.item_validator(val) if val is not None and f.item_validator else None
+    if err:
+        message_dialog(stdscr, "Error", err)
+        return None
+    return val
 
 
 def run_list_editor(
@@ -73,31 +85,18 @@ def run_list_editor(
         elif key == curses.KEY_DOWN and items:
             current = min(len(items) - 1, current + 1)
         elif key in (ord("a"), ord("A")):  # Add
-            val = input_dialog(stdscr, f"Add {f.item_label}", f"Enter {f.item_label}:")
+            val = ask_item(stdscr, f, f"Add {f.item_label}")
             if val is not None:
-                err = f.item_validator(val) if f.item_validator else None
-                if err:
-                    message_dialog(stdscr, "Error", err)
-                else:
-                    items.append(val)
-                    current = len(items) - 1
+                items.append(val)
+                current = len(items) - 1
         elif key in (ord("d"), ord("D")) and items:  # Delete
             if confirm_dialog(stdscr, "Confirm Delete", f'Delete "{items[current]}"?'):
                 del items[current]
                 current = max(0, min(current, len(items) - 1))
         elif key in ENTER_KEYS and items:  # Edit
-            val = input_dialog(
-                stdscr,
-                f"Edit {f.item_label}",
-                f"Edit {f.item_label}:",
-                default=items[current],
-            )
+            val = ask_item(stdscr, f, f"Edit {f.item_label}", items[current])
             if val is not None:
-                err = f.item_validator(val) if f.item_validator else None
-                if err:
-                    message_dialog(stdscr, "Error", err)
-                else:
-                    items[current] = val
+                items[current] = val
 
     set_cursor(1)
     return items
