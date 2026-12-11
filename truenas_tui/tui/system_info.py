@@ -53,7 +53,7 @@ def draw_system_info(
             else "",
         ),
         ("", ""),
-        ("Uptime", si.get("uptime", "")),
+        ("Uptime", si.get("uptime", "").split(".")[0]),  # Remove the microseconds.
         (
             "Load Average",
             fmt_load(si["loadavg"]) if si.get("loadavg") else "",
