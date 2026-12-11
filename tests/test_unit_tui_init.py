@@ -7,7 +7,7 @@ from unittest.mock import patch
 import pytest
 from truenas_api_client.exc import ValidationErrors
 
-from truenas_tui.tui import HardExit, format_error, set_cursor
+from truenas_tui.tui import HardExit, format_error, scroll_top, set_cursor
 
 
 def test_format_error_single_line():
@@ -95,3 +95,10 @@ def test_set_cursor_ignores_terminals_without_cursor_control():
     with patch("curses.curs_set", side_effect=curses.error("ERR")) as curs_set:
         set_cursor(0)
     curs_set.assert_called_once_with(0)
+
+
+def test_scroll_top_keeps_the_selection_on_the_screen():
+    assert scroll_top(0, 5, 10) == 0  # Already on the screen
+    assert scroll_top(0, 25, 10) == 16  # Down past the last row
+    assert scroll_top(16, 20, 10) == 16  # Up inside the screen
+    assert scroll_top(16, 3, 10) == 3  # Up past the first row

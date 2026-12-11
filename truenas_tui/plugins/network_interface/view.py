@@ -36,7 +36,7 @@ from truenas_tui.plugins.network_interface.fields import (
     is_failover_licensed,
 )
 from truenas_tui.session import Session
-from truenas_tui.tui import ENTER_KEYS, colors, list_key, put, set_cursor
+from truenas_tui.tui import ENTER_KEYS, colors, list_key, put, scroll_top, set_cursor
 from truenas_tui.tui.colors import pair
 from truenas_tui.tui.dialogs import confirm_dialog, error_dialog, message_dialog
 from truenas_tui.tui.forms import ChoiceField, Form, FormField, run_until_saved
@@ -63,6 +63,7 @@ class NetworkInterfacePlugin(BasePlugin):
 
     def run(self, stdscr: curses.window, session: Session) -> None:
         selected = 0
+        top = 0  # The first interface on the screen
         ifaces = None  # None → reload the list and status before drawing
         deadline: float | None = None  # When the applied changes roll back.
         pending = False
@@ -87,9 +88,8 @@ class NetworkInterfacePlugin(BasePlugin):
                 ifaces = None  # Load the interfaces as the rollback left them.
                 continue
 
-            self.draw_list(
-                stdscr, ifaces, selected, self.status_text(deadline, pending)
-            )
+            status = self.status_text(deadline, pending)
+            top = self.draw_list(stdscr, ifaces, selected, top, status)
             # Wake up each second to draw the countdown again.
             stdscr.timeout(1000 if deadline is not None else -1)
             key = stdscr.getch()
@@ -139,8 +139,10 @@ class NetworkInterfacePlugin(BasePlugin):
         stdscr: curses.window,
         ifaces: list[dict[str, Any]],
         selected: int,
+        top: int,
         status: str,
-    ) -> None:
+    ) -> int:
+        """Draw the list, and return the first interface on the screen."""
         stdscr.erase()
         sh, sw = stdscr.getmaxyx()
 
@@ -150,19 +152,21 @@ class NetworkInterfacePlugin(BasePlugin):
         if status:
             put(stdscr, 1, 2, status[: sw - 3], pair(colors.WARNING) | curses.A_BOLD)
 
-        list_top = 2 if status else 1
-        for i, iface in enumerate(ifaces):
-            row = list_top + i + 1
-            if row >= sh - 2:
-                break
+        first_row = 3 if status else 2
+        rows = max(1, sh - 2 - first_row)
+        top = scroll_top(top, selected, rows)
+        for i, iface in enumerate(ifaces[top : top + rows]):
             summary = iface_summary(iface)[: sw - 3]
-            attr = pair(colors.MENU_SELECTED) if i == selected else curses.A_NORMAL
-            put(stdscr, row, 2, f"{summary:<{sw - 4}}", attr)
+            attr = (
+                pair(colors.MENU_SELECTED) if top + i == selected else curses.A_NORMAL
+            )
+            put(stdscr, first_row + i, 2, f"{summary:<{sw - 4}}", attr)
 
         hint = "↑↓ Navigate  Enter Edit  n New  d Delete  a Apply  p Persist  q Back"
         put(stdscr, sh - 1, 0, hint[:sw], pair(colors.HEADER))
 
         stdscr.refresh()
+        return top
 
     def apply_changes(self, stdscr: curses.window, session: Session) -> None:
         try:

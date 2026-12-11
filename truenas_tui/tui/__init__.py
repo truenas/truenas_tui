@@ -12,6 +12,7 @@ __all__ = (
     "list_key",
     "put",
     "read_key",
+    "scroll_top",
     "set_cursor",
     "set_signal_handler",
 )
@@ -112,6 +113,14 @@ def edit_buffer(buf: list[str], cursor: int, key: int) -> int | None:
     else:
         return None
     return cursor
+
+
+def scroll_top(top: int, selected: int, rows: int) -> int:
+    """
+    Return the first item to draw in a list that shows rows items, so that the selected
+    item shows. top is the first item that the list showed before.
+    """
+    return max(min(top, selected), selected - rows + 1, 0)
 
 
 def list_key(key: int, selected: int, count: int) -> int:

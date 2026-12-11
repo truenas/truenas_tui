@@ -15,7 +15,7 @@ from typing import Any
 
 from truenas_tui.plugins.base import BasePlugin
 from truenas_tui.session import Session
-from truenas_tui.tui import ENTER_KEYS, colors, list_key, put, set_cursor
+from truenas_tui.tui import ENTER_KEYS, colors, list_key, put, scroll_top, set_cursor
 from truenas_tui.tui.colors import pair
 from truenas_tui.tui.dialogs import confirm_dialog, error_dialog
 from truenas_tui.tui.forms import Form, FormField, run_until_saved
@@ -38,6 +38,7 @@ class StaticRoutesPlugin(BasePlugin):
 
     def run(self, stdscr: curses.window, session: Session) -> None:
         selected = 0
+        top = 0  # The first route on the screen
         routes = None  # None → load the routes, at the start and after a change
         stdscr.keypad(True)
         set_cursor(0)
@@ -50,7 +51,7 @@ class StaticRoutesPlugin(BasePlugin):
                     error_dialog(stdscr, e)
                     return
 
-            self.draw_list(stdscr, routes, selected)
+            top = self.draw_list(stdscr, routes, selected, top)
             key = stdscr.getch()
 
             selected = list_key(key, selected, len(routes))
@@ -68,8 +69,13 @@ class StaticRoutesPlugin(BasePlugin):
                 routes = None
 
     def draw_list(
-        self, stdscr: curses.window, routes: list[dict[str, Any]], selected: int
-    ) -> None:
+        self,
+        stdscr: curses.window,
+        routes: list[dict[str, Any]],
+        selected: int,
+        top: int,
+    ) -> int:
+        """Draw the list, and return the first route on the screen."""
         stdscr.erase()
         sh, sw = stdscr.getmaxyx()
         title = "Static Routes"
@@ -81,20 +87,24 @@ class StaticRoutesPlugin(BasePlugin):
             # Header row
             hdr = f"  {'Destination':<22}  {'Gateway':<20}  Description"
             put(stdscr, 1, 0, hdr[:sw], curses.A_BOLD)
-            for i, route in enumerate(routes):
-                row = 2 + i
-                if row >= sh - 2:
-                    break
+            rows = max(1, sh - 4)
+            top = scroll_top(top, selected, rows)
+            for i, route in enumerate(routes[top : top + rows]):
                 dest = (route.get("destination") or "")[:22]
                 gw = (route.get("gateway") or "")[:20]
                 desc = route.get("description") or ""
                 line = f"  {dest:<22}  {gw:<20}  {desc}"
-                attr = pair(colors.MENU_SELECTED) if i == selected else curses.A_NORMAL
-                put(stdscr, row, 0, line[: sw - 1].ljust(sw - 1), attr)
+                attr = (
+                    pair(colors.MENU_SELECTED)
+                    if top + i == selected
+                    else curses.A_NORMAL
+                )
+                put(stdscr, 2 + i, 0, line[: sw - 1].ljust(sw - 1), attr)
 
         hint = "↑↓ Navigate  Enter Edit  a Add  d Delete  q Back"
         put(stdscr, sh - 1, 0, hint[:sw], pair(colors.HEADER))
         stdscr.refresh()
+        return top
 
     def route_form(
         self, stdscr: curses.window, title: str, route: dict[str, Any]

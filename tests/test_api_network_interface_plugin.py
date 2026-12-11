@@ -134,3 +134,22 @@ class TestHaLabels:
         on_b = self.fields(stdscr, "B")
         assert "You are on" not in on_b["_aliases"].help_text
         assert "You are on" in on_b["_failover_aliases"].help_text
+
+
+def drawn_text(win):
+    """All the text that the code wrote to win with addstr."""
+    text = ""
+    for call in win.addstr.call_args_list:
+        text += str(call.args[2]) + "\n"
+    return text
+
+
+class TestScroll:
+    def test_list_shows_a_selected_interface_below_the_screen(self, stdscr):
+        ifaces = []
+        for i in range(30):
+            ifaces.append({"name": f"vlan{i}", "type": "VLAN"})
+        with patch(f"{NI}.pair", return_value=0):
+            top = NetworkInterfacePlugin().draw_list(stdscr, ifaces, 25, 0, "")
+        assert "vlan25 " in drawn_text(stdscr)
+        assert top > 0
