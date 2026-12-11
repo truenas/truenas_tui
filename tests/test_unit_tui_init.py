@@ -1,8 +1,11 @@
 """Unit tests for truenas_tui/tui/__init__.py — format_error() and HardExit."""
 
+import curses
+from unittest.mock import patch
+
 import pytest
 
-from truenas_tui.tui import HardExit, format_error
+from truenas_tui.tui import HardExit, format_error, set_cursor
 
 
 def test_format_error_single_line():
@@ -83,3 +86,10 @@ def test_hard_exit_not_caught_by_except_exception():
 def test_hard_exit_can_be_raised_and_caught():
     with pytest.raises(HardExit):
         raise HardExit()
+
+
+def test_set_cursor_ignores_terminals_without_cursor_control():
+    """vt220 on the serial console: curs_set() fails."""
+    with patch("curses.curs_set", side_effect=curses.error("ERR")) as curs_set:
+        set_cursor(0)
+    curs_set.assert_called_once_with(0)

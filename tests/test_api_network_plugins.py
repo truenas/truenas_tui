@@ -6,22 +6,22 @@ form never renders to a real terminal.
 
 StaticRoutesPlugin has an inner while loop driven by stdscr.getch().  We
 control the loop by setting stdscr.getch.side_effect to an iterator that
-emits a key sequence ending in 'q'.  curses.curs_set and the color helper
-pair() are also patched to avoid terminal initialisation errors.
+emits a key sequence ending in 'q'.  The color helper pair() is also patched.
 """
 
+import curses
 from unittest.mock import MagicMock, patch
 
 from truenas_tui.plugins.network_settings.view import NetworkSettingsPlugin
 from truenas_tui.plugins.static_routes.view import StaticRoutesPlugin
 
-_NS = "truenas_tui.plugins.network_settings.view"
-_SR = "truenas_tui.plugins.static_routes.view"
+NS = "truenas_tui.plugins.network_settings.view"
+SR = "truenas_tui.plugins.static_routes.view"
 
 
 class TestNetworkSettingsPlugin:
     def test_reads_network_config_on_open(self, recording_session, stdscr):
-        with patch(f"{_NS}.Form") as MockForm, patch(f"{_NS}.message_dialog"):
+        with patch(f"{NS}.Form") as MockForm, patch(f"{NS}.message_dialog"):
             MockForm.return_value.run.return_value = None
             NetworkSettingsPlugin().run(stdscr, recording_session)
 
@@ -38,8 +38,8 @@ class TestNetworkSettingsPlugin:
             return m
 
         with (
-            patch(f"{_NS}.Form", side_effect=capture_form),
-            patch(f"{_NS}.message_dialog"),
+            patch(f"{NS}.Form", side_effect=capture_form),
+            patch(f"{NS}.message_dialog"),
         ):
             NetworkSettingsPlugin().run(stdscr, recording_session)
 
@@ -60,7 +60,7 @@ class TestNetworkSettingsPlugin:
             "nameserver2": "",
             "nameserver3": "",
         }
-        with patch(f"{_NS}.Form") as MockForm, patch(f"{_NS}.message_dialog"):
+        with patch(f"{NS}.Form") as MockForm, patch(f"{NS}.message_dialog"):
             MockForm.return_value.run.return_value = updated
             NetworkSettingsPlugin().run(stdscr, recording_session)
 
@@ -69,7 +69,7 @@ class TestNetworkSettingsPlugin:
         assert args[0] == updated
 
     def test_cancel_skips_update(self, recording_session, stdscr):
-        with patch(f"{_NS}.Form") as MockForm, patch(f"{_NS}.message_dialog"):
+        with patch(f"{NS}.Form") as MockForm, patch(f"{NS}.message_dialog"):
             MockForm.return_value.run.return_value = None
             NetworkSettingsPlugin().run(stdscr, recording_session)
 
@@ -77,8 +77,8 @@ class TestNetworkSettingsPlugin:
 
     def test_success_message_shown_after_save(self, recording_session, stdscr):
         with (
-            patch(f"{_NS}.Form") as MockForm,
-            patch(f"{_NS}.message_dialog") as mock_msg,
+            patch(f"{NS}.Form") as MockForm,
+            patch(f"{NS}.message_dialog") as mock_msg,
         ):
             MockForm.return_value.run.return_value = {"hostname": "x"}
             NetworkSettingsPlugin().run(stdscr, recording_session)
@@ -86,24 +86,22 @@ class TestNetworkSettingsPlugin:
         mock_msg.assert_called_once()
 
 
-def _run_static_routes(plugin, stdscr, session, keys):
+def run_static_routes(plugin, stdscr, session, keys):
     """
     Run StaticRoutesPlugin.run() with a controlled key sequence.
 
-    curses.curs_set and the pair() color helper are patched to avoid
-    terminal errors.  keys is a list of integer key codes; 'q' (27 / ord('q'))
-    must appear last to exit the loop.
+    The pair() color helper is patched.  keys is a list of integer key codes;
+    'q' (27 / ord('q')) must appear last to exit the loop.
     """
     stdscr.getch.side_effect = iter(keys)
     with (
-        patch("curses.curs_set"),
-        patch(f"{_SR}.pair", return_value=0),
-        patch(f"{_SR}.colors"),
+        patch(f"{SR}.pair", return_value=0),
+        patch(f"{SR}.colors"),
     ):
         plugin.run(stdscr, session)
 
 
-def _session_with_route(route=None):
+def session_with_route(route=None):
     """RecordingMockSession pre-loaded with one static route."""
     from mock_session import RecordingMockSession
 
@@ -118,16 +116,25 @@ def _session_with_route(route=None):
 
 class TestStaticRoutesPlugin:
     def test_queries_routes_on_open(self, recording_session, stdscr):
-        _run_static_routes(
+        run_static_routes(
             StaticRoutesPlugin(), stdscr, recording_session, keys=[ord("q")]
         )
         assert recording_session.was_called("staticroute.query")
 
+    def test_loads_routes_only_at_open_and_after_a_change(self, stdscr):
+        """Moving the selection does not call middleware. A change loads again."""
+        session = session_with_route()
+        plugin = StaticRoutesPlugin()
+        keys = [curses.KEY_DOWN, curses.KEY_UP] * 20 + [ord("a"), ord("q")]
+        with patch.object(plugin, "add_route"):
+            run_static_routes(plugin, stdscr, session, keys=keys)
+        assert len(session.called_with("staticroute.query")) == 2
+
     def test_add_route_calls_create(self, stdscr):
         session = (
-            _session_with_route.__func__()
-            if hasattr(_session_with_route, "__func__")
-            else _session_with_route()
+            session_with_route.__func__()
+            if hasattr(session_with_route, "__func__")
+            else session_with_route()
         )
         from mock_session import RecordingMockSession
 
@@ -137,9 +144,9 @@ class TestStaticRoutesPlugin:
             "gateway": "192.168.0.1",
             "description": "vpn",
         }
-        with patch(f"{_SR}.Form") as MockForm, patch(f"{_SR}.message_dialog"):
+        with patch(f"{SR}.Form") as MockForm, patch(f"{SR}.error_dialog"):
             MockForm.return_value.run.return_value = new_route
-            _run_static_routes(
+            run_static_routes(
                 StaticRoutesPlugin(), stdscr, session, keys=[ord("a"), ord("q")]
             )
 
@@ -151,9 +158,9 @@ class TestStaticRoutesPlugin:
         from mock_session import RecordingMockSession
 
         session = RecordingMockSession()
-        with patch(f"{_SR}.Form") as MockForm:
+        with patch(f"{SR}.Form") as MockForm:
             MockForm.return_value.run.return_value = None
-            _run_static_routes(
+            run_static_routes(
                 StaticRoutesPlugin(), stdscr, session, keys=[ord("a"), ord("q")]
             )
 
@@ -166,12 +173,12 @@ class TestStaticRoutesPlugin:
             "gateway": "192.168.1.1",
             "description": "",
         }
-        session = _session_with_route(route)
+        session = session_with_route(route)
         with (
-            patch(f"{_SR}.confirm_dialog", return_value=True),
-            patch(f"{_SR}.message_dialog"),
+            patch(f"{SR}.confirm_dialog", return_value=True),
+            patch(f"{SR}.error_dialog"),
         ):
-            _run_static_routes(
+            run_static_routes(
                 StaticRoutesPlugin(), stdscr, session, keys=[ord("d"), ord("q")]
             )
 
@@ -186,9 +193,9 @@ class TestStaticRoutesPlugin:
             "gateway": "192.168.1.1",
             "description": "",
         }
-        session = _session_with_route(route)
-        with patch(f"{_SR}.confirm_dialog", return_value=False):
-            _run_static_routes(
+        session = session_with_route(route)
+        with patch(f"{SR}.confirm_dialog", return_value=False):
+            run_static_routes(
                 StaticRoutesPlugin(), stdscr, session, keys=[ord("d"), ord("q")]
             )
 
@@ -196,7 +203,7 @@ class TestStaticRoutesPlugin:
 
     def test_delete_on_empty_list_no_delete(self, recording_session, stdscr):
         # Empty route list — 'd' key should do nothing
-        _run_static_routes(
+        run_static_routes(
             StaticRoutesPlugin(), stdscr, recording_session, keys=[ord("d"), ord("q")]
         )
         assert not recording_session.was_called("staticroute.delete")
@@ -208,15 +215,15 @@ class TestStaticRoutesPlugin:
             "gateway": "192.168.1.1",
             "description": "old",
         }
-        session = _session_with_route(route)
+        session = session_with_route(route)
         updated = {
             "destination": "10.0.0.0/8",
             "gateway": "10.0.0.1",
             "description": "updated",
         }
-        with patch(f"{_SR}.Form") as MockForm, patch(f"{_SR}.message_dialog"):
+        with patch(f"{SR}.Form") as MockForm, patch(f"{SR}.error_dialog"):
             MockForm.return_value.run.return_value = updated
-            _run_static_routes(
+            run_static_routes(
                 StaticRoutesPlugin(), stdscr, session, keys=[ord("\n"), ord("q")]
             )
 
@@ -232,17 +239,17 @@ class TestStaticRoutesPlugin:
             "gateway": "192.168.1.1",
             "description": "",
         }
-        session = _session_with_route(route)
-        with patch(f"{_SR}.Form") as MockForm:
+        session = session_with_route(route)
+        with patch(f"{SR}.Form") as MockForm:
             MockForm.return_value.run.return_value = None
-            _run_static_routes(
+            run_static_routes(
                 StaticRoutesPlugin(), stdscr, session, keys=[ord("\n"), ord("q")]
             )
 
         assert not session.was_called("staticroute.update")
 
     def test_esc_exits_loop(self, recording_session, stdscr):
-        _run_static_routes(
+        run_static_routes(
             StaticRoutesPlugin(), stdscr, recording_session, keys=[27]
         )  # ESC
         # Just verify it completed (no StopIteration / hang)

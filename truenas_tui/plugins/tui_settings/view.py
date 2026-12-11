@@ -1,25 +1,27 @@
 import curses
 from dataclasses import asdict
 
-from truenas_tui.localization import TRANSLATE, setup_locale
 from truenas_tui.plugins.base import BasePlugin
 from truenas_tui.session import Session
-from truenas_tui.tui import format_error
 from truenas_tui.tui.colors import init_colors
-from truenas_tui.tui.dialogs import message_dialog
+from truenas_tui.tui.dialogs import error_dialog, message_dialog
 from truenas_tui.tui.forms import ChoiceField, Form, SectionField
 from truenas_tui.tui_preferences import (
-    LANGUAGES,
     TUI_PREFERENCES_KEY,
     VALID_STARTUP_VIEWS,
     VALID_THEMES,
     TuiPreferences,
 )
 
-_THEME_CHOICES = sorted(VALID_THEMES)
-_STARTUP_CHOICES = sorted(VALID_STARTUP_VIEWS)
-_LANG_CODES = list(LANGUAGES)
-_LANG_LABELS = list(LANGUAGES.values())
+__all__ = (
+    "STARTUP_CHOICES",
+    "THEME_CHOICES",
+    "TuiSettingsPlugin",
+)
+
+
+THEME_CHOICES = tuple(sorted(VALID_THEMES))
+STARTUP_CHOICES = tuple(sorted(VALID_STARTUP_VIEWS))
 
 
 class TuiSettingsPlugin(BasePlugin):
@@ -27,8 +29,7 @@ class TuiSettingsPlugin(BasePlugin):
     DESCRIPTION = (
         "Customise the TrueNAS TUI for your user account.\n\n"
         "  • Theme: default (blue), dark (green), high-contrast\n"
-        "  • Startup view: system info pane or menu description\n"
-        "  • Language\n\n"
+        "  • Startup view: system info pane or menu description\n\n"
         "Settings are saved to your account and persist across\n"
         "sessions on any client."
     )
@@ -36,31 +37,23 @@ class TuiSettingsPlugin(BasePlugin):
     def run(self, stdscr: curses.window, session: Session) -> None:
         p = session.tui_prefs
         fields = [
-            SectionField(key="", label=TRANSLATE("Appearance")),
+            SectionField(key="", label="Appearance"),
             ChoiceField(
                 key="theme",
-                label=TRANSLATE("Theme"),
-                choices=_THEME_CHOICES,
-                value=_THEME_CHOICES.index(p.theme),
+                label="Theme",
+                choices=THEME_CHOICES,
+                value=THEME_CHOICES.index(p.theme),
             ),
-            SectionField(key="", label=TRANSLATE("Startup")),
+            SectionField(key="", label="Startup"),
             ChoiceField(
                 key="startup_view",
-                label=TRANSLATE("Startup view"),
-                choices=_STARTUP_CHOICES,
-                value=_STARTUP_CHOICES.index(p.startup_view),
-            ),
-            SectionField(key="", label=TRANSLATE("Locale")),
-            ChoiceField(
-                key="language",
-                label=TRANSLATE("Language"),
-                choices=_LANG_CODES,
-                labels=_LANG_LABELS,
-                value=_LANG_CODES.index(p.language),
+                label="Startup view",
+                choices=STARTUP_CHOICES,
+                value=STARTUP_CHOICES.index(p.startup_view),
             ),
         ]
 
-        result = Form(stdscr, TRANSLATE("Text UI settings"), fields).run()
+        result = Form(stdscr, "Text UI settings", fields).run()
         if result is None:
             return
 
@@ -68,21 +61,16 @@ class TuiSettingsPlugin(BasePlugin):
         try:
             session.call("auth.set_attribute", TUI_PREFERENCES_KEY, asdict(new_prefs))
         except Exception as e:
-            message_dialog(stdscr, TRANSLATE("Error"), format_error(e))
+            error_dialog(stdscr, e)
             return
 
         # Session prefs and side effects only after successful persist
         session.tui_prefs = new_prefs
-        if new_prefs.language != p.language:
-            setup_locale(new_prefs.language)
         if new_prefs.theme != p.theme:
             init_colors(new_prefs.theme)
 
         message_dialog(
             stdscr,
-            TRANSLATE("Settings Saved"),
-            TRANSLATE(
-                "TUI preferences saved.\n"
-                "Theme and locale changes take effect immediately."
-            ),
+            "Settings Saved",
+            "TUI preferences saved.\nTheme changes take effect immediately.",
         )

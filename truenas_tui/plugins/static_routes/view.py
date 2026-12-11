@@ -13,13 +13,14 @@ API:
 import curses
 from typing import Any
 
-from truenas_tui.localization import TRANSLATE
 from truenas_tui.plugins.base import BasePlugin
 from truenas_tui.session import Session
-from truenas_tui.tui import HardExit, colors, format_error
+from truenas_tui.tui import ENTER_KEYS, colors, list_key, put, set_cursor
 from truenas_tui.tui.colors import pair
-from truenas_tui.tui.dialogs import confirm_dialog, message_dialog
+from truenas_tui.tui.dialogs import confirm_dialog, error_dialog
 from truenas_tui.tui.forms import Form, FormField
+
+__all__ = ("StaticRoutesPlugin",)
 
 
 class StaticRoutesPlugin(BasePlugin):
@@ -37,59 +38,49 @@ class StaticRoutesPlugin(BasePlugin):
 
     def run(self, stdscr: curses.window, session: Session) -> None:
         selected = 0
+        routes = None  # None → load the routes, at the start and after a change
         stdscr.keypad(True)
-        curses.curs_set(0)
+        set_cursor(0)
 
         while True:
-            try:
-                routes = session.call("staticroute.query")
-            except Exception as e:
-                message_dialog(stdscr, TRANSLATE("Error"), format_error(e))
-                return
+            if routes is None:
+                try:
+                    routes = session.call("staticroute.query")
+                except Exception as e:
+                    error_dialog(stdscr, e)
+                    return
 
-            self._draw_list(stdscr, routes, selected)
+            self.draw_list(stdscr, routes, selected)
             key = stdscr.getch()
 
-            if key == 4:
-                raise HardExit()
-            elif key in (27, ord("q")):
+            selected = list_key(key, selected, len(routes))
+            if key in (27, ord("q")):
                 return
-            elif key == curses.KEY_UP:
-                selected = max(0, selected - 1)
-            elif key == curses.KEY_DOWN:
-                selected = min(max(len(routes) - 1, 0), selected + 1)
-            elif key in (ord("\n"), ord("\r"), curses.KEY_ENTER):
-                if routes:
-                    self._edit_route(stdscr, session, routes[selected])
+            elif key in ENTER_KEYS and routes:
+                self.edit_route(stdscr, session, routes[selected])
+                routes = None
             elif key == ord("a"):
-                self._add_route(stdscr, session)
-            elif key == ord("d"):
-                if routes:
-                    self._delete_route(stdscr, session, routes[selected])
-                    selected = max(0, selected - 1)
+                self.add_route(stdscr, session)
+                routes = None
+            elif key == ord("d") and routes:
+                self.delete_route(stdscr, session, routes[selected])
+                selected = max(0, selected - 1)
+                routes = None
 
-    def _draw_list(
+    def draw_list(
         self, stdscr: curses.window, routes: list[dict[str, Any]], selected: int
     ) -> None:
         stdscr.erase()
         sh, sw = stdscr.getmaxyx()
-        title = TRANSLATE("Static Routes")
-        stdscr.addstr(
-            0, 0, f" {title} ".center(sw), pair(colors.HEADER) | curses.A_BOLD
-        )
+        title = "Static Routes"
+        stdscr.addstr(0, 0, f" {title} ".center(sw), pair(colors.HEADER))
 
         if not routes:
-            try:
-                stdscr.addstr(2, 4, TRANSLATE("No static routes configured."))
-            except curses.error:
-                pass
+            put(stdscr, 2, 4, "No static routes configured.")
         else:
             # Header row
             hdr = f"  {'Destination':<22}  {'Gateway':<20}  Description"
-            try:
-                stdscr.addstr(1, 0, hdr[:sw], curses.A_BOLD)
-            except curses.error:
-                pass
+            put(stdscr, 1, 0, hdr[:sw], curses.A_BOLD)
             for i, route in enumerate(routes):
                 row = 2 + i
                 if row >= sh - 2:
@@ -98,75 +89,65 @@ class StaticRoutesPlugin(BasePlugin):
                 gw = (route.get("gateway") or "")[:20]
                 desc = route.get("description") or ""
                 line = f"  {dest:<22}  {gw:<20}  {desc}"
-                attr = (
-                    pair(colors.MENU_SELECTED) | curses.A_BOLD
-                    if i == selected
-                    else curses.A_NORMAL
-                )
-                try:
-                    stdscr.addstr(row, 0, line[: sw - 1].ljust(sw - 1), attr)
-                except curses.error:
-                    pass
+                attr = pair(colors.MENU_SELECTED) if i == selected else curses.A_NORMAL
+                put(stdscr, row, 0, line[: sw - 1].ljust(sw - 1), attr)
 
-        hint = TRANSLATE("[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back")
-        try:
-            stdscr.addstr(sh - 1, 0, hint[:sw], pair(colors.HEADER))
-        except curses.error:
-            pass
+        hint = "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back"
+        put(stdscr, sh - 1, 0, hint[:sw], pair(colors.HEADER))
         stdscr.refresh()
 
-    def _route_form(
+    def route_form(
         self, stdscr: curses.window, title: str, route: dict[str, Any]
     ) -> dict[str, Any] | None:
         fields = [
             FormField(
                 key="destination",
-                label=TRANSLATE("Destination (CIDR)"),
+                label="Destination (CIDR)",
                 value=route.get("destination", ""),
             ),
             FormField(
                 key="gateway",
-                label=TRANSLATE("Gateway"),
+                label="Gateway",
                 value=route.get("gateway", ""),
             ),
             FormField(
                 key="description",
-                label=TRANSLATE("Description"),
+                label="Description",
                 value=route.get("description", ""),
             ),
         ]
         return Form(stdscr, title, fields).run()
 
-    def _add_route(self, stdscr: curses.window, session: Session) -> None:
-        result = self._route_form(stdscr, TRANSLATE("Add Static Route"), {})
+    def add_route(self, stdscr: curses.window, session: Session) -> None:
+        result = self.route_form(stdscr, "Add Static Route", {})
         if result is None:
             return
         try:
             session.call("staticroute.create", result)
         except Exception as e:
-            message_dialog(stdscr, TRANSLATE("Error"), format_error(e))
+            error_dialog(stdscr, e)
 
-    def _edit_route(
+    def edit_route(
         self, stdscr: curses.window, session: Session, route: dict[str, Any]
     ) -> None:
-        result = self._route_form(stdscr, TRANSLATE("Edit Static Route"), route)
+        result = self.route_form(stdscr, "Edit Static Route", route)
         if result is None:
             return
         try:
             session.call("staticroute.update", route["id"], result)
         except Exception as e:
-            message_dialog(stdscr, TRANSLATE("Error"), format_error(e))
+            error_dialog(stdscr, e)
 
-    def _delete_route(
+    def delete_route(
         self, stdscr: curses.window, session: Session, route: dict[str, Any]
     ) -> None:
         dest = route.get("destination", "?")
         if confirm_dialog(
             stdscr,
-            TRANSLATE("Delete Route"),
-            TRANSLATE("Delete static route {dest}?").format(dest=dest),
+            "Delete Route",
+            "Delete static route {dest}?".format(dest=dest),
         ):
             try:
                 session.call("staticroute.delete", route["id"])
             except Exception as e:
-                message_dialog(stdscr, TRANSLATE("Error"), format_error(e))
+                error_dialog(stdscr, e)

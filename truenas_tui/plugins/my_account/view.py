@@ -25,21 +25,23 @@ import subprocess
 import textwrap
 from urllib.parse import parse_qs, urlparse
 
-from truenas_tui.localization import TRANSLATE
 from truenas_tui.plugins.base import BasePlugin
 from truenas_tui.plugins.onetime_password.view import show_onetime_password
 from truenas_tui.session import Session
-from truenas_tui.tui import HardExit, colors, format_error
+from truenas_tui.tui import CTRL_D, ENTER_KEYS, HardExit, colors, list_key, put
 from truenas_tui.tui.colors import pair
 from truenas_tui.tui.dialogs import (
     confirm_dialog,
+    error_dialog,
     input_dialog,
     message_dialog,
     new_password_dialog,
 )
 
+__all__ = ("MyAccountPlugin", "extract_secret", "find_qr_tool", "render_qr")
 
-def _find_qr_tool() -> str | None:
+
+def find_qr_tool() -> str | None:
     """Return path to a terminal QR code tool, or None if unavailable."""
     for name in ("qr", "qrcode-terminal"):
         path = shutil.which(name)
@@ -48,7 +50,7 @@ def _find_qr_tool() -> str | None:
     return None
 
 
-def _render_qr(uri: str, tool_path: str) -> str | None:
+def render_qr(uri: str, tool_path: str) -> str | None:
     """Run QR tool and return its stdout, or None on failure.
 
     The URI is passed via stdin (not as a command-line argument) to avoid
@@ -70,7 +72,7 @@ def _render_qr(uri: str, tool_path: str) -> str | None:
     return None
 
 
-def _extract_secret(uri: str) -> str:
+def extract_secret(uri: str) -> str:
     """Extract base32 secret from an otpauth:// URI."""
     try:
         return parse_qs(urlparse(uri).query).get("secret", [""])[0]
@@ -94,7 +96,7 @@ class MyAccountPlugin(BasePlugin):
         try:
             me = session.call("auth.me")
         except Exception as e:
-            message_dialog(stdscr, TRANSLATE("Error"), format_error(e))
+            error_dialog(stdscr, e)
             return
 
         username = me.get("pw_name", session.username)
@@ -112,7 +114,7 @@ class MyAccountPlugin(BasePlugin):
                 if not r.endswith("_READ"):
                     kept.append(r)
             roles = kept
-        roles_str = ", ".join(roles) if roles else TRANSLATE("(none)")
+        roles_str = ", ".join(roles) if roles else "(none)"
 
         info_rows: list[tuple[str, str]] = [("Username", username)]
         if full_name:
@@ -123,67 +125,55 @@ class MyAccountPlugin(BasePlugin):
                 ("Source", source),
                 (
                     "2FA",
-                    TRANSLATE("Enabled")
-                    if two_fa_configured
-                    else TRANSLATE("Disabled"),
+                    "Enabled" if two_fa_configured else "Disabled",
                 ),
                 ("Roles", roles_str),
             ]
         )
 
-        qr_tool = _find_qr_tool()
+        qr_tool = find_qr_tool()
         actions: list[tuple[str, bool]] = [
-            (TRANSLATE("Change password"), is_local),
-            (TRANSLATE("Generate one-time password"), True),
+            ("Change password", is_local),
+            ("Generate one-time password", True),
         ]
         if not two_fa_configured:
-            actions.append(
-                (TRANSLATE("Set up two-factor authentication"), qr_tool is not None)
-            )
+            actions.append(("Set up two-factor authentication", qr_tool is not None))
         else:
-            actions.append((TRANSLATE("Renew two-factor secret"), qr_tool is not None))
-            actions.append((TRANSLATE("Disable two-factor authentication"), True))
+            actions.append(("Renew two-factor secret", qr_tool is not None))
+            actions.append(("Disable two-factor authentication", True))
 
         selected = 0
         stdscr.keypad(True)
-        stdscr.timeout(-1)
 
         while True:
-            self._draw(stdscr, username, info_rows, actions, selected)
+            self.draw(stdscr, username, info_rows, actions, selected)
             key = stdscr.getch()
 
-            if key == 4:  # Ctrl+D
-                raise HardExit()
-            elif key in (27, ord("q"), ord("Q")):  # Esc / q – back
+            selected = list_key(key, selected, len(actions))
+            if key in (27, ord("q"), ord("Q")):  # Esc / q – back
                 break
-            elif key == curses.KEY_UP:
-                selected = max(0, selected - 1)
-            elif key == curses.KEY_DOWN:
-                selected = min(len(actions) - 1, selected + 1)
-            elif key in (ord("\n"), ord("\r"), curses.KEY_ENTER):
+            elif key in ENTER_KEYS:
                 _, enabled = actions[selected]
                 if not enabled:
                     message_dialog(
                         stdscr,
-                        TRANSLATE("Unavailable"),
-                        TRANSLATE(
-                            "No terminal QR code tool was found on this system.\n\n"
-                            'Install "qr" or "qrcode-terminal" to use this feature.'
-                        ),
+                        "Unavailable",
+                        "No terminal QR code tool was found on this system.\n\n"
+                        'Install "qr" or "qrcode-terminal" to use this feature.',
                     )
                 elif selected == 0:
-                    self._change_password(stdscr, session, username, is_local)
+                    self.change_password(stdscr, session, username, is_local)
                 elif selected == 1:
                     show_onetime_password(stdscr, session, username)
                 elif selected == 2:
-                    self._setup_2fa(
+                    self.setup_2fa(
                         stdscr, session, username, two_fa_configured, qr_tool
                     )
                 elif selected == 3:
-                    self._disable_2fa(stdscr, session, username)
+                    self.disable_2fa(stdscr, session, username)
                 stdscr.clear()
 
-    def _draw(
+    def draw(
         self,
         stdscr: curses.window,
         username: str,
@@ -196,13 +186,8 @@ class MyAccountPlugin(BasePlugin):
             stdscr.erase()
 
             # Header
-            title = TRANSLATE(" My Account – {u} ").format(u=username)
-            try:
-                stdscr.addstr(
-                    0, 0, title[:sw].ljust(sw), pair(colors.HEADER) | curses.A_BOLD
-                )
-            except curses.error:
-                pass
+            title = " My Account – {u} ".format(u=username)
+            put(stdscr, 0, 0, title[:sw].ljust(sw), pair(colors.HEADER))
 
             # Account info
             label_w = 0
@@ -219,74 +204,57 @@ class MyAccountPlugin(BasePlugin):
                 for i, line in enumerate(lines):
                     if row >= sh - 5:
                         break
-                    try:
-                        if i == 0:
-                            stdscr.addstr(row, 2, f"{key:<{label_w}}", curses.A_BOLD)
-                        stdscr.addstr(row, val_x, line)
-                    except curses.error:
-                        pass
+                    if i == 0:
+                        put(stdscr, row, 2, f"{key:<{label_w}}", curses.A_BOLD)
+                    put(stdscr, row, val_x, line)
                     row += 1
 
             # Divider
             row += 1
             if row < sh - 4:
-                try:
-                    stdscr.addstr(row, 0, "─" * (sw - 1))
-                except curses.error:
-                    pass
+                put(stdscr, row, 0, "─" * (sw - 1))
                 row += 1
 
             # Actions heading
             if row < sh - 3:
-                try:
-                    stdscr.addstr(row, 2, TRANSLATE("Actions:"), curses.A_BOLD)
-                except curses.error:
-                    pass
+                put(stdscr, row, 2, "Actions:", curses.A_BOLD)
                 row += 1
 
             # Action items
             for i, (action, enabled) in enumerate(actions):
                 if row >= sh - 2:
                     break
-                suffix = TRANSLATE(" (no QR tool found)") if not enabled else ""
+                suffix = " (no QR tool found)" if not enabled else ""
                 display = action + suffix
                 if not enabled:
                     attr = curses.A_DIM | (curses.A_REVERSE if i == selected else 0)
                 elif i == selected:
-                    attr = pair(colors.MENU_SELECTED) | curses.A_BOLD
+                    attr = pair(colors.MENU_SELECTED)
                 else:
                     attr = pair(colors.MENU_NORMAL)
-                try:
-                    stdscr.addstr(row, 2, ("  " + display)[: sw - 3], attr)
-                    if i == selected:
-                        stdscr.addstr(row, 2, ">", attr)
-                except curses.error:
-                    pass
+                put(stdscr, row, 2, ("  " + display)[: sw - 3], attr)
+                if i == selected:
+                    put(stdscr, row, 2, ">", attr)
                 row += 1
 
             # Footer
             footer = " ↑↓ Navigate   Enter Select   Esc/q Back   ^D Quit"
-            try:
-                stdscr.addstr(sh - 1, 0, footer[:sw].ljust(sw), pair(colors.HEADER))
-            except curses.error:
-                pass
+            put(stdscr, sh - 1, 0, footer[:sw].ljust(sw), pair(colors.HEADER))
 
             stdscr.noutrefresh()
             curses.doupdate()
         except curses.error:
             pass
 
-    def _change_password(
+    def change_password(
         self, stdscr: curses.window, session: Session, username: str, is_local: bool
     ) -> None:
         if not is_local:
             message_dialog(
                 stdscr,
-                TRANSLATE("Cannot Change Password"),
-                TRANSLATE(
-                    "Password changes are only supported for local accounts.\n"
-                    "This account is managed by an external directory service."
-                ),
+                "Cannot Change Password",
+                "Password changes are only supported for local accounts.\n"
+                "This account is managed by an external directory service.",
             )
             return
 
@@ -294,14 +262,14 @@ class MyAccountPlugin(BasePlugin):
         if "FULL_ADMIN" not in session.roles:
             old_pw = input_dialog(
                 stdscr,
-                TRANSLATE("Change Password"),
-                TRANSLATE("Current password:"),
+                "Change Password",
+                "Current password:",
                 secret=True,
             )
             if old_pw is None:
                 return
 
-        new_pw = new_password_dialog(stdscr, TRANSLATE("Change Password"), username)
+        new_pw = new_password_dialog(stdscr, "Change Password", username)
         if new_pw is None:
             return
 
@@ -313,13 +281,13 @@ class MyAccountPlugin(BasePlugin):
             session.call("user.set_password", params)
             message_dialog(
                 stdscr,
-                TRANSLATE("Success"),
-                TRANSLATE("Password changed successfully."),
+                "Success",
+                "Password changed successfully.",
             )
         except Exception as e:
-            message_dialog(stdscr, TRANSLATE("Error"), format_error(e))
+            error_dialog(stdscr, e)
 
-    def _setup_2fa(
+    def setup_2fa(
         self,
         stdscr: curses.window,
         session: Session,
@@ -331,11 +299,9 @@ class MyAccountPlugin(BasePlugin):
         if already_configured:
             confirmed = confirm_dialog(
                 stdscr,
-                TRANSLATE("Renew 2FA Secret"),
-                TRANSLATE(
-                    "Generating a new 2FA secret will invalidate your current\n"
-                    "authenticator app configuration. Continue?"
-                ),
+                "Renew 2FA Secret",
+                "Generating a new 2FA secret will invalidate your current\n"
+                "authenticator app configuration. Continue?",
             )
             if not confirmed:
                 return
@@ -347,28 +313,28 @@ class MyAccountPlugin(BasePlugin):
                 {"otp_digits": 6, "interval": 30},
             )
         except Exception as e:
-            message_dialog(stdscr, TRANSLATE("Error"), format_error(e))
+            error_dialog(stdscr, e)
             return
 
         uri = (result or {}).get("two_factor_config", {}).get("provisioning_uri", "")
         if not uri:
             message_dialog(
                 stdscr,
-                TRANSLATE("Error"),
-                TRANSLATE("No provisioning URI returned from server."),
+                "Error",
+                "No provisioning URI returned from server.",
             )
             return
 
-        self._show_2fa_setup(stdscr, uri, qr_tool)
+        self.show_2fa_setup(stdscr, uri, qr_tool)
 
-    def _disable_2fa(
+    def disable_2fa(
         self, stdscr: curses.window, session: Session, username: str
     ) -> None:
         """Disable TOTP 2FA for the current user."""
         confirmed = confirm_dialog(
             stdscr,
-            TRANSLATE("Disable Two-Factor Authentication"),
-            TRANSLATE(
+            "Disable Two-Factor Authentication",
+            (
                 "Disable two-factor authentication for {u}?\n"
                 "You will no longer need an OTP to log in."
             ).format(u=username),
@@ -380,45 +346,35 @@ class MyAccountPlugin(BasePlugin):
             session.call("user.unset_2fa_secret", username)
             message_dialog(
                 stdscr,
-                TRANSLATE("Success"),
-                TRANSLATE("Two-factor authentication has been disabled."),
+                "Success",
+                "Two-factor authentication has been disabled.",
             )
         except Exception as e:
-            message_dialog(stdscr, TRANSLATE("Error"), format_error(e))
+            error_dialog(stdscr, e)
 
-    def _show_2fa_setup(
+    def show_2fa_setup(
         self, stdscr: curses.window, uri: str, qr_tool: str | None
     ) -> None:
         """Full-screen 2FA provisioning display. Blocks until user presses Enter."""
-        secret = _extract_secret(uri)
-        qr_output = _render_qr(uri, qr_tool) if qr_tool else None
+        secret = extract_secret(uri)
+        qr_output = render_qr(uri, qr_tool) if qr_tool else None
 
         try:
             sh, sw = stdscr.getmaxyx()
             stdscr.erase()
 
             # Header
-            title = TRANSLATE(" Two-Factor Authentication Setup ")
-            try:
-                stdscr.addstr(
-                    0, 0, title[:sw].ljust(sw), pair(colors.HEADER) | curses.A_BOLD
-                )
-            except curses.error:
-                pass
+            title = " Two-Factor Authentication Setup "
+            put(stdscr, 0, 0, title[:sw].ljust(sw), pair(colors.HEADER))
 
             row = 2
             for line in [
-                TRANSLATE("IMPORTANT: Scan this QR code with your authenticator app"),
-                TRANSLATE(
-                    "(Google Authenticator, Authy, etc.) before navigating away."
-                ),
-                TRANSLATE("Without it you may be locked out of this system."),
+                "IMPORTANT: Scan this QR code with your authenticator app",
+                "(Google Authenticator, Authy, etc.) before navigating away.",
+                "Without it you may be locked out of this system.",
             ]:
                 if row < sh - 3:
-                    try:
-                        stdscr.addstr(row, 1, line[: sw - 2])
-                    except curses.error:
-                        pass
+                    put(stdscr, row, 1, line[: sw - 2])
                     row += 1
 
             row += 1
@@ -428,37 +384,23 @@ class MyAccountPlugin(BasePlugin):
                 for line in qr_output.splitlines():
                     if row >= sh - 3:
                         break
-                    try:
-                        stdscr.addstr(row, 1, line[: sw - 2])
-                    except curses.error:
-                        pass
+                    put(stdscr, row, 1, line[: sw - 2])
                     row += 1
             else:
                 if row < sh - 3:
-                    try:
-                        stdscr.addstr(row, 1, uri[: sw - 2])
-                    except curses.error:
-                        pass
+                    put(stdscr, row, 1, uri[: sw - 2])
                     row += 1
 
             row += 1
 
             # Secret key for manual entry
             if secret and row < sh - 2:
-                secret_line = TRANSLATE("Secret key: {s}  (for manual entry)").format(
-                    s=secret
-                )
-                try:
-                    stdscr.addstr(row, 1, secret_line[: sw - 2], curses.A_BOLD)
-                except curses.error:
-                    pass
+                secret_line = "Secret key: {s}  (for manual entry)".format(s=secret)
+                put(stdscr, row, 1, secret_line[: sw - 2], curses.A_BOLD)
 
             # Footer
-            footer = TRANSLATE(" Press Enter to continue")
-            try:
-                stdscr.addstr(sh - 1, 0, footer[:sw].ljust(sw), pair(colors.HEADER))
-            except curses.error:
-                pass
+            footer = " Press Enter to continue"
+            put(stdscr, sh - 1, 0, footer[:sw].ljust(sw), pair(colors.HEADER))
 
             stdscr.noutrefresh()
             curses.doupdate()
@@ -469,7 +411,7 @@ class MyAccountPlugin(BasePlugin):
         stdscr.keypad(True)
         while True:
             key = stdscr.getch()
-            if key == 4:
+            if key == CTRL_D:
                 raise HardExit()
-            if key in (ord("\n"), ord("\r"), curses.KEY_ENTER, 27, ord("q"), ord("Q")):
+            if key in (*ENTER_KEYS, 27, ord("q"), ord("Q")):
                 break

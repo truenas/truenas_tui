@@ -5,31 +5,53 @@ All dialogs are modal overlays drawn in the centre of the screen.
 They save/restore the underlying screen content automatically.
 """
 
+from collections.abc import Sequence
 import curses
 
-from truenas_tui.localization import TRANSLATE
-
-from . import HardExit, colors
+from . import (
+    CTRL_D,
+    ENTER_KEYS,
+    HardExit,
+    colors,
+    edit_buffer,
+    format_error,
+    put,
+    set_cursor,
+)
 from .colors import pair
+
+__all__ = (
+    "DISMISS_KEYS",
+    "MIN_PASSWORD_LEN",
+    "center_win",
+    "confirm_dialog",
+    "draw_box",
+    "draw_title",
+    "error_dialog",
+    "input_dialog",
+    "message_dialog",
+    "new_password_dialog",
+    "restore_screen",
+    "save_screen",
+    "select_dialog",
+)
+
 
 MIN_PASSWORD_LEN = 8
 
-_DISMISS_KEYS = (ord("\n"), ord("\r"), ord(" "), 27, ord("q"), ord("Q"))
+DISMISS_KEYS = (*ENTER_KEYS, ord(" "), 27, ord("q"), ord("Q"))
 
 
-def _draw_box(win: curses.window, title: str = "") -> None:
+def draw_box(win: curses.window, title: str = "") -> None:
     win.box()
     if title:
         h, w = win.getmaxyx()
         label = f" {title} "
         x = max(1, (w - len(label)) // 2)
-        try:
-            win.addstr(0, x, label, pair(colors.TITLE) | curses.A_BOLD)
-        except curses.error:
-            pass
+        put(win, 0, x, label, pair(colors.TITLE) | curses.A_BOLD)
 
 
-def _center_win(stdscr: curses.window, height: int, width: int) -> curses.window:
+def center_win(stdscr: curses.window, height: int, width: int) -> curses.window:
     """Create a centered window overlay."""
     sh, sw = stdscr.getmaxyx()
     y = max(0, (sh - height) // 2)
@@ -38,10 +60,12 @@ def _center_win(stdscr: curses.window, height: int, width: int) -> curses.window
     height = min(height, sh)
     width = min(width, sw)
     win = curses.newwin(height, width, y, x)
+    # Without keypad mode an arrow key reads as Esc, and Esc closes the dialog.
+    win.keypad(True)
     return win
 
 
-def _save_screen(stdscr: curses.window) -> curses.window | None:
+def save_screen(stdscr: curses.window) -> curses.window | None:
     """Snapshot the screen state for later restoration.
 
     dupwin() is not available on all Python/curses builds (notably Python 3.13
@@ -55,13 +79,22 @@ def _save_screen(stdscr: curses.window) -> curses.window | None:
     return saved
 
 
-def _restore_screen(stdscr: curses.window, saved: curses.window | None) -> None:
-    """Restore the screen state captured by _save_screen()."""
+def restore_screen(stdscr: curses.window, saved: curses.window | None) -> None:
+    """Restore the screen state captured by save_screen()."""
     if saved is not None:
         stdscr.overlay(saved)
     else:
         stdscr.touchwin()
     stdscr.refresh()
+
+
+def draw_title(stdscr: curses.window, title: str) -> None:
+    """Draw title in the centre of the first line, and a rule on the second line."""
+    sw = stdscr.getmaxyx()[1]
+    text = f"  {title}  "
+    attr = pair(colors.HEADER)
+    put(stdscr, 0, max(0, (sw - len(text)) // 2), text, attr)
+    put(stdscr, 1, 0, "─" * sw, pair(colors.BORDER))
 
 
 def message_dialog(
@@ -81,46 +114,46 @@ def message_dialog(
     width = min(width, stdscr.getmaxyx()[1] - 2)
     height = len(lines) + 5  # title border + lines + blank + button row + border
 
-    saved = _save_screen(stdscr)
-    win = _center_win(stdscr, height, width)
-    _draw_box(win, title)
+    saved = save_screen(stdscr)
+    win = center_win(stdscr, height, width)
+    draw_box(win, title)
 
     inner_w = width - 2
     for i, line in enumerate(lines):
-        try:
-            win.addstr(1 + i, 1, line[:inner_w])
-        except curses.error:
-            pass
+        put(win, 1 + i, 1, line[:inner_w])
 
-    curses.curs_set(0)
+    set_cursor(0)
     win.timeout(1000 if timeout_secs else -1)  # tick once a second for the countdown
     remaining = timeout_secs
     while True:
         button = f"[ OK ({remaining}s) ]" if timeout_secs else "[ OK ]"
-        try:
-            win.addstr(height - 2, 1, " " * inner_w)
-            win.addstr(
-                height - 2,
-                max(1, (width - len(button)) // 2),
-                button,
-                pair(colors.MENU_SELECTED) | curses.A_BOLD,
-            )
-        except curses.error:
-            pass
+        put(win, height - 2, 1, " " * inner_w)
+        put(
+            win,
+            height - 2,
+            max(1, (width - len(button)) // 2),
+            button,
+            pair(colors.MENU_SELECTED),
+        )
         win.refresh()
 
         key = win.getch()
-        if key == 4:
+        if key == CTRL_D:
             raise HardExit()
-        if key in _DISMISS_KEYS:
+        if key in DISMISS_KEYS:
             break
         if key == -1:  # timeout tick
             remaining -= 1
             if remaining <= 0:
                 break
 
-    _restore_screen(stdscr, saved)
-    curses.curs_set(1)
+    restore_screen(stdscr, saved)
+    set_cursor(1)
+
+
+def error_dialog(stdscr: curses.window, error: Exception, prefix: str = "") -> None:
+    """Show prefix and the first line of error in a message dialog."""
+    message_dialog(stdscr, "Error", prefix + format_error(error))
 
 
 def confirm_dialog(
@@ -145,44 +178,30 @@ def confirm_dialog(
     width = min(width, stdscr.getmaxyx()[1] - 2)
     height = len(lines) + 5
 
-    saved = _save_screen(stdscr)
-    win = _center_win(stdscr, height, width)
-    _draw_box(win, title)
+    saved = save_screen(stdscr)
+    win = center_win(stdscr, height, width)
+    draw_box(win, title)
 
     inner_w = width - 2
     for i, line in enumerate(lines):
-        try:
-            win.addstr(1 + i, 1, line[:inner_w])
-        except curses.error:
-            pass
+        put(win, 1 + i, 1, line[:inner_w])
 
     choice = 0  # 0 = Yes, 1 = No
-    curses.curs_set(0)
+    set_cursor(0)
 
     while True:
-        yes_attr = (
-            pair(colors.MENU_SELECTED) | curses.A_BOLD
-            if choice == 0
-            else curses.A_NORMAL
-        )
-        no_attr = (
-            pair(colors.MENU_SELECTED) | curses.A_BOLD
-            if choice == 1
-            else curses.A_NORMAL
-        )
-        yes_btn = f"[ {TRANSLATE(yes_label)} ]"
-        no_btn = f"[ {TRANSLATE(no_label)} ]"
+        yes_attr = pair(colors.MENU_SELECTED) if choice == 0 else curses.A_NORMAL
+        no_attr = pair(colors.MENU_SELECTED) if choice == 1 else curses.A_NORMAL
+        yes_btn = f"[ {yes_label} ]"
+        no_btn = f"[ {no_label} ]"
         combined = f"{yes_btn}   {no_btn}"
         bx = max(1, (width - len(combined)) // 2)
-        try:
-            win.addstr(height - 2, bx, yes_btn, yes_attr)
-            win.addstr(height - 2, bx + len(yes_btn) + 3, no_btn, no_attr)
-        except curses.error:
-            pass
+        put(win, height - 2, bx, yes_btn, yes_attr)
+        put(win, height - 2, bx + len(yes_btn) + 3, no_btn, no_attr)
         win.refresh()
 
         key = win.getch()
-        if key == 4:
+        if key == CTRL_D:
             raise HardExit()
         if key in (curses.KEY_LEFT, curses.KEY_RIGHT, ord("\t")):
             choice = 1 - choice
@@ -192,11 +211,11 @@ def confirm_dialog(
         elif key in (ord("n"), ord("N"), 27):
             choice = 1
             break
-        elif key in (ord("\n"), ord("\r")):
+        elif key in ENTER_KEYS:
             break
 
-    _restore_screen(stdscr, saved)
-    curses.curs_set(1)
+    restore_screen(stdscr, saved)
+    set_cursor(1)
     return choice == 0
 
 
@@ -220,30 +239,20 @@ def input_dialog(
     prompt_lines = prompt.splitlines()
     height += len(prompt_lines) - 1
 
-    saved = _save_screen(stdscr)
-    win = _center_win(stdscr, height, width)
-    _draw_box(win, title)
+    saved = save_screen(stdscr)
+    win = center_win(stdscr, height, width)
+    draw_box(win, title)
 
     for i, line in enumerate(prompt_lines):
-        try:
-            win.addstr(1 + i, 2, line[:inner_w])
-        except curses.error:
-            pass
+        put(win, 1 + i, 2, line[:inner_w])
 
     field_y = 1 + len(prompt_lines) + 1
-    try:
-        win.addstr(field_y, 1, " " * inner_w, pair(colors.MENU_SELECTED))
-    except curses.error:
-        pass
+    put(win, field_y, 1, " " * inner_w, pair(colors.MENU_SELECTED))
 
-    hint = TRANSLATE("Enter: confirm  Esc: cancel")
-    try:
-        win.addstr(height - 2, 2, hint[:inner_w], pair(colors.DIM))
-    except curses.error:
-        pass
+    hint = "Enter: confirm  Esc: cancel"
+    put(win, height - 2, 2, hint[:inner_w], pair(colors.DIM))
 
-    curses.curs_set(1)
-    win.keypad(True)
+    set_cursor(1)
 
     buf = list(default)
     cursor = len(buf)
@@ -271,29 +280,13 @@ def input_dialog(
         if key == 27:  # Esc – cancel
             result = None
             break
-        elif key == 4:  # Ctrl+D – hard exit
+        elif key == CTRL_D:
             raise HardExit()
-        elif key in (ord("\n"), ord("\r")):
+        elif key in ENTER_KEYS:
             result = "".join(buf)
             break
-        elif key in (curses.KEY_BACKSPACE, 127, 8):
-            if cursor > 0:
-                del buf[cursor - 1]
-                cursor -= 1
-        elif key == curses.KEY_DC:
-            if cursor < len(buf):
-                del buf[cursor]
-        elif key == curses.KEY_LEFT:
-            cursor = max(0, cursor - 1)
-        elif key == curses.KEY_RIGHT:
-            cursor = min(len(buf), cursor + 1)
-        elif key == curses.KEY_HOME or key == 1:  # Ctrl+A
-            cursor = 0
-        elif key == curses.KEY_END or key == 5:  # Ctrl+E
-            cursor = len(buf)
-        elif key == 21:  # Ctrl+U – clear
-            buf = []
-            cursor = 0
+        elif (moved := edit_buffer(buf, cursor, key)) is not None:
+            cursor = moved
         elif secret and 32 <= key <= 126:
             # Secret fields: ASCII printable only (0x20–0x7e)
             buf.insert(cursor, chr(key))
@@ -308,7 +301,7 @@ def input_dialog(
         elif cursor < scroll:
             scroll = cursor
 
-    _restore_screen(stdscr, saved)
+    restore_screen(stdscr, saved)
     return result
 
 
@@ -323,7 +316,7 @@ def new_password_dialog(stdscr: curses.window, title: str, username: str) -> str
     pw1 = input_dialog(
         stdscr,
         title,
-        TRANSLATE("New password for {u}:").format(u=username),
+        "New password for {u}:".format(u=username),
         secret=True,
     )
     if not pw1:
@@ -331,28 +324,26 @@ def new_password_dialog(stdscr: curses.window, title: str, username: str) -> str
     if len(pw1) < MIN_PASSWORD_LEN:
         message_dialog(
             stdscr,
-            TRANSLATE("Error"),
-            TRANSLATE("Password must be at least {n} characters.").format(
-                n=MIN_PASSWORD_LEN
-            ),
+            "Error",
+            "Password must be at least {n} characters.".format(n=MIN_PASSWORD_LEN),
         )
         return None
     pw2 = input_dialog(
         stdscr,
         title,
-        TRANSLATE("Retype password for {u}:").format(u=username),
+        "Retype password for {u}:".format(u=username),
         secret=True,
     )
     if pw2 is None:
         return None
     if pw1 != pw2:
-        message_dialog(stdscr, TRANSLATE("Error"), TRANSLATE("Passwords do not match."))
+        message_dialog(stdscr, "Error", "Passwords do not match.")
         return None
     return pw1
 
 
 def select_dialog(
-    stdscr: curses.window, title: str, options: list[str], selected: int = 0
+    stdscr: curses.window, title: str, options: Sequence[str], selected: int = 0
 ) -> int | None:
     """
     Scrollable list selection dialog.
@@ -367,22 +358,17 @@ def select_dialog(
         if len(o) > max_opt_w:
             max_opt_w = len(o)
 
-    saved = _save_screen(stdscr)
+    saved = save_screen(stdscr)
 
-    width = min(max(max_opt_w + 4, len(title) + 4, 30), sw - 4)
+    hint = "↑↓ Navigate  Enter Select  Esc Cancel"
+    width = min(max(max_opt_w + 4, len(title) + 4, len(hint) + 4), sw - 4)
     visible_rows = min(len(options), sh - 6)
     height = visible_rows + 4
-    win = _center_win(stdscr, height, width)
-    _draw_box(win, title)
+    win = center_win(stdscr, height, width)
+    draw_box(win, title)
+    put(win, height - 2, 2, hint[: width - 3], pair(colors.DIM))
 
-    hint = TRANSLATE("↑↓ Navigate  Enter Select  Esc Cancel")
-    try:
-        win.addstr(height - 2, 2, hint[: width - 3], pair(colors.DIM))
-    except curses.error:
-        pass
-
-    curses.curs_set(0)
-    win.keypad(True)
+    set_cursor(0)
 
     current = selected
     scroll_top = 0
@@ -400,25 +386,18 @@ def select_dialog(
             if idx >= len(options):
                 break
             label = options[idx][: inner_w - 2]
-            attr = (
-                pair(colors.MENU_SELECTED) | curses.A_BOLD
-                if idx == current
-                else curses.A_NORMAL
-            )
-            try:
-                win.addstr(1 + i, 1, f" {label:<{inner_w - 2}} ", attr)
-            except curses.error:
-                pass
+            attr = pair(colors.MENU_SELECTED) if idx == current else curses.A_NORMAL
+            put(win, 1 + i, 1, f" {label:<{inner_w - 2}} ", attr)
         win.refresh()
 
         key = win.getch()
-        if key == 4:
+        if key == CTRL_D:
             raise HardExit()
         if key == curses.KEY_UP:
             current = max(0, current - 1)
         elif key == curses.KEY_DOWN:
             current = min(len(options) - 1, current + 1)
-        elif key in (ord("\n"), ord("\r")):
+        elif key in ENTER_KEYS:
             result = current
             break
         elif key in (27, ord("q")):  # Esc / q
@@ -430,6 +409,6 @@ def select_dialog(
                 result = idx
                 break
 
-    _restore_screen(stdscr, saved)
-    curses.curs_set(1)
+    restore_screen(stdscr, saved)
+    set_cursor(1)
     return result

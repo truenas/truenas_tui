@@ -8,8 +8,9 @@ LEGACY_MENU lists in truenas_tui/main.py.
 
 import curses
 
-from truenas_tui.localization import TRANSLATE
 from truenas_tui.session import Session
+
+__all__ = ("BasePlugin",)
 
 
 class BasePlugin:
@@ -18,7 +19,7 @@ class BasePlugin:
     # the real permissions; this only drives the read-only hint in the menu.
     REQUIRED_WRITE_ROLES: frozenset[str] = frozenset()
     LOCAL_ONLY: bool = False  # hide when the session is remote (config.server set)
-    LABEL: str = ""  # menu label, translated by get_label()
+    LABEL: str = ""  # menu label
     DESCRIPTION: str = ""  # multi-line description shown in the right pane
 
     def can_write(self, roles: set[str]) -> bool:
@@ -26,10 +27,10 @@ class BasePlugin:
         return not self.REQUIRED_WRITE_ROLES or bool(self.REQUIRED_WRITE_ROLES & roles)
 
     def get_label(self, session: Session) -> str:
-        return TRANSLATE(self.LABEL)
+        return self.LABEL
 
     def get_description(self) -> str:
-        return TRANSLATE(self.DESCRIPTION)
+        return self.DESCRIPTION
 
     def run(self, stdscr: curses.window, session: Session) -> None:
         """

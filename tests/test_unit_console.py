@@ -1,0 +1,170 @@
+"""
+Group 1 – Internal Logic: the console helpers and the connection retries.
+"""
+
+import os
+from unittest.mock import MagicMock, call, mock_open, patch
+
+import pytest
+from truenas_api_client.exc import ClientException
+
+from truenas_tui.console import KernelMessages, ui_urls, watch_kernel_messages
+from truenas_tui.main import connect, main
+
+
+def kernel_messages(console_level=4):
+    kmsg = object.__new__(KernelMessages)
+    kmsg.fd = 99
+    kmsg._console_level = console_level
+    return kmsg
+
+
+@pytest.mark.parametrize(
+    "records,printed",
+    [
+        ([b"6,1,0,-;info", b"7,2,0,-;debug", BlockingIOError()], False),
+        ([b"6,1,0,-;info", b"3,2,0,-;error", BlockingIOError()], True),
+        ([b"30,1,0,-;daemon info", BlockingIOError()], False),
+        ([b"27,1,0,-;daemon error", BlockingIOError()], True),
+        ([BrokenPipeError(), BlockingIOError()], True),
+        ([BlockingIOError()], False),
+    ],
+)
+def test_drain_reports_messages_on_the_console(records, printed):
+    with patch("os.read", side_effect=records) as read:
+        assert kernel_messages().drain() is printed
+    assert read.call_args_list[0] == call(99, 8192)
+
+
+def test_drain_stops_reading_a_flood():
+    with (
+        patch("os.read", return_value=b"7,1,0,-;debug") as read,
+        patch("truenas_tui.console.MAX_RECORDS", 5),
+    ):
+        assert kernel_messages().drain() is False
+    assert read.call_count == 5
+
+
+def test_connect_tries_again_while_middleware_starts():
+    session = MagicMock()
+    session.connect.side_effect = [
+        ClientException("Failed connection handshake"),
+        TimeoutError(),
+        None,
+    ]
+    with patch("time.sleep") as sleep:
+        connect(session)
+    assert session.connect.call_count == 3
+    assert sleep.call_count == 2
+
+
+def test_connect_stops_on_other_errors():
+    session = MagicMock()
+    session.connect.side_effect = ClientException("Not authenticated")
+    with patch("time.sleep"), pytest.raises(ClientException):
+        connect(session)
+    assert session.connect.call_count == 1
+
+
+def test_connect_gives_up_after_the_retries():
+    session = MagicMock()
+    session.connect.side_effect = TimeoutError()
+    with patch("time.sleep"), pytest.raises(TimeoutError):
+        connect(session)
+    assert session.connect.call_count == 6
+
+
+@pytest.mark.parametrize("answer, shell", [("", True), (EOFError, False)])
+def test_recovery_shell_on_the_console(answer, shell):
+    """Enter opens the shell when middleware does not work. Ctrl+D exits instead."""
+    with (
+        patch("truenas_tui.main.connect", side_effect=ConnectionRefusedError()),
+        patch("truenas_tui.main.console.is_main_console", return_value=True),
+        patch("builtins.input", side_effect=[answer]),
+        patch("truenas_tui.main.console.spawn_shell") as spawn_shell,
+        patch("signal.signal"),
+    ):
+        if shell:
+            main([])
+        else:
+            with pytest.raises(SystemExit):
+                main([])
+    assert spawn_shell.called is shell
+
+
+def test_kernel_messages_skip_old_records(tmp_path):
+    path = tmp_path / "kmsg"
+    path.write_bytes(b"6,1,0,-;old\n")
+    real_open = os.open
+    with (
+        patch("os.open", lambda p, flags: real_open(path, flags)),
+        patch("builtins.open", side_effect=OSError()),
+    ):
+        kmsg = KernelMessages()
+    try:
+        assert os.lseek(kmsg.fd, 0, os.SEEK_CUR) == path.stat().st_size
+        assert kmsg._console_level == 8
+    finally:
+        os.close(kmsg.fd)
+
+
+@pytest.mark.parametrize(
+    "terminal, active, watched",
+    [
+        ("/dev/tty1", "tty0\n", True),
+        ("/dev/ttyS1", "tty1 ttyS1\n", True),
+        ("/dev/ttyS1", "tty0\n", False),
+        ("/dev/pts/0", "tty1 ttyS1\n", False),
+    ],
+)
+def test_kernel_messages_watched_on_kernel_consoles(terminal, active, watched):
+    with (
+        patch("sys.platform", "linux"),
+        patch("sys.stdout"),
+        patch("os.ttyname", return_value=terminal),
+        patch("builtins.open", mock_open(read_data=active)),
+        patch("signal.SIGRTMIN", 34, create=True),
+        patch("os.kill") as kill,
+        patch("truenas_tui.console.KernelMessages") as kmsg,
+    ):
+        result = watch_kernel_messages()
+    assert (result is kmsg.return_value) is watched
+    assert kill.called is watched
+
+
+def url_session(server, responses):
+    session = MagicMock()
+    session.config.server = server
+
+    def call(method):
+        value = responses[method]
+        if isinstance(value, Exception):
+            raise value
+        return value
+
+    session.call.side_effect = call
+    return session
+
+
+def test_ui_urls_from_middleware():
+    session = url_session(None, {"system.general.get_ui_urls": ["https://10.0.0.5"]})
+    assert ui_urls(session) == ["https://10.0.0.5"]
+
+
+def test_ui_urls_from_interfaces_when_the_call_fails():
+    aliases = [
+        {"type": "INET", "address": "10.0.0.6"},
+        {"type": "INET6", "address": "fe80::1"},
+    ]
+    session = url_session(
+        None,
+        {
+            "system.general.get_ui_urls": ClientException("denied"),
+            "interface.query": [{"state": {"aliases": aliases}}],
+        },
+    )
+    assert ui_urls(session) == ["https://10.0.0.6"]
+
+
+def test_ui_urls_for_a_remote_session():
+    assert ui_urls(url_session("nas.example", {})) == ["https://nas.example"]

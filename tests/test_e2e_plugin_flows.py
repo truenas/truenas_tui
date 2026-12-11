@@ -21,66 +21,44 @@ Legacy plugin map (remote, --menu; the shell items are hidden):
   8 – ShutdownPlugin           (reason input)
 
 Legacy plugin map (local, --menu):
-  7 – CliShellPlugin           (midcli not found → error dialog)
-  8 – LinuxShellPlugin         (spawns shell → exits → TUI restores)
-  9 – RebootPlugin, 10 – ShutdownPlugin
+  7 – LinuxShellPlugin         (spawns shell → exits → TUI restores)
+  8 – RebootPlugin, 9 – ShutdownPlugin
 """
 
-import os
 import shutil
-import sys
 
 import pexpect
 import pytest
 
-SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "run_mock_tui.py")
-PYTHON = sys.executable
-CTRL_D = "\x04"
-ESC = "\x1b"
-TIMEOUT = 12
+from pexpect_helpers import CTRL_D, ESC, TIMEOUT, spawn_mock, terminal_key
 
 
-def _spawn(local=False, menu=True):
-    args = [SCRIPT]
-    if local:
-        args.append("--local")
-    if menu:
-        args.append("--menu")
-    return pexpect.spawn(
-        PYTHON,
-        args,
-        timeout=TIMEOUT,
-        dimensions=(24, 80),
-        env={**os.environ, "TERM": "xterm"},
-    )
-
-
-def _boot(child):
+def boot(child):
     child.expect("Enter an option from 1-", timeout=TIMEOUT)
 
 
-def _boot_default(child):
+def boot_default(child):
     child.expect("Navigate", timeout=TIMEOUT)
 
 
-def _open_plugin(key: str, local=False):
-    """Boot the legacy TUI and send key to open a plugin. Returns the child."""
-    child = _spawn(local=local, menu=True)
-    _boot(child)
-    child.send(key)
+def open_plugin(key: str, local=False):
+    """Boot the legacy TUI, type the number of a plugin and Enter. Returns the child."""
+    child = spawn_mock(local=local, menu=True)
+    boot(child)
+    child.send(key + "\r")
     return child
 
 
 class TestNetworkInterfacePlugin:
     def test_opens_and_shows_interface(self):
-        child = _open_plugin("1")
+        child = open_plugin("1")
         try:
             child.expect("eno1", timeout=TIMEOUT)
         finally:
             child.close(force=True)
 
     def test_returns_to_menu_after_ctrl_d(self):
-        child = _open_plugin("1")
+        child = open_plugin("1")
         try:
             child.expect("eno", timeout=TIMEOUT)
             child.send(CTRL_D)
@@ -91,14 +69,14 @@ class TestNetworkInterfacePlugin:
 
 class TestNetworkSettingsPlugin:
     def test_opens_and_shows_hostname_field(self):
-        child = _open_plugin("2")
+        child = open_plugin("2")
         try:
             child.expect("mocknas", timeout=TIMEOUT)
         finally:
             child.close(force=True)
 
     def test_esc_returns_to_menu(self):
-        child = _open_plugin("2")
+        child = open_plugin("2")
         try:
             child.expect("mocknas", timeout=TIMEOUT)
             child.send(ESC)  # cancel the form
@@ -109,14 +87,14 @@ class TestNetworkSettingsPlugin:
 
 class TestStaticRoutesPlugin:
     def test_opens_and_shows_empty_list(self):
-        child = _open_plugin("3")
+        child = open_plugin("3")
         try:
             child.expect("No static routes", timeout=TIMEOUT)
         finally:
             child.close(force=True)
 
     def test_q_returns_to_menu(self):
-        child = _open_plugin("3")
+        child = open_plugin("3")
         try:
             child.expect("No static routes", timeout=TIMEOUT)
             child.send("q")
@@ -125,7 +103,7 @@ class TestStaticRoutesPlugin:
             child.close(force=True)
 
     def test_esc_returns_to_menu(self):
-        child = _open_plugin("3")
+        child = open_plugin("3")
         try:
             child.expect("No static routes", timeout=TIMEOUT)
             child.send(ESC)
@@ -136,14 +114,14 @@ class TestStaticRoutesPlugin:
 
 class TestPasswordPlugin:
     def test_opens_and_shows_admin_in_selection(self):
-        child = _open_plugin("4")
+        child = open_plugin("4")
         try:
             child.expect("admin", timeout=TIMEOUT)
         finally:
             child.close(force=True)
 
     def test_cancel_with_ctrl_d(self):
-        child = _open_plugin("4")
+        child = open_plugin("4")
         try:
             child.expect("admin", timeout=TIMEOUT)
             child.send(CTRL_D)
@@ -154,14 +132,14 @@ class TestPasswordPlugin:
 
 class TestOnetimePasswordPlugin:
     def test_shows_generated_otp(self):
-        child = _open_plugin("5")
+        child = open_plugin("5")
         try:
             child.expect("mock-otp-abc123", timeout=TIMEOUT)
         finally:
             child.close(force=True)
 
     def test_dialog_dismisses_on_enter(self):
-        child = _open_plugin("5")
+        child = open_plugin("5")
         try:
             child.expect("mock-otp-abc123", timeout=TIMEOUT)
             child.send("\n")  # dismiss the dialog
@@ -172,14 +150,14 @@ class TestOnetimePasswordPlugin:
 
 class TestResetConfigPlugin:
     def test_opens_and_shows_confirm_dialog(self):
-        child = _open_plugin("6")
+        child = open_plugin("6")
         try:
             child.expect("(?i)reset|erase|confirm", timeout=TIMEOUT)
         finally:
             child.close(force=True)
 
     def test_cancel_returns_to_menu(self):
-        child = _open_plugin("6")
+        child = open_plugin("6")
         try:
             child.expect("(?i)reset|erase|confirm", timeout=TIMEOUT)
             child.send("n")  # choose "No" / "Cancel"
@@ -187,57 +165,31 @@ class TestResetConfigPlugin:
         finally:
             child.close(force=True)
 
+    def test_arrow_keys_move_between_the_buttons(self):
+        """Right and Left select the other button and do not close the dialog."""
+        child = open_plugin("6")
+        try:
+            child.expect("absolutely sure", timeout=TIMEOUT)
+            child.send(terminal_key("kcuf1") + terminal_key("kcub1") + b"\r")
+            child.expect("RESET to confirm", timeout=TIMEOUT)
+        finally:
+            child.close(force=True)
+
 
 class TestRebootPlugin:
     def test_opens_and_shows_reason_prompt(self):
-        child = _open_plugin("7")
+        child = open_plugin("7")
         try:
             child.expect("(?i)reboot|reason", timeout=TIMEOUT)
         finally:
             child.close(force=True)
 
     def test_empty_reason_cancels_and_returns(self):
-        child = _open_plugin("7")
+        child = open_plugin("7")
         try:
             child.expect("(?i)reboot|reason", timeout=TIMEOUT)
             child.send("\n")  # send empty reason
             child.expect("Enter an option from 1-", timeout=TIMEOUT)
-        finally:
-            child.close(force=True)
-
-
-class TestCliShellPlugin:
-    def test_shows_not_found_when_midcli_absent(self):
-        """
-        If midcli is not on the system, the plugin shows an error dialog.
-        If midcli IS present, execv replaces the process — pexpect sees EOF.
-        We accept either outcome.
-        """
-        child = _spawn(local=True, menu=True)
-        try:
-            child.expect(r"Enter an option from 1-10:", timeout=TIMEOUT)
-            child.send("7")
-            idx = child.expect(
-                ["Not Found", "midcli", pexpect.EOF],
-                timeout=TIMEOUT,
-            )
-            assert idx in (0, 1, 2)
-        finally:
-            child.close(force=True)
-
-    @pytest.mark.skipif(
-        shutil.which("midcli") is not None,
-        reason="midcli is installed; execv would replace the process",
-    )
-    def test_not_found_dialog_dismisses_on_enter(self):
-        """Only runs when midcli is absent."""
-        child = _spawn(local=True, menu=True)
-        try:
-            child.expect(r"Enter an option from 1-10:", timeout=TIMEOUT)
-            child.send("7")
-            child.expect("Not Found", timeout=TIMEOUT)
-            child.send("\n")
-            child.expect(r"Enter an option from 1-10:", timeout=TIMEOUT)
         finally:
             child.close(force=True)
 
@@ -253,13 +205,13 @@ class TestLinuxShellPlugin:
         TUI after the shell exits.  We send 'exit\\n' to close the shell and
         verify the TUI menu reappears.
         """
-        child = _spawn(local=True, menu=True)
+        child = spawn_mock(local=True, menu=True)
         try:
-            child.expect(r"Enter an option from 1-10:", timeout=TIMEOUT)
-            child.send("8")
+            child.expect(r"Enter an option from 1-9:", timeout=TIMEOUT)
+            child.send("7\r")
             child.expect(r"[$#%>]", timeout=TIMEOUT)
             child.sendline("exit")
-            child.expect(r"Enter an option from 1-10:", timeout=TIMEOUT)
+            child.expect(r"Enter an option from 1-9:", timeout=TIMEOUT)
         finally:
             child.close(force=True)
 
@@ -269,13 +221,13 @@ class TestLinuxShellPlugin:
     )
     def test_ctrl_d_in_shell_returns_to_tui(self):
         """Ctrl+D from the shell (EOF) also closes the shell and restores TUI."""
-        child = _spawn(local=True, menu=True)
+        child = spawn_mock(local=True, menu=True)
         try:
-            child.expect(r"Enter an option from 1-10:", timeout=TIMEOUT)
-            child.send("8")
+            child.expect(r"Enter an option from 1-9:", timeout=TIMEOUT)
+            child.send("7\r")
             child.expect(r"[$#%>]", timeout=TIMEOUT)
             child.send(CTRL_D)  # EOF to shell
-            child.expect(r"Enter an option from 1-10:", timeout=TIMEOUT)
+            child.expect(r"Enter an option from 1-9:", timeout=TIMEOUT)
         finally:
             child.close(force=True)
 
@@ -286,7 +238,7 @@ class TestPowerControlPlugin:
         In default mode the menu renders PowerControlPlugin's label.
         Verify it appears in the screen output on startup.
         """
-        child = _spawn(menu=False)
+        child = spawn_mock(menu=False)
         try:
             # Look for the label directly — it is rendered before the footer
             child.expect("(?i)reboot/shutdown", timeout=TIMEOUT)
@@ -297,9 +249,9 @@ class TestPowerControlPlugin:
 
     def test_default_mode_no_numbered_prompt(self):
         """Default mode footer must NOT contain 'Enter an option from 1-'."""
-        child = _spawn(menu=False)
+        child = spawn_mock(menu=False)
         try:
-            _boot_default(child)
+            boot_default(child)
             child.send("q")
             child.expect(pexpect.EOF, timeout=5)
         finally:

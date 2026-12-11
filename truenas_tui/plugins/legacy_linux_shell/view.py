@@ -1,20 +1,10 @@
 import curses
-import os
-import pwd
 
+from truenas_tui.console import spawn_shell
 from truenas_tui.plugins.base import BasePlugin
 from truenas_tui.session import Session
 
-_SAFE_SHELLS = {
-    "/usr/bin/sh",
-    "/bin/sh",
-    "/usr/bin/bash",
-    "/bin/bash",
-    "/usr/bin/dash",
-    "/bin/dash",
-    "/usr/bin/zsh",
-    "/bin/zsh",
-}
+__all__ = ("LinuxShellPlugin",)
 
 
 class LinuxShellPlugin(BasePlugin):
@@ -28,12 +18,9 @@ class LinuxShellPlugin(BasePlugin):
     )
 
     def run(self, stdscr: curses.window, session: Session) -> None:
-        try:
-            shell = pwd.getpwuid(os.getuid()).pw_shell
-        except Exception:
-            shell = ""
-        if shell not in _SAFE_SHELLS:
-            shell = "/usr/bin/zsh"
+        # The Linux console has no alternate screen, so the shell would start over the menu.
+        stdscr.clear()
+        stdscr.refresh()
         curses.endwin()
-        os.system(shell)
+        spawn_shell()
         stdscr.refresh()

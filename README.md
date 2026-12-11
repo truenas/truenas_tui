@@ -13,7 +13,9 @@ installed from GitHub:
 pip install "git+https://github.com/truenas/api_client.git"
 ```
 
-Installing this package provides the `truenas-tui` command. From a checkout it can also
+Installing this package provides the `truenas-tui` command. It also provides the
+`cli` and `cli_console` commands that midcli used to provide. `cli` is the same as
+`truenas-tui`. `cli_console` always starts in `--menu` mode. From a checkout it can also
 be started with `python -m truenas_tui.main`.
 
 ```
@@ -41,7 +43,7 @@ All plugins subclass `truenas_tui.plugins.base.BasePlugin`.
 |-----------|------|-------------|
 | `REQUIRED_WRITE_ROLES` | `frozenset[str]` | Middleware RBAC roles required to make changes. Empty = write open to all authenticated users. |
 | `LOCAL_ONLY` | `bool` | When `True`, hidden when the session uses a remote TCP connection. Default `False`. |
-| `LABEL` | `str` | Menu label (English source string, translated on display). |
+| `LABEL` | `str` | Menu label. |
 | `DESCRIPTION` | `str` | Multi-line description shown in the right pane when the item is selected. |
 
 **Methods**
@@ -49,8 +51,8 @@ All plugins subclass `truenas_tui.plugins.base.BasePlugin`.
 | Method | Description |
 |--------|-------------|
 | `can_write(roles)` | Returns `True` if the user's roles permit write operations in this plugin. |
-| `get_label(session)` | Returns the translated menu label. Override for a dynamic label. |
-| `get_description()` | Returns the translated description. |
+| `get_label(session)` | Returns the menu label. Override for a dynamic label. |
+| `get_description()` | Returns the description. |
 | `run(stdscr, session)` | Takes over the screen. Must restore terminal state before returning. Abstract — subclasses must implement. |
 
 ### Plugin file layout
@@ -89,7 +91,9 @@ is opened with the `s` hotkey.
 └──────────────────────────────────────────────────────────────────┘
 ```
 
-**Legacy mode** (`--menu`, 10 items local / 8 remote, numbered in order):
+**Legacy mode** (`--menu`, 9 items local / 8 remote, numbered in order). Type a number and
+Enter, as in midcli. With no local administrator, item 4 is "Set up local administrator"
+and the one-time password item is hidden, as in midcli:
 
 ```
 ┌─ TrueNAS 25.10.0 - hostname (server)  User: admin [FULL_ADMIN] ─┐
@@ -97,9 +101,9 @@ is opened with the `s` hotkey.
 │  1. Network interfaces       │                                   │
 │  2. Network settings         │  <right pane>                     │
 │  ...                         │                                   │
-│ 10. Reboot                   │                                   │
+│  9. Shutdown                 │                                   │
 ├──────────────────────────────────────────────────────────────────┤
-│ Enter an option from 1-10: ↑↓/Enter Navigate/Select  ^D/q Quit  │
+│ Enter an option from 1-9: ↑↓ Navigate  r Refresh  ^D/q Quit      │
 └──────────────────────────────────────────────────────────────────┘
 ```
 
@@ -112,9 +116,9 @@ is opened with the `s` hotkey.
 
 | Key | Action |
 |-----|--------|
-| `1`–`9` | Directly select and activate that menu item (`--menu` mode only, expect-script compatible) |
+| a number, then `Enter` | Activate that menu item, as in midcli (`--menu` mode only). `Backspace` corrects the number |
 | `↑` / `↓` | Move selection |
-| `Enter` | Activate selected item |
+| `Enter` | Activate selected item (default mode). In `--menu` mode it draws the screen again, as midcli prints its prompt again |
 | `r` | Force-refresh system info |
 | `s` | Open TUI Settings (default mode only) |
 | `Esc` | Return to system info view |
@@ -125,36 +129,14 @@ automated installs keep working. Default mode has no numbered prompt.
 
 ---
 
-## Localization
-
-`truenas_tui/localization.py` exposes two functions. `setup_locale(language)` loads
-`truenas_tui/i18n/<language>.json`, a flat `{"English string": "Translation"}` dict, and
-`TRANSLATE(text)` looks a string up in it, returning the English source text when there is no
-entry. English and unknown language codes load no table, so everything passes through unchanged.
-
-Every module imports `TRANSLATE` from that one place; plugin `LABEL` and `DESCRIPTION` class
-attributes hold the English source string and are translated on display.
-
-Language is taken from `tui_preferences.language` (stored under `auth.me → attributes.tui_preferences`),
-seeded on first run from `auth.me → attributes.preferences.language`.
-
-77 languages ship as package data under `truenas_tui/i18n/`. `i18n/update_translations.py`
-removes entries no longer used in the source and machine-translates missing ones (it needs
-`pip install deep-translator`). A test fails when the language files are out of step with the
-source strings.
-
----
-
 ## TUI preferences
 
 Press `s` in default mode to open the settings form. Preferences are stored on the user
 account under `auth.me → attributes.tui_preferences` (written with `auth.set_attribute`), so
-they follow the user to any client. On first run they are seeded from the Web UI preferences
-(language).
+they follow the user to any client.
 
 | Key | Values | Default |
 |-----|--------|---------|
-| `language` | any code in `LANGUAGES` (`truenas_tui/tui_preferences.py`) | `en` |
 | `theme` | `default`, `dark`, `high_contrast` | `default` |
 | `startup_view` | `sysinfo`, `menu` | `sysinfo` |
 
@@ -167,20 +149,19 @@ Unknown keys are ignored and invalid values fall back to the defaults when loade
 1. Create `truenas_tui/plugins/<name>/` with `__init__.py` and `view.py`.
 
 2. **`view.py`**: subclass `BasePlugin`; set `REQUIRED_WRITE_ROLES`, `LABEL`, `DESCRIPTION`;
-   implement `run(stdscr, session)`. Import `TRANSLATE` from `truenas_tui.localization` for
-   any other user-facing string.
+   implement `run(stdscr, session)`.
 
    Forms are built from the field classes in `truenas_tui/tui/forms.py` (`FormField`,
    `BoolField`, `ChoiceField`, `IntField`, `ListField`, `SectionField`). They are frozen,
    keyword-only dataclasses, so construct them with named arguments:
    ```python
    fields = [
-       SectionField(key="", label=TRANSLATE("Network")),
-       FormField(key="hostname", label=TRANSLATE("Hostname"), value=current),
-       BoolField(key="dhcp", label=TRANSLATE("Use DHCP"), value=True),
+       SectionField(key="", label="Network"),
+       FormField(key="hostname", label="Hostname", value=current),
+       BoolField(key="dhcp", label="Use DHCP", value=True),
    ]
    # Returns a dict of typed values, or None if cancelled
-   result = Form(stdscr, TRANSLATE("Title"), fields).run()
+   result = Form(stdscr, "Title", fields).run()
    ```
 
 3. Call the middleware with plain method strings: `session.call("system.info")`.
@@ -188,8 +169,6 @@ Unknown keys are ignored and invalid values fall back to the defaults when loade
 4. Add the class to `DEFAULT_MENU` or `LEGACY_MENU` in `truenas_tui/main.py` (position = menu order).
 
 5. Add mock responses to the dispatch table in `tests/mock_session.py`, keyed by method string.
-
-6. Run `python3 i18n/update_translations.py` to add the new strings to every language file.
 
 ---
 

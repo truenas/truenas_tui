@@ -10,13 +10,14 @@ API:
 
 import curses
 
-from truenas_tui.localization import TRANSLATE
 from truenas_tui.plugins.base import BasePlugin
 from truenas_tui.session import Session
-from truenas_tui.tui import format_error
-from truenas_tui.tui.dialogs import message_dialog
+from truenas_tui.tui.dialogs import error_dialog, message_dialog
 
-_OTP_DISPLAY_TIMEOUT = 30  # seconds before the OTP dialog auto-dismisses
+__all__ = ("OTP_DISPLAY_TIMEOUT", "OnetimePasswordPlugin", "show_onetime_password")
+
+
+OTP_DISPLAY_TIMEOUT = 30  # seconds before the OTP dialog auto-dismisses
 
 
 def show_onetime_password(
@@ -26,18 +27,18 @@ def show_onetime_password(
     try:
         otp = session.call("auth.generate_onetime_password", {"username": username})
     except Exception as e:
-        message_dialog(stdscr, TRANSLATE("Error"), format_error(e))
+        error_dialog(stdscr, e)
         return
 
     message_dialog(
         stdscr,
-        TRANSLATE("One-Time Password"),
-        TRANSLATE(
+        "One-Time Password",
+        (
             'One-time password for "{u}":\n\n  {otp}\n\n'
             "This password can only be used once.\n"
             "Dialog closes automatically after {t} seconds."
-        ).format(u=username, otp=otp, t=_OTP_DISPLAY_TIMEOUT),
-        timeout_secs=_OTP_DISPLAY_TIMEOUT,
+        ).format(u=username, otp=otp, t=OTP_DISPLAY_TIMEOUT),
+        timeout_secs=OTP_DISPLAY_TIMEOUT,
     )
 
 
@@ -53,9 +54,7 @@ class OnetimePasswordPlugin(BasePlugin):
     )
 
     def get_label(self, session: Session) -> str:
-        return TRANSLATE('Create one-time password for "{u}"').format(
-            u=session.username
-        )
+        return 'Create one-time password for "{u}"'.format(u=session.username)
 
     def run(self, stdscr: curses.window, session: Session) -> None:
         show_onetime_password(stdscr, session, session.username)

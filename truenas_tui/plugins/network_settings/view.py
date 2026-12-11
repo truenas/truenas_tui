@@ -11,12 +11,12 @@ API:
 
 import curses
 
-from truenas_tui.localization import TRANSLATE
 from truenas_tui.plugins.base import BasePlugin
 from truenas_tui.session import Session
-from truenas_tui.tui import format_error
-from truenas_tui.tui.dialogs import message_dialog
+from truenas_tui.tui.dialogs import error_dialog, message_dialog
 from truenas_tui.tui.forms import Form, FormField
+
+__all__ = ("NetworkSettingsPlugin",)
 
 
 class NetworkSettingsPlugin(BasePlugin):
@@ -36,46 +36,44 @@ class NetworkSettingsPlugin(BasePlugin):
         try:
             cfg = session.call("network.configuration.config")
         except Exception as e:
-            message_dialog(stdscr, TRANSLATE("Error"), format_error(e))
+            error_dialog(stdscr, e)
             return
 
         fields = [
             FormField(
                 key="hostname",
-                label=TRANSLATE("Hostname"),
+                label="Hostname",
                 value=cfg.get("hostname", ""),
             ),
-            FormField(
-                key="domain", label=TRANSLATE("Domain"), value=cfg.get("domain", "")
-            ),
+            FormField(key="domain", label="Domain", value=cfg.get("domain", "")),
             FormField(
                 key="ipv4gateway",
-                label=TRANSLATE("IPv4 Gateway"),
+                label="IPv4 Gateway",
                 value=cfg.get("ipv4gateway", ""),
             ),
             FormField(
                 key="ipv6gateway",
-                label=TRANSLATE("IPv6 Gateway"),
+                label="IPv6 Gateway",
                 value=cfg.get("ipv6gateway", ""),
             ),
             FormField(
                 key="nameserver1",
-                label=TRANSLATE("Nameserver 1"),
+                label="Nameserver 1",
                 value=cfg.get("nameserver1", ""),
             ),
             FormField(
                 key="nameserver2",
-                label=TRANSLATE("Nameserver 2"),
+                label="Nameserver 2",
                 value=cfg.get("nameserver2", ""),
             ),
             FormField(
                 key="nameserver3",
-                label=TRANSLATE("Nameserver 3"),
+                label="Nameserver 3",
                 value=cfg.get("nameserver3", ""),
             ),
         ]
 
-        form = Form(stdscr, TRANSLATE("Network Configuration"), fields)
+        form = Form(stdscr, "Network Configuration", fields)
         result = form.run()
 
         if result is None:
@@ -85,8 +83,8 @@ class NetworkSettingsPlugin(BasePlugin):
             session.call("network.configuration.update", result)
             message_dialog(
                 stdscr,
-                TRANSLATE("Success"),
-                TRANSLATE("Network settings updated successfully."),
+                "Success",
+                "Network settings updated successfully.",
             )
         except Exception as e:
-            message_dialog(stdscr, TRANSLATE("Error"), format_error(e))
+            error_dialog(stdscr, e)

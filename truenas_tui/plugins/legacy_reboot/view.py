@@ -7,11 +7,16 @@ ShutdownPlugin reuses the same flow with its own strings and method.
 
 import curses
 
-from truenas_tui.localization import TRANSLATE
 from truenas_tui.plugins.base import BasePlugin
 from truenas_tui.session import Session
-from truenas_tui.tui import format_error
-from truenas_tui.tui.dialogs import confirm_dialog, input_dialog, message_dialog
+from truenas_tui.tui.dialogs import (
+    confirm_dialog,
+    error_dialog,
+    input_dialog,
+    message_dialog,
+)
+
+__all__ = ("RebootPlugin",)
 
 
 class RebootPlugin(BasePlugin):
@@ -27,22 +32,19 @@ class RebootPlugin(BasePlugin):
     )
     _METHOD = "system.reboot"
 
-    def _texts(self) -> tuple[str, str, str, str, str]:
+    def texts(self) -> tuple[str, str, str, str, str]:
         """Reason prompt, confirm title, confirm body, done title, done body."""
         return (
-            TRANSLATE(
-                "Please enter the reason for the system reboot\n"
-                "(leave blank to cancel):"
-            ),
-            TRANSLATE("Confirm Reboot"),
-            TRANSLATE("Reboot the system?\n\nReason: {r}"),
-            TRANSLATE("Rebooting"),
-            TRANSLATE("Reboot initiated. The system is shutting down."),
+            "Please enter the reason for the system reboot\n(leave blank to cancel):",
+            "Confirm Reboot",
+            "Reboot the system?\n\nReason: {r}",
+            "Rebooting",
+            "Reboot initiated. The system is shutting down.",
         )
 
     def run(self, stdscr: curses.window, session: Session) -> None:
-        prompt, confirm_title, confirm_body, done_title, done_body = self._texts()
-        label = TRANSLATE(self.LABEL)
+        prompt, confirm_title, confirm_body, done_title, done_body = self.texts()
+        label = self.LABEL
 
         reason = input_dialog(stdscr, label, prompt)
         if reason is None or reason.strip() == "":
@@ -54,7 +56,7 @@ class RebootPlugin(BasePlugin):
             confirm_title,
             confirm_body.format(r=reason),
             yes_label=label,
-            no_label=TRANSLATE("Cancel"),
+            no_label="Cancel",
         ):
             return
 
@@ -62,4 +64,4 @@ class RebootPlugin(BasePlugin):
             session.call(self._METHOD, {"reason": reason})
             message_dialog(stdscr, done_title, done_body)
         except Exception as e:
-            message_dialog(stdscr, TRANSLATE("Error"), format_error(e))
+            error_dialog(stdscr, e)

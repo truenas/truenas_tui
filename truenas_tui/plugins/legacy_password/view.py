@@ -13,11 +13,16 @@ Behaviour matches midcli:
 
 import curses
 
-from truenas_tui.localization import TRANSLATE
 from truenas_tui.plugins.base import BasePlugin
 from truenas_tui.session import Session
-from truenas_tui.tui import format_error
-from truenas_tui.tui.dialogs import message_dialog, new_password_dialog, select_dialog
+from truenas_tui.tui.dialogs import (
+    error_dialog,
+    message_dialog,
+    new_password_dialog,
+    select_dialog,
+)
+
+__all__ = ("PasswordPlugin", "SetupAdministratorPlugin")
 
 
 class PasswordPlugin(BasePlugin):
@@ -39,33 +44,31 @@ class PasswordPlugin(BasePlugin):
         except Exception:
             has_admin = True
         if has_admin:
-            self._change_password(stdscr, session)
+            self.change_password(stdscr, session)
         else:
-            self._setup_administrator(stdscr, session)
+            self.setup_administrator(stdscr, session)
 
-    def _change_password(self, stdscr: curses.window, session: Session) -> None:
+    def change_password(self, stdscr: curses.window, session: Session) -> None:
         try:
             admins = session.call("privilege.local_administrators")
         except Exception as e:
-            message_dialog(stdscr, TRANSLATE("Error"), format_error(e))
+            error_dialog(stdscr, e)
             return
 
         if not admins:
-            message_dialog(
-                stdscr, TRANSLATE("Error"), TRANSLATE("No local administrators found.")
-            )
+            message_dialog(stdscr, "Error", "No local administrators found.")
             return
 
         options = []
         for a in admins:
             options.append(a["username"])
-        idx = select_dialog(stdscr, TRANSLATE("Select Administrator"), options)
+        idx = select_dialog(stdscr, "Select Administrator", options)
         if idx is None:
             return
 
         user = admins[idx]
         username = user["username"]
-        password = new_password_dialog(stdscr, TRANSLATE("Change Password"), username)
+        password = new_password_dialog(stdscr, "Change Password", username)
         if password is None:
             return
 
@@ -74,28 +77,26 @@ class PasswordPlugin(BasePlugin):
             session.call("auth.twofactor.update", {"enabled": False})
             message_dialog(
                 stdscr,
-                TRANSLATE("Success"),
-                TRANSLATE(
+                "Success",
+                (
                     "Password for {u} changed successfully.\n"
                     "Two-factor authentication has been disabled."
                 ).format(u=username),
             )
         except Exception as e:
-            message_dialog(stdscr, TRANSLATE("Error"), format_error(e))
+            error_dialog(stdscr, e)
 
-    def _setup_administrator(self, stdscr: curses.window, session: Session) -> None:
+    def setup_administrator(self, stdscr: curses.window, session: Session) -> None:
         options = [
-            TRANSLATE("Administrative user (admin)  [recommended]"),
-            TRANSLATE("Root user (not recommended)"),
+            "Administrative user (admin)  [recommended]",
+            "Root user (not recommended)",
         ]
-        idx = select_dialog(stdscr, TRANSLATE("Web UI Authentication Method"), options)
+        idx = select_dialog(stdscr, "Web UI Authentication Method", options)
         if idx is None:
             return
 
         username = "admin" if idx == 0 else "root"
-        password = new_password_dialog(
-            stdscr, TRANSLATE("Set Up Administrator"), username
-        )
+        password = new_password_dialog(stdscr, "Set Up Administrator", username)
         if password is None:
             return
 
@@ -103,10 +104,14 @@ class PasswordPlugin(BasePlugin):
             session.call("user.setup_local_administrator", username, password)
             message_dialog(
                 stdscr,
-                TRANSLATE("Success"),
-                TRANSLATE("Local administrator {u} set up successfully.").format(
-                    u=username
-                ),
+                "Success",
+                "Local administrator {u} set up successfully.".format(u=username),
             )
         except Exception as e:
-            message_dialog(stdscr, TRANSLATE("Error"), format_error(e))
+            error_dialog(stdscr, e)
+
+
+class SetupAdministratorPlugin(PasswordPlugin):
+    """The menu item that midcli shows when there is no local administrator."""
+
+    LABEL = "Set up local administrator"

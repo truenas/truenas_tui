@@ -3,6 +3,9 @@ import os
 import stat
 import sys
 
+__all__ = ("DEFAULT_CONFIG_PATH", "Config")
+
+
 DEFAULT_CONFIG_PATH = os.path.expanduser("~/.config/truenas_tui.conf")
 
 
@@ -47,12 +50,12 @@ class Config:
         path = self.api_key_path
         if not path:
             return None
-        self._check_key_permissions(path)
+        self.check_key_permissions(path)
         with open(path) as f:
             return f.read().strip()
 
     @staticmethod
-    def _check_key_permissions(path: str) -> None:
+    def check_key_permissions(path: str) -> None:
         """Warn if the key file is readable by group or others."""
         try:
             mode = os.stat(path).st_mode
