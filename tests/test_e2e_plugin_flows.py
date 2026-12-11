@@ -259,7 +259,7 @@ class TestPowerControlPlugin:
 
 
 class TestSignals:
-    """A signal does not stop the menu or close a dialog."""
+    """A signal or a terminal type with no terminfo entry does not stop the menu."""
 
     def open_dialog(self):
         """Open the error dialog for a short password. It waits for a key."""
@@ -296,6 +296,16 @@ class TestSignals:
             child.send(CTRL_D)
             child.expect(pexpect.EOF, timeout=5)
             assert b"Traceback" not in child.before
+        finally:
+            child.close(force=True)
+        assert child.exitstatus == 0
+
+    def test_unknown_terminal_type(self):
+        child = spawn_mock(menu=True, term="xterm-no-such-terminal")
+        try:
+            boot(child)
+            child.send(CTRL_D)
+            child.expect(pexpect.EOF, timeout=5)
         finally:
             child.close(force=True)
         assert child.exitstatus == 0

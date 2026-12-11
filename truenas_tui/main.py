@@ -181,12 +181,18 @@ def tui_main(
 
 
 def prepare_terminal() -> None:
-    """Set the signal handlers. The mock TUI of the tests also calls this."""
+    """Set the signal handlers and the terminal type. The mock TUI of the tests also calls this."""
     # Middleware sends SIGUSR1 to /usr/bin/cli, and the default action stops the
     # process. Ctrl+C sends SIGINT. A shell that the menu starts gets the default
     # actions again, because exec() does not keep a handler.
     for signum in (signal.SIGUSR1, signal.SIGINT):
         set_signal_handler(signum, lambda signum, frame: None)
+    try:
+        curses.setupterm()
+    except curses.error:
+        # The system has no terminfo entry for TERM, for example xterm-kitty over
+        # SSH. Most terminal emulators can work as xterm-256color.
+        os.environ["TERM"] = "xterm-256color"
 
 
 def connect(session: Session) -> None:

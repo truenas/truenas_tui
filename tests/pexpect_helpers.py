@@ -38,7 +38,7 @@ TIMEOUT = 12
 BOOT_PATTERNS = ("The web user interface is at", "Enter an option from 1-")
 
 
-def spawn(*args, cols=80, rows=24, timeout=TIMEOUT, cwd=None):
+def spawn(*args, cols=80, rows=24, timeout=TIMEOUT, cwd=None, term=None):
     """Run the Python interpreter with args in a pseudo-terminal."""
     return pexpect.spawn(
         sys.executable,
@@ -46,18 +46,18 @@ def spawn(*args, cols=80, rows=24, timeout=TIMEOUT, cwd=None):
         timeout=timeout,
         dimensions=(rows, cols),
         cwd=cwd,
-        env={**os.environ, "TERM": os.environ.get("TEST_TERM", "xterm")},
+        env={**os.environ, "TERM": term or os.environ.get("TEST_TERM", "xterm")},
     )
 
 
-def spawn_mock(local=False, menu=False, cols=80, rows=24):
+def spawn_mock(local=False, menu=False, cols=80, rows=24, term=None):
     """Run the TUI against the mock session."""
     args = [SCRIPT]
     if local:
         args.append("--local")
     if menu:
         args.append("--menu")
-    return spawn(*args, cols=cols, rows=rows)
+    return spawn(*args, cols=cols, rows=rows, term=term)
 
 
 def spawn_console(*args, cwd=None):
