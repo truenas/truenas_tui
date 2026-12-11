@@ -4,10 +4,7 @@ Reset Configuration plugin.
 Resets TrueNAS configuration to factory defaults after double confirmation.
 
 API:
-  system.config.reset   → resets config (no args required in current versions)
-
-Version notes:
-  v25.04+: system.config.reset takes no arguments.
+  config.reset   → resets config, then reboots the system
 """
 
 import curses
@@ -65,7 +62,7 @@ class ResetConfigPlugin(BasePlugin):
             return
 
         try:
-            session.call("system.config.reset")
+            session.call("config.reset")
             message_dialog(
                 stdscr,
                 "Reset",

@@ -181,7 +181,7 @@ class TestResetConfigPlugin:
     def test_requires_full_admin_write(self):
         assert "FULL_ADMIN" in ResetConfigPlugin.REQUIRED_WRITE_ROLES
 
-    def test_correct_string_calls_system_config_reset(self, recording_session, stdscr):
+    def test_correct_string_calls_config_reset(self, recording_session, stdscr):
         with (
             patch(
                 "truenas_tui.plugins.legacy_reset_config.view.confirm_dialog",
@@ -195,7 +195,7 @@ class TestResetConfigPlugin:
         ):
             ResetConfigPlugin().run(stdscr, recording_session)
 
-        assert recording_session.was_called("system.config.reset")
+        assert recording_session.was_called("config.reset")
 
     def test_first_confirm_cancel_no_api_call(self, recording_session, stdscr):
         with patch(
@@ -204,7 +204,7 @@ class TestResetConfigPlugin:
         ):
             ResetConfigPlugin().run(stdscr, recording_session)
 
-        assert not recording_session.was_called("system.config.reset")
+        assert not recording_session.was_called("config.reset")
 
     @pytest.mark.parametrize(
         "wrong",
@@ -235,7 +235,7 @@ class TestResetConfigPlugin:
         ):
             ResetConfigPlugin().run(stdscr, rs)
 
-        assert not rs.was_called("system.config.reset"), (
+        assert not rs.was_called("config.reset"), (
             f"Should not reset for confirmation string {wrong!r}"
         )
 
@@ -253,7 +253,7 @@ class TestResetConfigPlugin:
         ):
             ResetConfigPlugin().run(stdscr, recording_session)
 
-        assert not recording_session.was_called("system.config.reset")
+        assert not recording_session.was_called("config.reset")
 
     def test_cancel_message_shown_for_wrong_string(self, recording_session, stdscr):
         with (

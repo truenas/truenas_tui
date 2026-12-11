@@ -204,7 +204,7 @@ class MockSession:
             "core.ping": lambda: "pong",
             "system.general.get_ui_urls": lambda: ["https://192.168.1.108"],
             "auth.set_attribute": lambda: None,
-            "system.config.reset": lambda: None,
+            "config.reset": lambda: None,
             "system.reboot": lambda: None,
             "system.shutdown": lambda: None,
         }
