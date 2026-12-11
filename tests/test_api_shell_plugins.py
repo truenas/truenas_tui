@@ -4,7 +4,7 @@ Group 2 – Interface Mapping: LinuxShellPlugin.
 The plugin is LOCAL_ONLY and requires no API calls.  Tests verify:
   - Class attribute values (LOCAL_ONLY, REQUIRED_*_ROLES)
   - LinuxShell: pw_shell validated; safe → used directly, unsafe → fallback
-               to /usr/bin/zsh; endwin → system → stdscr.refresh order
+               to /usr/bin/zsh; clear → endwin → system → refresh order
 
 All real system calls (os.system, curses.endwin, pwd.getpwuid, os.getuid) are patched to avoid side effects.
 """
@@ -74,8 +74,10 @@ class TestLinuxShellPlugin:
 
         mock_sys.assert_called_once_with("/usr/bin/zsh")
 
-    def test_endwin_called_before_system(self, local_session, stdscr):
+    def test_menu_cleared_before_the_shell(self, local_session, stdscr):
         order = []
+        stdscr.clear.side_effect = lambda: order.append("clear")
+        stdscr.refresh.side_effect = lambda: order.append("refresh")
         with (
             patch("os.getuid", return_value=0),
             patch("pwd.getpwuid") as mock_pwd,
@@ -85,22 +87,7 @@ class TestLinuxShellPlugin:
             mock_pwd.return_value = MagicMock(pw_shell="/usr/bin/zsh")
             LinuxShellPlugin().run(stdscr, local_session)
 
-        assert order.index("endwin") < order.index("system")
-
-    def test_stdscr_refresh_called_after_system(self, local_session, stdscr):
-        refresh_order = []
-        with (
-            patch("os.getuid", return_value=0),
-            patch("pwd.getpwuid") as mock_pwd,
-            patch("curses.endwin"),
-            patch("os.system", side_effect=lambda s: refresh_order.append("system")),
-        ):
-            mock_pwd.return_value = MagicMock(pw_shell="/usr/bin/zsh")
-            stdscr.refresh.side_effect = lambda: refresh_order.append("refresh")
-            LinuxShellPlugin().run(stdscr, local_session)
-
-        assert "refresh" in refresh_order
-        assert refresh_order.index("system") < refresh_order.index("refresh")
+        assert order == ["clear", "refresh", "endwin", "system", "refresh"]
 
     def test_stdscr_refresh_called_at_least_once(self, local_session, stdscr):
         with (

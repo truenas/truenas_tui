@@ -18,6 +18,9 @@ class LinuxShellPlugin(BasePlugin):
     )
 
     def run(self, stdscr: curses.window, session: Session) -> None:
+        # The Linux console has no alternate screen, so the shell would start over the menu.
+        stdscr.clear()
+        stdscr.refresh()
         curses.endwin()
         spawn_shell()
         stdscr.refresh()
