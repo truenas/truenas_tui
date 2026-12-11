@@ -7,8 +7,6 @@ Handles:
 """
 
 import errno
-import threading
-import time
 from typing import Any
 
 from truenas_api_client import Client
@@ -17,10 +15,7 @@ from truenas_api_client.exc import ClientException
 from .config import Config
 from .tui_preferences import TUI_PREFERENCES_KEY, TuiPreferences
 
-__all__ = ("KEEPALIVE_INTERVAL", "Session")
-
-
-KEEPALIVE_INTERVAL = 5  # seconds of idle before sending core.ping
+__all__ = ("Session",)
 
 
 class Session:
@@ -40,20 +35,17 @@ class Session:
         self.me: dict[str, Any] = {}
         self.system_info: dict[str, Any] = {}
         self.tui_prefs = TuiPreferences()
-        self._last_call_time: float = 0.0
-        self._reconnect_lock = threading.Lock()
-        self._reconnect_generation: int = 0
-        self._keepalive_stop = threading.Event()
 
     def connect(self) -> None:
         """Open the client connection, authenticate, and fetch metadata."""
-        self._last_call_time = time.monotonic()
+        self.open_client()
+        self.fetch_metadata()
+
+    def open_client(self) -> None:
         if self.config.server:
             self.connect_remote(self.config)
-            self.start_keepalive()
         else:
             self.connect_local()
-        self.fetch_metadata()
 
     def connect_remote(self, cfg: Config) -> None:
         username = cfg.username
@@ -70,38 +62,6 @@ class Session:
     def connect_local(self) -> None:
         self._client = Client()
         self._client.__enter__()  # type: ignore[no-untyped-call]
-
-    def start_keepalive(self) -> None:
-        """Launch the background thread that pings when the connection is idle."""
-        self._keepalive_stop.clear()
-        threading.Thread(target=self.keepalive_loop, daemon=True).start()
-
-    def keepalive_loop(self) -> None:
-        """Send core.ping every KEEPALIVE_INTERVAL seconds of inactivity."""
-        while not self._keepalive_stop.wait(1.0):
-            if time.monotonic() - self._last_call_time >= KEEPALIVE_INTERVAL:
-                try:
-                    self.call("core.ping")
-                except Exception:
-                    pass  # reconnect (if needed) is handled inside call()
-
-    def reconnect(self, failed_generation: int) -> None:
-        """Re-establish the connection if the generation hasn't changed."""
-        with self._reconnect_lock:
-            if self._reconnect_generation != failed_generation:
-                return  # another thread already reconnected
-            old = self._client
-            if old is not None:
-                try:
-                    old.__exit__(None, None, None)  # type: ignore[no-untyped-call]
-                except Exception:
-                    pass
-            if self.config.server:
-                self.connect_remote(self.config)
-            else:
-                self.connect_local()
-            self._reconnect_generation += 1
-            self._last_call_time = time.monotonic()
 
     def connected(self) -> Client:
         """The open client, or an error when there is no connection."""
@@ -132,7 +92,6 @@ class Session:
         self.tui_prefs = TuiPreferences.from_dict(attrs.get(TUI_PREFERENCES_KEY) or {})
 
     def close(self) -> None:
-        self._keepalive_stop.set()
         if self._client is not None:
             try:
                 self._client.__exit__(None, None, None)  # type: ignore[no-untyped-call]
@@ -141,17 +100,15 @@ class Session:
             self._client = None
 
     def call(self, method: str, *args: Any, **kwargs: Any) -> Any:
-        """Delegate an API call; reconnect once on connection-aborted errors."""
-        self._last_call_time = time.monotonic()
-        gen = self._reconnect_generation
+        """Call the API. When the connection was lost, connect again and call once more."""
         try:
             return self.connected().call(method, *args, **kwargs)
         except ClientException as e:
-            if e.errno == errno.ECONNABORTED:
-                self.reconnect(gen)
-                self._last_call_time = time.monotonic()
-                return self.connected().call(method, *args, **kwargs)
-            raise
+            if e.errno != errno.ECONNABORTED:
+                raise
+            self.close()
+            self.open_client()
+            return self.connected().call(method, *args, **kwargs)
 
     @property
     def username(self) -> str:
