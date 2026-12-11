@@ -4,7 +4,6 @@ import curses
 
 __all__ = (
     "BORDER",
-    "DIM",
     "ERROR",
     "HEADER",
     "HIGH_CONTRAST_REVERSE",
@@ -27,8 +26,7 @@ BORDER = 4
 WARNING = 5
 ERROR = 6
 SUCCESS = 7
-DIM = 8
-TITLE = 9
+TITLE = 8
 
 active_theme: str = "default"
 has_colors = False
@@ -96,9 +94,6 @@ def init_colors(theme: str = "default") -> None:
 
 def pair(color_id: int) -> int:
     """Return the curses attribute for color_id, including theme-specific adjustments."""
-    if color_id == DIM:
-        # Black or dim text is hard to read on the black background of the console.
-        return 0
     attr = curses.color_pair(color_id) if has_colors else 0
     if active_theme == "high_contrast" and color_id in HIGH_CONTRAST_REVERSE:
         attr |= curses.A_REVERSE

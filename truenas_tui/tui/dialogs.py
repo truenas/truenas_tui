@@ -223,7 +223,7 @@ def input_dialog(
     put(win, field_y, 1, " " * inner_w, pair(colors.MENU_SELECTED))
 
     hint = "Enter: confirm  Esc: cancel"
-    put(win, height - 2, 2, hint[:inner_w], pair(colors.DIM))
+    put(win, height - 2, 2, hint[:inner_w])
 
     set_cursor(1)
 
@@ -334,7 +334,7 @@ def select_dialog(
     height = visible_rows + 4
     win = center_win(stdscr, height, width)
     draw_box(win, title)
-    put(win, height - 2, 2, hint[: width - 3], pair(colors.DIM))
+    put(win, height - 2, 2, hint[: width - 3])
 
     set_cursor(0)
 

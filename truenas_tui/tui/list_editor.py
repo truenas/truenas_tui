@@ -44,7 +44,7 @@ def run_list_editor(
 
         start_y = 3
         if not items:
-            put(stdscr, start_y, 2, "(empty list)", pair(colors.DIM))
+            put(stdscr, start_y, 2, "(empty list)")
         else:
             for i in range(visible_rows):
                 idx = scroll_top + i
@@ -58,7 +58,7 @@ def run_list_editor(
 
         # Footer hint
         footer = "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done"
-        put(stdscr, sh - 2, 2, footer[: sw - 3], pair(colors.DIM))
+        put(stdscr, sh - 2, 2, footer[: sw - 3])
 
         stdscr.refresh()
         key = stdscr.getch()

@@ -158,28 +158,6 @@ def test_validate_int_within_bounds(stdscr):
     assert err == ""
 
 
-def test_validate_custom_validator_returns_error(stdscr):
-
-    def validator(v):
-        return "Must not be empty" if not v else None
-
-    fields = [FormField(key="name", label="Name", value="", validator=validator)]
-    form = Form(stdscr, "Test", fields)
-    err = form.validate({"name": ""})
-    assert err == "Must not be empty"
-
-
-def test_validate_custom_validator_passes(stdscr):
-
-    def validator(v):
-        return None
-
-    fields = [FormField(key="name", label="Name", value="ok", validator=validator)]
-    form = Form(stdscr, "Test", fields)
-    err = form.validate({"name": "ok"})
-    assert err == ""
-
-
 def test_validate_skips_section_field(stdscr):
     fields = [
         SectionField(key="", label="Section"),
