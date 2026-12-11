@@ -1,6 +1,6 @@
 """Unit tests for pure/near-pure helpers in plugins/network_interface."""
 
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock, call, patch
 
 from truenas_tui.plugins.network_interface.fields import (
     alias_str,
@@ -288,13 +288,7 @@ def test_get_status_waiting():
     plugin, _ = make_plugin_and_stdscr()
     session = MagicMock()
     session.call.return_value = 45  # 45 seconds remaining
-    status = plugin.get_status(session)
-    assert "45" in status
-    assert (
-        "persist" in status.lower()
-        or "roll" in status.lower()
-        or "p]" in status.lower()
-    )
+    assert plugin.get_status(session) == (45, False)
 
 
 def test_get_status_pending():
@@ -302,25 +296,21 @@ def test_get_status_pending():
     session = MagicMock()
     # First call (checkin_waiting) returns None, second (has_pending_changes) returns True
     session.call.side_effect = [None, True]
-    status = plugin.get_status(session)
-    assert status != ""
-    assert "pending" in status.lower() or "[a]" in status.lower()
+    assert plugin.get_status(session) == (None, True)
 
 
 def test_get_status_idle():
     plugin, _ = make_plugin_and_stdscr()
     session = MagicMock()
     session.call.side_effect = [None, False]
-    status = plugin.get_status(session)
-    assert status == ""
+    assert plugin.get_status(session) == (None, False)
 
 
 def test_get_status_exception():
     plugin, _ = make_plugin_and_stdscr()
     session = MagicMock()
     session.call.side_effect = Exception("API error")
-    status = plugin.get_status(session)
-    assert status == ""
+    assert plugin.get_status(session) == (None, False)
 
 
 def test_apply_changes_success():
@@ -352,12 +342,15 @@ def test_apply_changes_exception():
 def test_persist_changes_success():
     plugin, stdscr = make_plugin_and_stdscr()
     session = MagicMock()
-    session.call.return_value = None
+    session.call.side_effect = [45, None]  # The rollback waits 45 seconds.
 
     with patch("truenas_tui.plugins.network_interface.view.message_dialog") as mock_msg:
         plugin.persist_changes(stdscr, session)
 
-    session.call.assert_called_once_with("interface.checkin")
+    assert session.call.call_args_list == [
+        call("interface.checkin_waiting"),
+        call("interface.checkin"),
+    ]
     mock_msg.assert_called_once()
 
 

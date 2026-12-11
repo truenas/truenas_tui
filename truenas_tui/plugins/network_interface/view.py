@@ -23,6 +23,8 @@ API:
 """
 
 import curses
+import math
+import time
 from typing import Any
 
 from truenas_tui.plugins.base import BasePlugin
@@ -62,7 +64,8 @@ class NetworkInterfacePlugin(BasePlugin):
     def run(self, stdscr: curses.window, session: Session) -> None:
         selected = 0
         ifaces = None  # None → reload the list and status before drawing
-        status = ""
+        deadline: float | None = None  # When the applied changes roll back.
+        pending = False
         stdscr.keypad(True)
         set_cursor(0)
 
@@ -73,11 +76,24 @@ class NetworkInterfacePlugin(BasePlugin):
                 except Exception as e:
                     error_dialog(stdscr, e)
                     return
-                status = self.get_status(session)
+                waiting, pending = self.get_status(session)
+                # At least 1 second, so that a rollback that is about to start does
+                # not make us load again and again.
+                deadline = (
+                    None if waiting is None else time.monotonic() + max(waiting, 1)
+                )
                 selected = min(selected, max(0, len(ifaces) - 1))
+            if deadline is not None and time.monotonic() >= deadline:
+                ifaces = None  # Load the interfaces as the rollback left them.
+                continue
 
-            self.draw_list(stdscr, ifaces, selected, status)
+            self.draw_list(
+                stdscr, ifaces, selected, self.status_text(deadline, pending)
+            )
+            # Wake up each second to draw the countdown again.
+            stdscr.timeout(1000 if deadline is not None else -1)
             key = stdscr.getch()
+            stdscr.timeout(-1)
 
             selected = list_key(key, selected, len(ifaces))
             if key in (27, ord("q")):
@@ -98,17 +114,24 @@ class NetworkInterfacePlugin(BasePlugin):
                 self.persist_changes(stdscr, session)
                 ifaces = None
 
-    def get_status(self, session: Session) -> str:
+    def get_status(self, session: Session) -> tuple[float | None, bool]:
+        """Seconds before the applied changes roll back or None, and if changes wait to be applied."""
         try:
             waiting = session.call("interface.checkin_waiting")
             if waiting is not None:
-                return "Changes applied. Press [p] to persist or they roll back in {n}s.".format(
-                    n=int(waiting)
-                )
-            if session.call("interface.has_pending_changes"):
-                return "Pending changes. Press [a] to apply."
+                return waiting, False
+            return None, bool(session.call("interface.has_pending_changes"))
         except Exception:
-            pass
+            return None, False
+
+    def status_text(self, deadline: float | None, pending: bool) -> str:
+        if deadline is not None:
+            left = math.ceil(deadline - time.monotonic())
+            return (
+                f"Changes applied. Press [p] to persist or they roll back in {left}s."
+            )
+        if pending:
+            return "Pending changes. Press [a] to apply."
         return ""
 
     def draw_list(
@@ -155,6 +178,17 @@ class NetworkInterfacePlugin(BasePlugin):
 
     def persist_changes(self, stdscr: curses.window, session: Session) -> None:
         try:
+            # interface.checkin also forgets the changes that are not applied. They
+            # then take effect at the next boot, with no rollback.
+            if session.call("interface.checkin_waiting") is None:
+                message_dialog(
+                    stdscr,
+                    "Nothing to Persist",
+                    "No applied changes wait to be persisted.\n"
+                    "Press [a] to apply pending changes first.\n"
+                    "Applied changes that are not persisted in time roll back.",
+                )
+                return
             session.call("interface.checkin")
             message_dialog(
                 stdscr,
