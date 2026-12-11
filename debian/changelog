@@ -1,3 +1,12 @@
+truenas-tui (1.0.4-0~truenas+1) electriceel-truenas-unstable; urgency=medium
+
+  * Connect again after a failed reconnect.
+  * Do not close a dialog at a signal.
+  * Ignore Ctrl+C in the menu.
+  * Use xterm-256color when TERM has no terminfo entry.
+
+ -- caleb <yocalebo@gmail.com>  Fri, 11 Dec 2026 00:00:00 +0000
+
 truenas-tui (1.0.3-0~truenas+1) electriceel-truenas-unstable; urgency=medium
 
   * Pass the reboot and shutdown reason as a string.

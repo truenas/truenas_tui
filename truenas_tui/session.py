@@ -55,9 +55,15 @@ class Session:
                 "A remote connection needs username and api_key_path in the config file"
             )
         url = f"wss://{cfg.server}/api/current"
-        self._client = Client(url, verify_ssl=cfg.verify_ssl)
-        self._client.__enter__()  # type: ignore[no-untyped-call]
-        self._client.login_with_api_key(username, api_key)
+        client = Client(url, verify_ssl=cfg.verify_ssl)
+        client.__enter__()  # type: ignore[no-untyped-call]
+        try:
+            client.login_with_api_key(username, api_key)
+        except Exception:
+            client.__exit__(None, None, None)  # type: ignore[no-untyped-call]
+            raise
+        # Keep the client only after the login, so that call() connects again.
+        self._client = client
 
     def connect_local(self) -> None:
         self._client = Client()
@@ -101,6 +107,10 @@ class Session:
 
     def call(self, method: str, *args: Any, **kwargs: Any) -> Any:
         """Call the API. When the connection was lost, connect again and call once more."""
+        if self._client is None:
+            # The last attempt to connect again failed, for example while middleware
+            # started.
+            self.open_client()
         try:
             return self.connected().call(method, *args, **kwargs)
         except ClientException as e:

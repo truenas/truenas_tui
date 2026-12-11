@@ -83,7 +83,7 @@ def test_recovery_shell_on_the_console(answer, shell):
         patch("os.isatty", return_value=True),
         patch("builtins.input", side_effect=[answer]),
         patch("truenas_tui.main.console.spawn_shell") as spawn_shell,
-        patch("signal.signal"),
+        patch("truenas_tui.main.prepare_terminal"),
     ):
         if shell:
             main([])
@@ -108,7 +108,7 @@ def test_recovery_shell_message(error, text, capsys):
         patch("truenas_tui.main.console.is_main_console", return_value=True),
         patch("os.isatty", return_value=True),
         patch("builtins.input", side_effect=EOFError()),
-        patch("signal.signal"),
+        patch("truenas_tui.main.prepare_terminal"),
         pytest.raises(SystemExit),
     ):
         main([])

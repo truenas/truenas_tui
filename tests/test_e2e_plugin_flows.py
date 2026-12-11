@@ -256,3 +256,56 @@ class TestPowerControlPlugin:
             child.expect(pexpect.EOF, timeout=5)
         finally:
             child.close(force=True)
+
+
+class TestSignals:
+    """A signal or a terminal type with no terminfo entry does not stop the menu."""
+
+    def open_dialog(self):
+        """Open the error dialog for a short password. It waits for a key."""
+        child = open_plugin("4")
+        child.expect("admin", timeout=TIMEOUT)
+        child.send("\r")
+        child.expect("New password", timeout=TIMEOUT)
+        child.send("short\r")
+        child.expect("at least 8 characters", timeout=TIMEOUT)
+        return child
+
+    def test_resize_does_not_close_a_dialog(self):
+        child = self.open_dialog()
+        try:
+            child.setwinsize(30, 100)
+            menu = child.expect([pexpect.TIMEOUT, "Enter an option from 1-"], timeout=2)
+            assert menu == 0, "The dialog closed at the resize"
+            child.send("\r")
+            child.expect("Enter an option from 1-", timeout=TIMEOUT)
+        finally:
+            child.close(force=True)
+
+    def test_ctrl_c_does_nothing(self):
+        child = self.open_dialog()
+        try:
+            child.sendintr()
+            menu = child.expect(
+                [pexpect.TIMEOUT, "Enter an option from 1-", pexpect.EOF], timeout=2
+            )
+            assert menu == 0, "Ctrl+C closed the dialog"
+            child.send("\r")
+            child.expect("Enter an option from 1-", timeout=TIMEOUT)
+            child.sendintr()
+            child.send(CTRL_D)
+            child.expect(pexpect.EOF, timeout=5)
+            assert b"Traceback" not in child.before
+        finally:
+            child.close(force=True)
+        assert child.exitstatus == 0
+
+    def test_unknown_terminal_type(self):
+        child = spawn_mock(menu=True, term="xterm-no-such-terminal")
+        try:
+            boot(child)
+            child.send(CTRL_D)
+            child.expect(pexpect.EOF, timeout=5)
+        finally:
+            child.close(force=True)
+        assert child.exitstatus == 0
