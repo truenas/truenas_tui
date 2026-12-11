@@ -16,7 +16,8 @@ pip install "git+https://github.com/truenas/api_client.git"
 Installing this package provides the `truenas-tui` command. It also provides the
 `cli` and `cli_console` commands that midcli used to provide. `cli` is the same as
 `truenas-tui`. `cli_console` always starts in `--menu` mode. From a checkout it can also
-be started with `python -m truenas_tui.main`.
+be started with `python -m truenas_tui.main`. The command line CLI of midcli was removed,
+so `cli -c` only tells the user to use `midclt call`.
 
 ```
 truenas-tui [--config FILE] [--menu]
@@ -41,7 +42,7 @@ All plugins subclass `truenas_tui.plugins.base.BasePlugin`.
 
 | Attribute | Type | Description |
 |-----------|------|-------------|
-| `REQUIRED_WRITE_ROLES` | `frozenset[str]` | Middleware RBAC roles required to make changes. Empty = write open to all authenticated users. |
+| `REQUIRED_WRITE_ROLES` | `frozenset[str]` | Middleware roles that can make changes through the plugin. `FULL_ADMIN` can always make changes. Empty means that all users can make changes. The right pane shows Read/Write or Read-only from this value, and the API enforces the real permissions. |
 | `LOCAL_ONLY` | `bool` | When `True`, hidden when the session uses a remote TCP connection. Default `False`. |
 | `LABEL` | `str` | Menu label. |
 | `DESCRIPTION` | `str` | Multi-line description shown in the right pane when the item is selected. |
@@ -53,7 +54,7 @@ All plugins subclass `truenas_tui.plugins.base.BasePlugin`.
 | `can_write(roles)` | Returns `True` if the user's roles permit write operations in this plugin. |
 | `get_label(session)` | Returns the menu label. Override for a dynamic label. |
 | `get_description()` | Returns the description. |
-| `run(stdscr, session)` | Takes over the screen. Must restore terminal state before returning. Abstract — subclasses must implement. |
+| `run(stdscr, session)` | Takes over the screen. Must restore terminal state before returning. Subclasses must implement it. |
 
 ### Plugin file layout
 
@@ -65,64 +66,86 @@ truenas_tui/plugins/<name>/
 
 ### Plugin registry
 
-`DEFAULT_MENU` and `LEGACY_MENU` in `truenas_tui/main.py` list the plugins for each mode;
-list order is menu order, and in `--menu` mode an item's number is its position in
-`LEGACY_MENU`. `menu_plugins(session, menu_mode)` instantiates the right list and drops
-`LOCAL_ONLY` plugins when the session is remote. `TuiSettingsPlugin` is in neither list and
-is opened with the `s` hotkey.
+`DEFAULT_MENU` and `LEGACY_MENU` in `truenas_tui/main.py` list the plugins for each mode in
+menu order. In `--menu` mode the number of an item is its position in `LEGACY_MENU`.
+`menu_plugins(session, menu_mode)` makes the plugins for the mode and leaves out the
+`LOCAL_ONLY` plugins when the session is remote. `TuiSettingsPlugin` is in neither list, and
+the `s` key opens it.
 
-`READONLY_ADMIN` minimum privilege is enforced globally at connect time.
-`REQUIRED_WRITE_ROLES` reflects the actual middleware write role used by that plugin's API calls.
+The user must have `FULL_ADMIN`, `SHARING_ADMIN` or `READONLY_ADMIN` to connect. Set
+`REQUIRED_WRITE_ROLES` to the middleware role that the API calls of the plugin need.
 
 ---
 
 ## UI layout
 
-**Default mode** (3 items, remote or local):
+**Default mode** has 3 items on a local or a remote session. It starts in info mode:
 
 ```
-┌─ TrueNAS 25.10.0 - hostname (server)  User: admin [FULL_ADMIN] ─┐
-│ Menu                         │ Description / System Info         │
-│  Network                     │                                   │
-│  My Account                  │  <right pane>                     │
-│  Power Control               │                                   │
-├──────────────────────────────────────────────────────────────────┤
-│ ↑↓/Enter Navigate/Select   r Refresh   s Settings   ^D/q Quit   │
-└──────────────────────────────────────────────────────────────────┘
+ TrueNAS 25.10.0 – truenas (local)                     User: admin [FULL_ADMIN]
+ Web UI: https://192.168.1.108
+>    Network             │ System Information
+     My account          │ Version       25.10.0
+     Reboot/Shutdown     │ Hostname      truenas
+                         │
+                         │ Product       TRUENAS-R20
+                         │ Serial        A123456
+                         │ Manufacturer  iXsystems
+                         │
+                         │ CPU           Intel(R) Xeon(R) E-2136  (6 cores / 12
+                         │ Memory        64.0 GiB  ECC
+                         │
+                         │ Uptime        3 days, 4:12:05
+                         │ Load Average  0.25  0.18  0.12
+ ↑↓/Enter Navigate/Select   r Refresh   s Settings   ^D/q Quit
 ```
 
-**Legacy mode** (`--menu`, 9 items local / 8 remote, numbered in order). Type a number and
-Enter, as in midcli. With no local administrator, item 4 is "Set up local administrator"
-and the one-time password item is hidden, as in midcli:
+**Legacy mode** (`--menu`) has 9 items on a local session and 8 on a remote session, because
+"Open Linux Shell" is local only. Type a number and Enter, as in midcli. With no local
+administrator, item 4 is "Set up local administrator" and the one-time password item is not
+shown, as in midcli. This screen shows description mode after `↓`:
 
 ```
-┌─ TrueNAS 25.10.0 - hostname (server)  User: admin [FULL_ADMIN] ─┐
-│ Menu                         │ Description / System Info         │
-│  1. Network interfaces       │                                   │
-│  2. Network settings         │  <right pane>                     │
-│  ...                         │                                   │
-│  9. Shutdown                 │                                   │
-├──────────────────────────────────────────────────────────────────┤
-│ Enter an option from 1-9: ↑↓ Navigate  r Refresh  ^D/q Quit      │
-└──────────────────────────────────────────────────────────────────┘
+ TrueNAS 25.10.0 – truenas (local)                     User: admin [FULL_ADMIN]
+ Web UI: https://192.168.1.108
+  1. Configure network interfaces         │ Configure network settings
+> 2. Configure network settings           │ Configure global network settings:
+  3. Configure static routes              │
+  4. Change local administrator password  │   • Hostname and domain
+  5. Create one-time password for "admin" │   • Default IPv4 and IPv6 gateways
+  6. Reset configuration to defaults      │   • DNS nameservers (up to three)
+  7. Open Linux Shell                     │
+  8. Reboot                               │ Changes take effect immediately
+  9. Shutdown                             │ after saving.
+                                          │
+                                          │
+                                          │
+                                          │ Access: Read/Write
+ Enter an option from 1-9:          ↑↓ Navigate   r Refresh   Esc Info   ^D Quit
 ```
+
+The first row shows the version, the host name, the server (`local` for the middleware
+socket) and the user with their role. The second row shows the web UI URLs.
 
 **Right-pane modes**
 
-- **Info mode** (default on startup, or Esc from menu): shows `system.info` table, auto-refreshes every 10 seconds.
-- **Description mode**: triggered by any navigation key; shows the selected plugin's `DESCRIPTION`.
+- **Info mode** shows the `system.info` table and refreshes it every 10 seconds. The TUI
+  starts in this mode unless the `startup_view` preference is `menu`. `Esc` goes back to it.
+- **Description mode** shows the description of the selected item and if the user can make
+  changes with it. The arrow keys start this mode.
 
 **Keyboard shortcuts**
 
 | Key | Action |
 |-----|--------|
-| a number, then `Enter` | Activate that menu item, as in midcli (`--menu` mode only). `Backspace` corrects the number |
+| a number, then `Enter` | Open that menu item, as in midcli (`--menu` mode only). `Backspace` corrects the number |
 | `↑` / `↓` | Move selection |
-| `Enter` | Activate selected item (default mode). In `--menu` mode it draws the screen again, as midcli prints its prompt again |
-| `r` | Force-refresh system info |
+| `Enter` | Open the selected item. In `--menu` mode `Enter` only draws the screen again, as midcli prints its prompt again, until you use the arrow keys or open an item |
+| `r` | Refresh the system info and the web UI URLs |
 | `s` | Open TUI Settings (default mode only) |
-| `Esc` | Return to system info view |
-| `q` / `Ctrl+D` | Quit |
+| `Esc` | Return to info mode |
+| `q` | Quit (default mode only) |
+| `Ctrl+D` | Quit |
 
 In `--menu` mode the footer shows `Enter an option from 1-N:` so the expect scripts used by
 automated installs keep working. Default mode has no numbered prompt.
@@ -148,8 +171,8 @@ Unknown keys are ignored and invalid values fall back to the defaults when loade
 
 1. Create `truenas_tui/plugins/<name>/` with `__init__.py` and `view.py`.
 
-2. **`view.py`**: subclass `BasePlugin`; set `REQUIRED_WRITE_ROLES`, `LABEL`, `DESCRIPTION`;
-   implement `run(stdscr, session)`.
+2. In **`view.py`**, subclass `BasePlugin`, set `REQUIRED_WRITE_ROLES`, `LABEL` and
+   `DESCRIPTION`, and implement `run(stdscr, session)`.
 
    Forms are built from the field classes in `truenas_tui/tui/forms.py` (`FormField`,
    `BoolField`, `ChoiceField`, `IntField`, `ListField`, `SectionField`). They are frozen,
@@ -197,6 +220,9 @@ pip install "git+https://github.com/truenas/api_client.git" pytest pexpect
 
 # Full unit/integration test suite (no network required)
 python -m pytest tests/ -v
+
+# The same tests with the terminal of a serial console
+TEST_TERM=vt220 python -m pytest tests/
 
 # Mock TUI (interactive, no network required)
 python tests/run_mock_tui.py
