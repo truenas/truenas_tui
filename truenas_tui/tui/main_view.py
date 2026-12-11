@@ -412,7 +412,7 @@ class MainView:
 
         for i, line in enumerate(lines):
             row = top + 1 + i
-            if row > bottom:
+            if row >= bottom:  # The access line is on the bottom row.
                 break
             put(self.stdscr, row, col, line[:content_w])
 
