@@ -109,3 +109,28 @@ class TestMtu:
         fields = build_edit_fields(stdscr, RecordingMockSession(), iface, False)
         form = Form(stdscr, "Test", fields)
         assert form.validate(form.collect()) == '"MTU" must be ≥ 68'
+
+
+class TestHaLabels:
+    """aliases has the addresses of controller 1 (A), and failover_aliases of controller 2."""
+
+    def fields(self, stdscr, node):
+        session = RecordingMockSession().override("failover.node", node)
+        iface = {"name": "eno1", "type": "PHYSICAL"}
+        by_key = {}
+        for field in build_edit_fields(stdscr, session, iface, True):
+            by_key[field.key] = field
+        return by_key
+
+    def test_labels_name_the_controllers(self, stdscr):
+        fields = self.fields(stdscr, "B")
+        assert fields["_aliases"].label == "Controller 1 (CIDR)"
+        assert fields["_failover_aliases"].label == "Controller 2 IPs"
+
+    def test_help_text_tells_which_controller_you_are_on(self, stdscr):
+        on_a = self.fields(stdscr, "A")
+        assert "You are on" in on_a["_aliases"].help_text
+        assert "You are on" not in on_a["_failover_aliases"].help_text
+        on_b = self.fields(stdscr, "B")
+        assert "You are on" not in on_b["_aliases"].help_text
+        assert "You are on" in on_b["_failover_aliases"].help_text
