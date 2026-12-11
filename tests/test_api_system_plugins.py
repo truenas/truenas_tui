@@ -50,7 +50,7 @@ class TestRebootPlugin:
             RebootPlugin().run(stdscr, recording_session)
 
         (args, _) = recording_session.called_with("system.reboot")[0]
-        assert args[0] == {"reason": "Maintenance"}
+        assert args[0] == "Maintenance"
 
     def test_success_dialog_shown_after_reboot(self, recording_session, stdscr):
         with (
@@ -143,7 +143,7 @@ class TestShutdownPlugin:
             ShutdownPlugin().run(stdscr, recording_session)
 
         (args, _) = recording_session.called_with("system.shutdown")[0]
-        assert args[0] == {"reason": "Hardware swap"}
+        assert args[0] == "Hardware swap"
 
     def test_cancel_at_reason_no_api_call(self, recording_session, stdscr):
         with patch(

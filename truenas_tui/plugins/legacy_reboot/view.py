@@ -59,7 +59,7 @@ class RebootPlugin(BasePlugin):
             return
 
         try:
-            session.call(self._METHOD, {"reason": reason})
+            session.call(self._METHOD, reason)
             message_dialog(stdscr, done_title, done_body)
         except Exception as e:
             error_dialog(stdscr, e)
