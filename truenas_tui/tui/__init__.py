@@ -11,6 +11,7 @@ __all__ = (
     "format_error",
     "list_key",
     "put",
+    "read_key",
     "set_cursor",
     "set_signal_handler",
 )
@@ -65,6 +66,21 @@ def set_signal_handler(
     signal.signal(signum, handler)
     # Without this, getch() returns -1 at the signal, and a dialog closes.
     signal.siginterrupt(signum, False)
+
+
+def read_key(win: curses.window) -> int | str:
+    """
+    Read a key as getch() does, but return a character that is not ASCII as a str.
+
+    getch() returns such a character one byte at a time.
+    """
+    try:
+        key = win.get_wch()
+    except curses.error:
+        return -1  # No key, as from getch().
+    if isinstance(key, str) and key.isascii():
+        return ord(key)
+    return key
 
 
 def put(win: curses.window, y: int, x: int, text: str, *attr: int) -> None:

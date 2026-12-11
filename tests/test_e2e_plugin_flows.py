@@ -309,3 +309,30 @@ class TestSignals:
         finally:
             child.close(force=True)
         assert child.exitstatus == 0
+
+
+class TestCharactersThatAreNotAscii:
+    """The terminal sends each such character as UTF-8 bytes."""
+
+    def test_password_counts_each_character(self):
+        """Seven characters are too short, whatever their bytes."""
+        child = open_plugin("4")
+        try:
+            child.expect("admin", timeout=TIMEOUT)
+            child.send("\r")
+            child.expect("New password", timeout=TIMEOUT)
+            child.send("äöüäöüä\r".encode())
+            child.expect("at least 8 characters", timeout=TIMEOUT)
+        finally:
+            child.close(force=True)
+
+    def test_text_shows_as_typed(self):
+        child = open_plugin("7")
+        try:
+            child.expect("reason", timeout=TIMEOUT)
+            child.send("Büro\r".encode())
+            child.expect("Reason: Büro".encode(), timeout=TIMEOUT)
+            child.send(ESC)
+            child.expect("Enter an option from 1-", timeout=TIMEOUT)
+        finally:
+            child.close(force=True)

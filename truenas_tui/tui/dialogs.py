@@ -16,6 +16,7 @@ from . import (
     edit_buffer,
     format_error,
     put,
+    read_key,
     set_cursor,
 )
 from .colors import pair
@@ -203,9 +204,7 @@ def input_dialog(
     """
     Single-line text input dialog.
     Returns the entered string or None if cancelled (Esc/Ctrl+D).
-
-    When secret=True only printable ASCII (0x20–0x7e) is accepted, preventing
-    latin-1 high-bytes from being silently embedded in passwords.
+    When secret=True the dialog shows an asterisk for each character.
     """
     inner_w = min(60, stdscr.getmaxyx()[1] - 6)
     width = inner_w + 4
@@ -248,7 +247,7 @@ def input_dialog(
             pass
         win.refresh()
 
-        key = win.getch()
+        key = read_key(win)
 
         if key == 27:  # Esc – cancel
             result = None
@@ -258,10 +257,13 @@ def input_dialog(
         elif key in ENTER_KEYS:
             result = "".join(buf)
             break
+        elif isinstance(key, str):
+            if key.isprintable():
+                buf.insert(cursor, key)
+                cursor += 1
         elif (moved := edit_buffer(buf, cursor, key)) is not None:
             cursor = moved
-        elif 32 <= key < (127 if secret else 256):
-            # A secret takes printable ASCII only (0x20–0x7e).
+        elif 32 <= key < 127:
             buf.insert(cursor, chr(key))
             cursor += 1
 

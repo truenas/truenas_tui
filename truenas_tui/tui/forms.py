@@ -52,7 +52,16 @@ import curses
 from dataclasses import dataclass, field
 from typing import Any, Callable, Sequence
 
-from . import CTRL_D, ENTER_KEYS, HardExit, colors, edit_buffer, put, set_cursor
+from . import (
+    CTRL_D,
+    ENTER_KEYS,
+    HardExit,
+    colors,
+    edit_buffer,
+    put,
+    read_key,
+    set_cursor,
+)
 from .colors import pair
 from .dialogs import draw_title, select_dialog
 from .list_editor import run_list_editor
@@ -183,7 +192,7 @@ class Form:
 
         while True:
             self.draw()
-            key = self.stdscr.getch()
+            key = read_key(self.stdscr)
             cur = self._cursor_field
 
             if key == CTRL_D:
@@ -205,7 +214,7 @@ class Form:
             elif cur < save_idx:
                 self.field_key(cur, key)
 
-    def field_key(self, idx: int, key: int) -> None:
+    def field_key(self, idx: int, key: int | str) -> None:
         """Apply a keypress to the field at idx."""
         f = self.fields[idx]
         enter = key in ENTER_KEYS
@@ -359,14 +368,18 @@ class Form:
 
         stdscr.refresh()
 
-    def text_key(self, idx: int, key: int) -> None:
+    def text_key(self, idx: int, key: int | str) -> None:
         buf = self._state[idx]
         cursor = self._cursors[idx]
         field_w = max(self.stdscr.getmaxyx()[1] - self.LABEL_W - 6, 10)
 
-        if (moved := edit_buffer(buf, cursor, key)) is not None:
+        if isinstance(key, str):
+            if key.isprintable() and not isinstance(self.fields[idx], IntField):
+                buf.insert(cursor, key)
+                cursor += 1
+        elif (moved := edit_buffer(buf, cursor, key)) is not None:
             cursor = moved
-        elif 32 <= key < 256:
+        elif 32 <= key < 127:
             ch = chr(key)
             # IntField accepts digits and a leading minus sign only
             if (
