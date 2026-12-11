@@ -359,13 +359,12 @@ def select_dialog(
 
     saved = save_screen(stdscr)
 
-    width = min(max(max_opt_w + 4, len(title) + 4, 30), sw - 4)
+    hint = "↑↓ Navigate  Enter Select  Esc Cancel"
+    width = min(max(max_opt_w + 4, len(title) + 4, len(hint) + 4), sw - 4)
     visible_rows = min(len(options), sh - 6)
     height = visible_rows + 4
     win = center_win(stdscr, height, width)
     draw_box(win, title)
-
-    hint = "↑↓ Navigate  Enter Select  Esc Cancel"
     put(win, height - 2, 2, hint[: width - 3], pair(colors.DIM))
 
     set_cursor(0)

@@ -47,6 +47,15 @@ def test_select_dialog_up_then_enter(stdscr, mock_win):
     assert result == 0
 
 
+def test_select_dialog_shows_the_whole_hint(stdscr, mock_win):
+    """A short title and short options must not cut off how to cancel."""
+    mock_win.getch.side_effect = [27]
+    with patch("curses.newwin", return_value=mock_win):
+        select_dialog(stdscr, "Pick", ["admin"])
+    drawn = [c.args[2] for c in mock_win.addstr.call_args_list]
+    assert "↑↓ Navigate  Enter Select  Esc Cancel" in drawn
+
+
 def test_select_dialog_q_cancel(stdscr, mock_win):
     mock_win.getch.side_effect = [ord("q")]
     with (
