@@ -349,7 +349,7 @@ class MyAccountPlugin(BasePlugin):
 
             row = 2
             for line in [
-                "IMPORTANT: Scan this QR code with your authenticator app",
+                "IMPORTANT: Add this account to your authenticator app",
                 "(Google Authenticator, Authy, etc.) before navigating away.",
                 "Without it you may be locked out of this system.",
             ]:
