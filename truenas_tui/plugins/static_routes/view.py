@@ -18,7 +18,7 @@ from truenas_tui.session import Session
 from truenas_tui.tui import ENTER_KEYS, colors, list_key, put, set_cursor
 from truenas_tui.tui.colors import pair
 from truenas_tui.tui.dialogs import confirm_dialog, error_dialog
-from truenas_tui.tui.forms import Form, FormField
+from truenas_tui.tui.forms import Form, FormField, run_until_saved
 
 __all__ = ("StaticRoutesPlugin",)
 
@@ -98,7 +98,7 @@ class StaticRoutesPlugin(BasePlugin):
 
     def route_form(
         self, stdscr: curses.window, title: str, route: dict[str, Any]
-    ) -> dict[str, Any] | None:
+    ) -> Form:
         fields = [
             FormField(
                 key="destination",
@@ -116,27 +116,19 @@ class StaticRoutesPlugin(BasePlugin):
                 value=route.get("description", ""),
             ),
         ]
-        return Form(stdscr, title, fields).run()
+        return Form(stdscr, title, fields)
 
     def add_route(self, stdscr: curses.window, session: Session) -> None:
-        result = self.route_form(stdscr, "Add Static Route", {})
-        if result is None:
-            return
-        try:
-            session.call("staticroute.create", result)
-        except Exception as e:
-            error_dialog(stdscr, e)
+        form = self.route_form(stdscr, "Add Static Route", {})
+        run_until_saved(form, lambda result: session.call("staticroute.create", result))
 
     def edit_route(
         self, stdscr: curses.window, session: Session, route: dict[str, Any]
     ) -> None:
-        result = self.route_form(stdscr, "Edit Static Route", route)
-        if result is None:
-            return
-        try:
-            session.call("staticroute.update", route["id"], result)
-        except Exception as e:
-            error_dialog(stdscr, e)
+        form = self.route_form(stdscr, "Edit Static Route", route)
+        run_until_saved(
+            form, lambda result: session.call("staticroute.update", route["id"], result)
+        )
 
     def delete_route(
         self, stdscr: curses.window, session: Session, route: dict[str, Any]

@@ -211,6 +211,37 @@ def test_confirm_dialog_Y_key(stdscr, mock_win):
     assert result is True
 
 
+def test_message_dialog_wraps_long_lines(stdscr, mock_win):
+    """The end of a long error message must not be cut off."""
+    stdscr.getmaxyx.return_value = (24, 80)
+    words = " ".join(f"word{i}" for i in range(40))
+    mock_win.getch.side_effect = [ord("\n")]
+    with patch("curses.newwin", return_value=mock_win) as newwin:
+        message_dialog(stdscr, "Error", words)
+    height, width = newwin.call_args.args[:2]
+    assert width <= 78
+    drawn = ""
+    for call in mock_win.addstr.call_args_list:
+        drawn += call.args[2]
+    assert "word0" in drawn and "word39" in drawn
+    assert height > 6  # More than one line of text.
+
+
+def test_message_dialog_fits_on_the_screen(stdscr, mock_win):
+    """The OK button must be inside the window when the message is too long."""
+    stdscr.getmaxyx.return_value = (12, 80)
+    mock_win.getch.side_effect = [ord("\n")]
+    with patch("curses.newwin", return_value=mock_win) as newwin:
+        message_dialog(stdscr, "Error", "\n".join(["line"] * 50))
+    height = newwin.call_args.args[0]
+    button_rows = []
+    for call in mock_win.addstr.call_args_list:
+        if call.args[2] == "[ OK ]":
+            button_rows.append(call.args[0])
+    assert height <= 12
+    assert button_rows and max(button_rows) < height
+
+
 def test_input_dialog_simple_entry(stdscr, mock_win):
     # Type 'hello' then Enter
     keys = [ord("h"), ord("e"), ord("l"), ord("l"), ord("o"), ord("\n")]

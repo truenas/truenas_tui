@@ -63,7 +63,7 @@ from . import (
     set_cursor,
 )
 from .colors import pair
-from .dialogs import draw_title, select_dialog
+from .dialogs import draw_title, error_dialog, select_dialog
 from .list_editor import run_list_editor
 
 __all__ = (
@@ -76,6 +76,7 @@ __all__ = (
     "SectionField",
     "initial_state",
     "is_text",
+    "run_until_saved",
 )
 
 
@@ -441,3 +442,19 @@ class Form:
                     self._field_errors[i] = err
                     return err
         return ""
+
+
+def run_until_saved(form: Form, save: Callable[[dict[str, Any]], object]) -> bool:
+    """
+    Run form until save() accepts its result, and return True. Return False when the
+    user cancels. After an error, the form opens again with the input of the user.
+    """
+    while True:
+        result = form.run()
+        if result is None:
+            return False
+        try:
+            save(result)
+            return True
+        except Exception as e:
+            error_dialog(form.stdscr, e)

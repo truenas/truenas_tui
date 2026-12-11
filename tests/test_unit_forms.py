@@ -5,7 +5,7 @@ Dialog calls (input_dialog, confirm_dialog, etc.) inside forms are patched.
 """
 
 import curses
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -16,6 +16,7 @@ from truenas_tui.tui.forms import (
     Form,
     FormField,
     IntField,
+    run_until_saved,
 )
 
 
@@ -298,3 +299,32 @@ def test_form_scrolls_to_the_save_button():
     texts = [c.args[2] for c in stdscr.addstr.call_args_list]
     assert "[ Save ]" in texts
     assert not any(t.startswith("F0 ") for t in texts)
+
+
+def test_form_opens_again_with_the_input_after_a_failed_save():
+    form = MagicMock()
+    form.run.side_effect = [{"gateway": "bad"}, {"gateway": "10.0.0.1"}]
+    saved = []
+
+    def save(result):
+        if result["gateway"] == "bad":
+            raise ValueError("[EINVAL] gateway: Not an IP address")
+        saved.append(result)
+
+    with patch("truenas_tui.tui.forms.error_dialog") as error_dialog:
+        assert run_until_saved(form, save) is True
+    error_dialog.assert_called_once()
+    assert saved == [{"gateway": "10.0.0.1"}]
+    # The same form runs again, so it still has what the user typed.
+    assert form.run.call_count == 2
+
+
+def test_cancel_after_a_failed_save():
+    form = MagicMock()
+    form.run.side_effect = [{"gateway": "bad"}, None]
+
+    def save(result):
+        raise ValueError("bad")
+
+    with patch("truenas_tui.tui.forms.error_dialog"):
+        assert run_until_saved(form, save) is False

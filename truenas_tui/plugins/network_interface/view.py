@@ -39,7 +39,7 @@ from truenas_tui.session import Session
 from truenas_tui.tui import ENTER_KEYS, colors, list_key, put, set_cursor
 from truenas_tui.tui.colors import pair
 from truenas_tui.tui.dialogs import confirm_dialog, error_dialog, message_dialog
-from truenas_tui.tui.forms import ChoiceField, Form, FormField
+from truenas_tui.tui.forms import ChoiceField, Form, FormField, run_until_saved
 
 __all__ = ("NetworkInterfacePlugin",)
 
@@ -233,13 +233,12 @@ class NetworkInterfacePlugin(BasePlugin):
             return
 
         form = Form(stdscr, f"Interface: {iface_name}", fields)
-        result = form.run()
-        if result is None:
-            return
 
-        payload = collect_payload(result, iface, failover_licensed)
-        try:
+        def save(result: dict[str, Any]) -> None:
+            payload = collect_payload(result, iface, failover_licensed)
             session.call("interface.update", iface_id, payload)
+
+        if run_until_saved(form, save):
             message_dialog(
                 stdscr,
                 "Saved",
@@ -247,8 +246,6 @@ class NetworkInterfacePlugin(BasePlugin):
                     name=iface_name
                 ),
             )
-        except Exception as e:
-            error_dialog(stdscr, e)
 
     def create_interface(self, stdscr: curses.window, session: Session) -> None:
         # Step 1 – pick type, name, description
@@ -282,16 +279,13 @@ class NetworkInterfacePlugin(BasePlugin):
         if fields is None:
             return
 
-        result = Form(stdscr, "New Interface – Step 2", fields).run()
-        if result is None:
-            return
-
-        payload = collect_payload(result, new_iface, failover_licensed)
-        payload["type"] = iface_type
-        payload["name"] = iface_name
-
-        try:
+        def save(result: dict[str, Any]) -> None:
+            payload = collect_payload(result, new_iface, failover_licensed)
+            payload["type"] = iface_type
+            payload["name"] = iface_name
             session.call("interface.create", payload)
+
+        if run_until_saved(Form(stdscr, "New Interface – Step 2", fields), save):
             message_dialog(
                 stdscr,
                 "Created",
@@ -299,5 +293,3 @@ class NetworkInterfacePlugin(BasePlugin):
                     name=iface_name
                 ),
             )
-        except Exception as e:
-            error_dialog(stdscr, e)

@@ -33,19 +33,14 @@ class HardExit(BaseException):
 
 def format_error(exc: Exception) -> str:
     """
-    Return a user-facing error string from an exception.
-
-    Uses only the first non-empty line of the message so tracebacks and
-    internal detail do not reach dialog boxes, capped at 200 characters.
+    Return the message of exc for a dialog, with no blank lines, or the name of its
+    class when it has no message. ValidationErrors has a line for each error.
     """
-    msg = ""
+    lines = []
     for line in str(exc).splitlines():
         if line.strip():
-            msg = line.strip()
-            break
-    if len(msg) > 200:
-        msg = msg[:197] + "..."
-    return msg or type(exc).__name__
+            lines.append(line.strip())
+    return "\n".join(lines) or type(exc).__name__
 
 
 def set_cursor(visibility: int) -> None:

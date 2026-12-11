@@ -7,6 +7,7 @@ They save/restore the underlying screen content automatically.
 
 from collections.abc import Sequence
 import curses
+import textwrap
 
 from . import (
     CTRL_D,
@@ -88,10 +89,14 @@ def message_dialog(
     timeout_secs: if > 0 the dialog auto-dismisses after that many seconds.
     Used for sensitive output (e.g. one-time passwords) that should not linger.
     """
-    lines = message.splitlines()
+    sh, sw = stdscr.getmaxyx()
+    # Wrap the long lines, and drop the lines that do not fit on the screen.
+    lines: list[str] = []
+    for line in message.splitlines():
+        lines.extend(textwrap.wrap(line, max(1, sw - 4)) or [""])
+    del lines[max(1, sh - 5) :]
     longest = max(map(len, lines), default=0)
-    width = max(16, longest + 4, len(title) + 4)
-    width = min(width, stdscr.getmaxyx()[1] - 2)
+    width = min(max(16, longest + 4, len(title) + 4), sw - 2)
     height = len(lines) + 5  # title border + lines + blank + button row + border
 
     win = center_win(stdscr, height, width)
