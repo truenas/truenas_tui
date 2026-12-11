@@ -44,7 +44,7 @@ def ui_urls(session: Session) -> list[str]:
     """
     Return the web UI URLs. Try system.general.get_ui_urls first. When that call
     is denied or unavailable, construct https:// URLs from the active INET
-    interface addresses.
+    interface addresses. When interface.query also fails, raise its error.
     """
     urls: list[str] = []
     if session.config.server:
@@ -56,14 +56,10 @@ def ui_urls(session: Session) -> list[str]:
     except Exception:
         pass
     if not urls:
-        try:
-            ifaces = session.call("interface.query")
-            for iface in ifaces:
-                for alias in (iface.get("state") or {}).get("aliases", []):
-                    if alias.get("type") == "INET":
-                        urls.append(f"https://{alias['address']}")
-        except Exception:
-            pass
+        for iface in session.call("interface.query"):
+            for alias in (iface.get("state") or {}).get("aliases", []):
+                if alias.get("type") == "INET":
+                    urls.append(f"https://{alias['address']}")
     return urls
 
 

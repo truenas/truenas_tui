@@ -248,7 +248,10 @@ class MainView:
         self._info_next_refresh = time.monotonic() + INFO_REFRESH_SECS
 
     def refresh_urls(self) -> None:
-        self._urls = ui_urls(self.session)
+        try:
+            self._urls = ui_urls(self.session)
+        except Exception:
+            pass  # Keep the URLs while middleware does not respond.
 
     def run_plugin(self, plugin: BasePlugin) -> None:
         self._navigated = True

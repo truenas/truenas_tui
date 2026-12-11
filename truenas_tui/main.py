@@ -122,7 +122,10 @@ def print_ui_urls(session: Session) -> None:
 
     The main view shows the same URLs, from console.ui_urls().
     """
-    urls = console.ui_urls(session)
+    try:
+        urls = console.ui_urls(session)
+    except Exception:
+        urls = []
 
     print()
     if urls:

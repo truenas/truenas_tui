@@ -10,6 +10,7 @@ import signal
 from unittest.mock import patch
 
 import pytest
+from truenas_api_client.exc import ClientException
 
 from main_view_helpers import make_plugin, make_session, make_view, run_with_patches
 from truenas_tui.tui import CTRL_D, HardExit
@@ -382,6 +383,15 @@ def test_header_shows_web_ui_urls(stdscr):
     assert any(
         "https://10.0.0.5   http://10.0.0.5" in t for t in header_text(view, stdscr)
     )
+
+
+def test_web_ui_urls_stay_when_middleware_does_not_respond(stdscr):
+    view = make_view(stdscr, make_session(), [make_plugin()])
+    with patch("truenas_tui.tui.main_view.ui_urls", return_value=["https://10.0.0.5"]):
+        view.refresh_urls()
+    with patch("truenas_tui.tui.main_view.ui_urls", side_effect=ClientException("x")):
+        view.refresh_urls()
+    assert view._urls == ["https://10.0.0.5"]
 
 
 def test_header_says_when_there_is_no_web_ui_address(stdscr):

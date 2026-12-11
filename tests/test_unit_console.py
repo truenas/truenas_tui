@@ -199,5 +199,14 @@ def test_ui_urls_from_interfaces_when_the_call_fails():
     assert ui_urls(session) == ["https://10.0.0.6"]
 
 
+def test_ui_urls_raise_when_middleware_does_not_respond():
+    error = ClientException("closed")
+    session = url_session(
+        None, {"system.general.get_ui_urls": error, "interface.query": error}
+    )
+    with pytest.raises(ClientException):
+        ui_urls(session)
+
+
 def test_ui_urls_for_a_remote_session():
     assert ui_urls(url_session("nas.example", {})) == ["https://nas.example"]
