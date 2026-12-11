@@ -108,12 +108,14 @@ class TestFooterOptionCount:
 
 
 class TestExitPaths:
-    def test_q_exits_cleanly(self):
+    def test_q_does_not_quit_in_menu_mode(self):
+        """As in midcli, q does not quit. The menu still opens an item after it."""
         child = spawn_mock(menu=True)
         try:
             boot_legacy(child)
             child.send("q")
-            child.expect(pexpect.EOF, timeout=5)
+            child.send("5\r")
+            child.expect("mock-otp-abc123", timeout=TIMEOUT)
         finally:
             child.close(force=True)
 
@@ -188,7 +190,7 @@ class TestRefreshKey:
         try:
             boot_legacy(child)
             child.send("r")
-            child.send("q")
+            child.send(CTRL_D)
             child.expect(pexpect.EOF, timeout=5)
         finally:
             child.close(force=True)
@@ -213,7 +215,7 @@ class TestTerminalSize:
         child = spawn_mock(menu=True, cols=40, rows=12)
         try:
             child.expect("Enter an option from 1-", timeout=TIMEOUT)
-            child.send("q")
+            child.send(CTRL_D)
             child.expect(pexpect.EOF, timeout=5)
         finally:
             child.close(force=True)
@@ -222,7 +224,7 @@ class TestTerminalSize:
         child = spawn_mock(menu=True, cols=220, rows=50)
         try:
             child.expect("Enter an option from 1-", timeout=TIMEOUT)
-            child.send("q")
+            child.send(CTRL_D)
             child.expect(pexpect.EOF, timeout=5)
         finally:
             child.close(force=True)

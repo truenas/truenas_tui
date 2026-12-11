@@ -12,7 +12,7 @@ from unittest.mock import patch
 import pytest
 
 from main_view_helpers import make_plugin, make_session, make_view, run_with_patches
-from truenas_tui.tui import HardExit
+from truenas_tui.tui import CTRL_D, HardExit
 
 
 @pytest.fixture(autouse=True)
@@ -161,16 +161,7 @@ def test_number_key_activates_plugin(stdscr):
     session = make_session()
     plugin = make_plugin()
     view = make_view(stdscr, session, [plugin], menu_mode=True)
-    # '1' and Enter activate the first plugin, then 'q' quits
-    stdscr.getch.side_effect = [ord("1"), ord("\n"), ord("q")]
-
-    with (
-        patch("curses.doupdate"),
-        patch("curses.flushinp"),
-        patch("truenas_tui.tui.main_view.pair", return_value=0),
-    ):
-        view.run()
-
+    run_menu(view, stdscr, [ord("1"), ord("\n")])
     plugin.run.assert_called_once_with(stdscr, session)
 
 
@@ -315,41 +306,49 @@ def menu_view(stdscr, count):
     return make_view(stdscr, session, plugins, menu_mode=True), session, plugins
 
 
+def run_menu(view, stdscr, keys):
+    """Press the keys in --menu mode, then Ctrl+D, which is the only way to quit."""
+    stdscr.getch.side_effect = [*keys, CTRL_D]
+    with pytest.raises(HardExit):
+        run_with_patches(view, stdscr)
+
+
+def test_q_does_not_quit_in_menu_mode(stdscr):
+    view, session, plugins = menu_view(stdscr, 3)
+    run_menu(view, stdscr, [ord("q"), ord("2"), ord("\n")])
+    plugins[1].run.assert_called_once_with(stdscr, session)
+
+
 def test_two_digit_number_activates_plugin(stdscr):
     view, session, plugins = menu_view(stdscr, 12)
-    stdscr.getch.side_effect = [ord("1"), ord("1"), ord("\n"), ord("q")]
-    run_with_patches(view, stdscr)
+    run_menu(view, stdscr, [ord("1"), ord("1"), ord("\n")])
     plugins[10].run.assert_called_once_with(stdscr, session)
 
 
 @pytest.mark.parametrize("number", ["0", "3"])
 def test_number_not_in_menu_is_ignored(stdscr, number):
     view, _, plugins = menu_view(stdscr, 2)
-    stdscr.getch.side_effect = [ord(number), ord("\n"), ord("q")]
-    run_with_patches(view, stdscr)
+    run_menu(view, stdscr, [ord(number), ord("\n")])
     for plugin in plugins:
         plugin.run.assert_not_called()
 
 
 def test_backspace_corrects_the_number(stdscr):
     view, session, plugins = menu_view(stdscr, 3)
-    stdscr.getch.side_effect = [ord("3"), 127, ord("2"), ord("\n"), ord("q")]
-    run_with_patches(view, stdscr)
+    run_menu(view, stdscr, [ord("3"), 127, ord("2"), ord("\n")])
     plugins[1].run.assert_called_once_with(stdscr, session)
     plugins[2].run.assert_not_called()
 
 
 def test_digit_alone_does_not_activate(stdscr):
     view, _, plugins = menu_view(stdscr, 3)
-    stdscr.getch.side_effect = [ord("2"), ord("q")]
-    run_with_patches(view, stdscr)
+    run_menu(view, stdscr, [ord("2")])
     plugins[1].run.assert_not_called()
 
 
 def test_bare_enter_activates_nothing_in_menu_mode(stdscr):
     view, _, plugins = menu_view(stdscr, 3)
-    stdscr.getch.side_effect = [ord("\n"), ord("q")]
-    run_with_patches(view, stdscr)
+    run_menu(view, stdscr, [ord("\n")])
     for plugin in plugins:
         plugin.run.assert_not_called()
 
@@ -357,15 +356,11 @@ def test_bare_enter_activates_nothing_in_menu_mode(stdscr):
 def test_enter_after_arrow_keys_activates_selected_in_menu_mode(stdscr):
     view, session, plugins = menu_view(stdscr, 3)
     # The second Enter comes after the item ran, so it only draws the screen again.
-    stdscr.getch.side_effect = [
-        curses.KEY_DOWN,
-        curses.KEY_DOWN,
-        curses.KEY_UP,
-        ord("\r"),
-        ord("\r"),
-        ord("q"),
-    ]
-    run_with_patches(view, stdscr)
+    run_menu(
+        view,
+        stdscr,
+        [curses.KEY_DOWN, curses.KEY_DOWN, curses.KEY_UP, ord("\r"), ord("\r")],
+    )
     plugins[1].run.assert_called_once_with(stdscr, session)
     plugins[0].run.assert_not_called()
     plugins[2].run.assert_not_called()
