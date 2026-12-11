@@ -7,7 +7,7 @@ Behaviour matches midcli:
       • Change selected user's password via user.update
       • Disable 2FA via auth.twofactor.update
   - Otherwise (fresh install / no admin):
-      • Prompt to set up 'admin' or 'root'
+      • Prompt to set up 'truenas_admin' or 'root'
       • Use user.setup_local_administrator
 """
 
@@ -88,14 +88,14 @@ class PasswordPlugin(BasePlugin):
 
     def setup_administrator(self, stdscr: curses.window, session: Session) -> None:
         options = [
-            "Administrative user (admin)  [recommended]",
+            "Administrative user (truenas_admin)  [recommended]",
             "Root user (not recommended)",
         ]
         idx = select_dialog(stdscr, "Web UI Authentication Method", options)
         if idx is None:
             return
 
-        username = "admin" if idx == 0 else "root"
+        username = "truenas_admin" if idx == 0 else "root"
         password = new_password_dialog(stdscr, "Set Up Administrator", username)
         if password is None:
             return

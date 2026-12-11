@@ -50,7 +50,7 @@ class TestRebootPlugin:
             RebootPlugin().run(stdscr, recording_session)
 
         (args, _) = recording_session.called_with("system.reboot")[0]
-        assert args[0] == {"reason": "Maintenance"}
+        assert args[0] == "Maintenance"
 
     def test_success_dialog_shown_after_reboot(self, recording_session, stdscr):
         with (
@@ -143,7 +143,7 @@ class TestShutdownPlugin:
             ShutdownPlugin().run(stdscr, recording_session)
 
         (args, _) = recording_session.called_with("system.shutdown")[0]
-        assert args[0] == {"reason": "Hardware swap"}
+        assert args[0] == "Hardware swap"
 
     def test_cancel_at_reason_no_api_call(self, recording_session, stdscr):
         with patch(
@@ -181,7 +181,7 @@ class TestResetConfigPlugin:
     def test_requires_full_admin_write(self):
         assert "FULL_ADMIN" in ResetConfigPlugin.REQUIRED_WRITE_ROLES
 
-    def test_correct_string_calls_system_config_reset(self, recording_session, stdscr):
+    def test_correct_string_calls_config_reset(self, recording_session, stdscr):
         with (
             patch(
                 "truenas_tui.plugins.legacy_reset_config.view.confirm_dialog",
@@ -195,7 +195,7 @@ class TestResetConfigPlugin:
         ):
             ResetConfigPlugin().run(stdscr, recording_session)
 
-        assert recording_session.was_called("system.config.reset")
+        assert recording_session.was_called("config.reset")
 
     def test_first_confirm_cancel_no_api_call(self, recording_session, stdscr):
         with patch(
@@ -204,7 +204,7 @@ class TestResetConfigPlugin:
         ):
             ResetConfigPlugin().run(stdscr, recording_session)
 
-        assert not recording_session.was_called("system.config.reset")
+        assert not recording_session.was_called("config.reset")
 
     @pytest.mark.parametrize(
         "wrong",
@@ -235,7 +235,7 @@ class TestResetConfigPlugin:
         ):
             ResetConfigPlugin().run(stdscr, rs)
 
-        assert not rs.was_called("system.config.reset"), (
+        assert not rs.was_called("config.reset"), (
             f"Should not reset for confirmation string {wrong!r}"
         )
 
@@ -253,7 +253,7 @@ class TestResetConfigPlugin:
         ):
             ResetConfigPlugin().run(stdscr, recording_session)
 
-        assert not recording_session.was_called("system.config.reset")
+        assert not recording_session.was_called("config.reset")
 
     def test_cancel_message_shown_for_wrong_string(self, recording_session, stdscr):
         with (

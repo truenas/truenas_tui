@@ -201,13 +201,13 @@ class TestPasswordPluginSetupAdministrator:
 
         assert session.was_called("user.setup_local_administrator")
 
-    def test_setup_uses_admin_username_for_index_0(self, stdscr):
+    def test_setup_uses_truenas_admin_username_for_index_0(self, stdscr):
         session = self.no_admin_session()
         with password_flow(select=0, inputs=["newpassword", "newpassword"]):
             PasswordPlugin().run(stdscr, session)
 
         (args, _) = session.called_with("user.setup_local_administrator")[0]
-        assert args[0] == "admin"
+        assert args[0] == "truenas_admin"
 
     def test_setup_uses_root_username_for_index_1(self, stdscr):
         session = self.no_admin_session()
