@@ -268,3 +268,36 @@ def test_call_reconnects_on_econnaborted(config, connect):
 
     assert result == {"result": "ok"}
     first_client.__exit__.assert_called_once_with(None, None, None)
+
+
+def test_call_connects_when_the_last_reconnect_failed():
+    session = Session(LocalConfig())
+    old_client = MagicMock()
+    old_client.call.side_effect = ClientException(
+        "connection aborted", errno.ECONNABORTED
+    )
+    session._client = old_client
+    new_client = MagicMock()
+    new_client.call.return_value = "pong"
+
+    # Middleware is still starting at the first call, and is ready at the second.
+    with patch(
+        "truenas_tui.session.Client", side_effect=[FileNotFoundError(), new_client]
+    ):
+        with pytest.raises(FileNotFoundError):
+            session.call("core.ping")
+        assert session.call("core.ping") == "pong"
+
+
+def test_connect_remote_keeps_no_client_when_the_login_fails():
+    cfg = MockConfig()
+    session = Session(cfg)
+    mock_client = MagicMock()
+    mock_client.login_with_api_key.side_effect = ClientException("not ready")
+
+    with patch("truenas_tui.session.Client", return_value=mock_client):
+        with pytest.raises(ClientException):
+            session.connect_remote(cfg)
+
+    assert session._client is None
+    mock_client.__exit__.assert_called_once_with(None, None, None)
