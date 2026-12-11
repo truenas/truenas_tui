@@ -1,6 +1,6 @@
 """
 Fake session with hardcoded responses — no network connection required.
-Used by run_mock_tui.py so we can test TUI behaviour with pexpect.
+Used by run_mock_tui.py so we can test TUI behavior with pexpect.
 """
 
 from types import MappingProxyType
@@ -105,7 +105,7 @@ FAKE_ME = MappingProxyType(
 FAKE_SYSINFO = MappingProxyType(
     {
         "hostname": "mocknas",
-        "version": "TrueNAS-SCALE-25.10.0",
+        "version": "TrueNAS-SCALE-27.0.0",
         "model": "Intel(R) Xeon(R) E-2136",
         "cores": 12,
         "physical_cores": 6,

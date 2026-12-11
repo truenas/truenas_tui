@@ -15,7 +15,7 @@ from truenas_tui.tui.list_editor import run_list_editor
 def test_list_editor_esc_returns_list(stdscr):
     field = ListField(key="items", label="Items", value=["x", "y"])
 
-    stdscr.getch.side_effect = [27]  # Esc → done
+    stdscr.getch.side_effect = [27, -1]  # Esc → done
     result = run_list_editor(stdscr, field, field.value)
     assert result == ["x", "y"]
 
@@ -31,7 +31,7 @@ def test_list_editor_ctrl_d(stdscr):
 def test_list_editor_add_item(stdscr):
     field = ListField(key="items", label="Items", value=[])
 
-    stdscr.getch.side_effect = [ord("a"), 27]  # 'a' add, Esc done
+    stdscr.getch.side_effect = [ord("a"), 27, -1]  # 'a' add, Esc done
     with (
         patch("truenas_tui.tui.list_editor.input_dialog", return_value="new_item"),
     ):
@@ -39,11 +39,11 @@ def test_list_editor_add_item(stdscr):
     assert result == ["new_item"]
 
 
-def test_list_editor_add_cancelled(stdscr):
+def test_list_editor_add_canceled(stdscr):
     field = ListField(key="items", label="Items", value=[])
 
-    stdscr.getch.side_effect = [ord("a"), 27]
-    # input_dialog returns None (user cancelled)
+    stdscr.getch.side_effect = [ord("a"), 27, -1]
+    # input_dialog returns None (user canceled)
     with (
         patch("truenas_tui.tui.list_editor.input_dialog", return_value=None),
     ):
@@ -54,7 +54,7 @@ def test_list_editor_add_cancelled(stdscr):
 def test_list_editor_delete_item(stdscr):
     field = ListField(key="items", label="Items", value=["item1", "item2"])
 
-    stdscr.getch.side_effect = [ord("d"), 27]  # 'd' delete, Esc done
+    stdscr.getch.side_effect = [ord("d"), 27, -1]  # 'd' delete, Esc done
     with (
         patch("truenas_tui.tui.list_editor.confirm_dialog", return_value=True),
     ):
@@ -62,10 +62,10 @@ def test_list_editor_delete_item(stdscr):
     assert result == ["item2"]  # item1 (index 0) deleted
 
 
-def test_list_editor_delete_cancelled(stdscr):
+def test_list_editor_delete_canceled(stdscr):
     field = ListField(key="items", label="Items", value=["item1", "item2"])
 
-    stdscr.getch.side_effect = [ord("d"), 27]
+    stdscr.getch.side_effect = [ord("d"), 27, -1]
     with (
         patch("truenas_tui.tui.list_editor.confirm_dialog", return_value=False),
     ):
@@ -80,7 +80,7 @@ def test_list_editor_item_validator_reject(stdscr):
 
     field = ListField(key="items", label="Items", value=[], item_validator=validator)
 
-    stdscr.getch.side_effect = [ord("a"), 27]
+    stdscr.getch.side_effect = [ord("a"), 27, -1]
     with (
         patch("truenas_tui.tui.list_editor.input_dialog", return_value="bad"),
         patch("truenas_tui.tui.list_editor.message_dialog") as mock_msg,
@@ -97,7 +97,7 @@ def test_list_editor_item_validator_accept(stdscr):
 
     field = ListField(key="items", label="Items", value=[], item_validator=validator)
 
-    stdscr.getch.side_effect = [ord("a"), 27]
+    stdscr.getch.side_effect = [ord("a"), 27, -1]
     with (
         patch("truenas_tui.tui.list_editor.input_dialog", return_value="good"),
     ):
@@ -108,7 +108,7 @@ def test_list_editor_item_validator_accept(stdscr):
 def test_list_editor_edit_item(stdscr):
     field = ListField(key="items", label="Items", value=["original"])
 
-    stdscr.getch.side_effect = [ord("\n"), 27]  # Enter to edit, Esc done
+    stdscr.getch.side_effect = [ord("\n"), 27, -1]  # Enter to edit, Esc done
     with (
         patch("truenas_tui.tui.list_editor.input_dialog", return_value="updated"),
     ):
@@ -119,15 +119,17 @@ def test_list_editor_edit_item(stdscr):
 def test_list_editor_navigate_up_down(stdscr):
     field = ListField(key="items", label="Items", value=["a", "b", "c"])
 
-    stdscr.getch.side_effect = [curses.KEY_DOWN, curses.KEY_DOWN, curses.KEY_UP, 27]
-    result = run_list_editor(stdscr, field, field.value)
-    assert result == ["a", "b", "c"]  # unchanged, just navigated
+    keys = [curses.KEY_DOWN, curses.KEY_DOWN, curses.KEY_UP, ord("d"), 27, -1]
+    stdscr.getch.side_effect = keys
+    with patch("truenas_tui.tui.list_editor.confirm_dialog", return_value=True):
+        result = run_list_editor(stdscr, field, field.value)
+    assert result == ["a", "c"]  # 'd' deleted the selected item
 
 
 def test_list_editor_uppercase_a(stdscr):
     field = ListField(key="items", label="Items", value=[])
 
-    stdscr.getch.side_effect = [ord("A"), 27]  # 'A' also adds
+    stdscr.getch.side_effect = [ord("A"), 27, -1]  # 'A' also adds
     with (
         patch("truenas_tui.tui.list_editor.input_dialog", return_value="hello"),
     ):
@@ -138,7 +140,7 @@ def test_list_editor_uppercase_a(stdscr):
 def test_list_editor_uppercase_d(stdscr):
     field = ListField(key="items", label="Items", value=["x"])
 
-    stdscr.getch.side_effect = [ord("D"), 27]  # 'D' also deletes
+    stdscr.getch.side_effect = [ord("D"), 27, -1]  # 'D' also deletes
     with (
         patch("truenas_tui.tui.list_editor.confirm_dialog", return_value=True),
     ):
@@ -146,11 +148,11 @@ def test_list_editor_uppercase_d(stdscr):
     assert result == []
 
 
-def test_list_editor_edit_cancelled(stdscr):
-    """The twin of the add that is cancelled. Esc must leave the item alone."""
+def test_list_editor_edit_canceled(stdscr):
+    """The twin of the add that is canceled. Esc must leave the item alone."""
     field = ListField(key="items", label="Items", value=["10.0.0.1/24"])
 
-    stdscr.getch.side_effect = [ord("\n"), 27]
+    stdscr.getch.side_effect = [ord("\n"), 27, -1]
     with patch("truenas_tui.tui.list_editor.input_dialog", return_value=None):
         result = run_list_editor(stdscr, field, list(field.value))
     assert result == ["10.0.0.1/24"]
@@ -163,7 +165,7 @@ def test_list_editor_delete_keeps_the_selection_in_the_list(stdscr):
     """
     field = ListField(key="items", label="Items", value=["a", "b"])
 
-    stdscr.getch.side_effect = [curses.KEY_DOWN, ord("d"), ord("d"), 27]
+    stdscr.getch.side_effect = [curses.KEY_DOWN, ord("d"), ord("d"), 27, -1]
     with (
         patch("truenas_tui.tui.list_editor.confirm_dialog", return_value=True),
         patch("truenas_tui.tui.list_editor.input_dialog", return_value=None),

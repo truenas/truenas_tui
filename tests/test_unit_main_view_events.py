@@ -3,6 +3,8 @@ Unit tests for the events that the main view waits for, such as the info refresh
 a resize, kernel messages, SIGUSR1 and a closed terminal.
 """
 
+from contextlib import contextmanager
+import select
 import signal
 from unittest.mock import MagicMock, patch
 
@@ -41,6 +43,20 @@ def test_handle_resize_sets_pending(stdscr):
     assert view._resize_pending is True
 
 
+@contextmanager
+def fake_poll(*events):
+    """Make select.poll() return an object whose poll() gives the events."""
+    poller = MagicMock()
+    poller.poll.return_value = list(events)
+    with patch("select.poll", return_value=poller):
+        yield poller
+
+
+def watched(poller):
+    """Return the file descriptors that were given to poller.register()."""
+    return [c.args[0] for c in poller.register.call_args_list]
+
+
 def kmsg_view(stdscr, printed=True):
     kmsg = MagicMock()
     kmsg.fd = 99
@@ -56,21 +72,39 @@ def kmsg_view(stdscr, printed=True):
 def test_kernel_message_schedules_one_redraw(stdscr):
     view, kmsg = kmsg_view(stdscr)
     stdscr.getch.side_effect = [-1, -1]
-    with patch("select.select", return_value=([99], [], [])) as sel:
+    with fake_poll((99, select.POLLIN)) as poller:
         assert view.wait_for_key() == -1
 
-    assert sel.call_args[0][0] == [0, 98, 99]
-    # Only the refresh timer is due.
-    assert 0 < sel.call_args[0][3] <= INFO_REFRESH_SECS
+    assert watched(poller) == [0, 98, 99]
+    # Only the refresh timer is due. poll() takes the timeout in milliseconds.
+    timeout = poller.poll.call_args.args[0]
+    assert (INFO_REFRESH_SECS - 1) * 1000 < timeout <= INFO_REFRESH_SECS * 1000
     assert view._kmsg_redraw_at is not None
     kmsg.drain.assert_not_called()
 
-    # Until the redraw, select() does not watch the kernel messages.
+    # Until the redraw, poll() does not watch the kernel messages.
     stdscr.getch.side_effect = [-1, -1]
-    with patch("select.select", return_value=([], [], [])) as sel:
+    with fake_poll() as poller:
         view.wait_for_key()
-    assert sel.call_args[0][0] == [0, 98]
-    assert 0 < sel.call_args[0][3] <= 2
+    assert watched(poller) == [0, 98]
+    assert 1000 < poller.poll.call_args.args[0] <= 2000  # In milliseconds.
+
+
+def test_macos_waits_in_select(stdscr):
+    """The BUGS section of poll(2) on macOS says that poll() does not support devices."""
+    view, _ = kmsg_view(stdscr)
+    stdscr.getch.side_effect = [-1, -1]
+    with (
+        patch("sys.platform", "darwin"),
+        patch("select.select", return_value=([], [], [])) as select_select,
+        patch("select.poll") as poll,
+    ):
+        assert view.wait_for_key() == -1
+    poll.assert_not_called()
+    fds, _, _, timeout = select_select.call_args.args
+    assert fds == [0, 98, 99]
+    # select() takes the timeout in seconds.
+    assert INFO_REFRESH_SECS - 1 < timeout <= INFO_REFRESH_SECS
 
 
 @pytest.mark.parametrize("printed", [True, False])
@@ -84,16 +118,24 @@ def test_kernel_messages_redraw_only_when_on_the_console(stdscr, printed):
     assert stdscr.clearok.called is printed
 
 
+def test_sigusr1_calls_handle_reload(stdscr):
+    with patch("signal.signal") as set_handler:
+        view = MainView(stdscr, make_session(), [make_plugin()])
+    set_handler.assert_any_call(signal.SIGUSR1, view.handle_reload)
+
+
 def test_sigusr1_reloads_system_info(stdscr):
     session = make_session()
     view = make_view(stdscr, session, [make_plugin()])
     view._info_next_refresh = float("inf")
     session.call.reset_mock()
+    session.call.return_value = {"hostname": "renamed"}
 
     view.handle_reload(signal.SIGUSR1, None)
     view.handle_events()
 
     session.call.assert_called_once_with("system.info")
+    assert session.system_info == {"hostname": "renamed"}
 
 
 def test_header_is_read_again_after_a_plugin(stdscr):
@@ -126,7 +168,7 @@ def test_timer_reads_the_header_again_in_the_description_view(stdscr):
 def test_closed_terminal_exits(stdscr):
     view, _ = kmsg_view(stdscr)
     stdscr.getch.return_value = -1
-    with patch("select.select", return_value=([0], [], [])):
+    with fake_poll((0, select.POLLHUP)):
         view.wait_for_key()
         view.wait_for_key()
         with pytest.raises(HardExit):

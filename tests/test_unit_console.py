@@ -24,6 +24,7 @@ def kernel_messages(console_level=4):
     [
         ([b"6,1,0,-;info", b"7,2,0,-;debug", BlockingIOError()], False),
         ([b"6,1,0,-;info", b"3,2,0,-;error", BlockingIOError()], True),
+        ([b"3,1,0,-;error", b"6,2,0,-;info", BlockingIOError()], True),
         ([b"30,1,0,-;daemon info", BlockingIOError()], False),
         ([b"27,1,0,-;daemon error", BlockingIOError()], True),
         ([BrokenPipeError(), BlockingIOError()], True),
@@ -197,7 +198,7 @@ def test_kernel_messages_watched_on_kernel_consoles(terminal, active, watched):
     ):
         result = watch_kernel_messages()
     assert (result is kmsg.return_value) is watched
-    assert kill.called is watched
+    assert kill.call_args_list == ([call(1, 34 + 21)] if watched else [])
 
 
 def url_session(server, responses):
@@ -261,7 +262,7 @@ def test_kernel_messages_never_block_the_draw_loop():
 def test_the_signal_asks_systemd_to_stop_writing_on_the_console():
     """
     SIGRTMIN+21 turns the status messages off and SIGRTMIN+20 turns them on, so
-    the offset is the whole of the behaviour.
+    the offset is the whole of the behavior.
     """
     with (
         patch("sys.platform", "linux"),

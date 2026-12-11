@@ -2,7 +2,7 @@
 Helpers for the tests that run the TUI in a pseudo-terminal with pexpect.
 
 Set TEST_TERM to run the TUI with a different terminal type, such as vt220 for the
-serial console.
+serial console or linux for the local console.
 """
 
 import curses
@@ -38,26 +38,35 @@ TIMEOUT = 12
 BOOT_PATTERNS = ("The web user interface is at", "Enter an option from 1-")
 
 
-def spawn(*args, cols=80, rows=24, timeout=TIMEOUT, cwd=None, term=None):
-    """Run the Python interpreter with args in a pseudo-terminal."""
+def spawn(*args, cols=80, rows=24, timeout=TIMEOUT, cwd=None, term=None, env=None):
+    """
+    Run the Python interpreter with args in a pseudo-terminal. env changes the
+    environment, and a value of None removes a variable.
+    """
+    environ = {**os.environ, "TERM": term or os.environ.get("TEST_TERM", "xterm")}
+    for name, value in (env or {}).items():
+        if value is None:
+            environ.pop(name, None)
+        else:
+            environ[name] = value
     return pexpect.spawn(
         sys.executable,
         list(args),
         timeout=timeout,
         dimensions=(rows, cols),
         cwd=cwd,
-        env={**os.environ, "TERM": term or os.environ.get("TEST_TERM", "xterm")},
+        env=environ,
     )
 
 
-def spawn_mock(local=False, menu=False, cols=80, rows=24, term=None):
+def spawn_mock(local=False, menu=False, cols=80, rows=24, term=None, env=None):
     """Run the TUI against the mock session."""
     args = [SCRIPT]
     if local:
         args.append("--local")
     if menu:
         args.append("--menu")
-    return spawn(*args, cols=cols, rows=rows, term=term)
+    return spawn(*args, cols=cols, rows=rows, term=term, env=env)
 
 
 def spawn_console(*args, cwd=None):
@@ -67,9 +76,18 @@ def spawn_console(*args, cwd=None):
 
 
 def terminal_key(capability):
-    """Return what the test terminal sends for a key, such as kcud1 for Down."""
+    """
+    Return what the test terminal sends for a key, such as kcud1 for Down. When
+    terminfo has no entry for the terminal, the TUI uses FALLBACK_TERM.
+    """
+    # QA runs this module without the package, so import it only here.
+    from truenas_tui.main import FALLBACK_TERM
+
     with open(os.devnull, "w") as f:
-        curses.setupterm(os.environ.get("TEST_TERM", "xterm"), f.fileno())
+        try:
+            curses.setupterm(os.environ.get("TEST_TERM", "xterm"), f.fileno())
+        except curses.error:
+            curses.setupterm(FALLBACK_TERM, f.fileno())
     return curses.tigetstr(capability)
 
 

@@ -1,7 +1,7 @@
 """
 Unit tests for truenas_tui/tui/main_view.py.
 
-Tests patch signal.signal, curses functions, and colour pair calls so that no
+Tests patch signal.signal, curses functions, and color pair calls so that no
 real terminal is required.
 """
 
@@ -101,7 +101,8 @@ def test_draw_footer_info_mode_hints(stdscr):
     with patch("truenas_tui.tui.main_view.pair", return_value=0):
         view.draw_footer(24, 80)
     calls_str = str(stdscr.addstr.call_args_list)
-    assert "Refresh" in calls_str or "refresh" in calls_str.lower()
+    assert "Navigate/Select" in calls_str
+    assert "Esc" not in calls_str
 
 
 def test_draw_footer_desc_mode_hints(stdscr):
@@ -160,14 +161,28 @@ def test_number_key_activates_plugin(stdscr):
     plugin.run.assert_called_once_with(stdscr, session)
 
 
+def test_digit_does_nothing_outside_the_numbered_menu(stdscr):
+    session = make_session()
+    plugins = [make_plugin("Plugin 1"), make_plugin("Plugin 2")]
+    view = make_view(stdscr, session, plugins)
+    stdscr.getch.side_effect = [ord("2"), ord("\n"), ord("q")]
+    run_with_patches(view, stdscr)
+    plugins[0].run.assert_called_once_with(stdscr, session)
+    plugins[1].run.assert_not_called()
+
+
 def test_up_down_navigation(stdscr):
     session = make_session()
-    p1 = make_plugin("Plugin 1")
-    p2 = make_plugin("Plugin 2")
-    view = make_view(stdscr, session, [p1, p2])
+    plugins = [make_plugin(f"Plugin {i}") for i in range(3)]
+    view = make_view(stdscr, session, plugins)
     assert view.selected == 0
 
-    stdscr.getch.side_effect = [curses.KEY_DOWN, ord("q")]
+    stdscr.getch.side_effect = [
+        curses.KEY_DOWN,
+        curses.KEY_DOWN,
+        curses.KEY_UP,
+        ord("q"),
+    ]
 
     with (
         patch("curses.doupdate"),
@@ -199,7 +214,7 @@ def test_esc_switches_to_info_mode(stdscr):
     view = make_view(stdscr, session, [make_plugin()])
     view._info_mode = False  # start in desc mode
 
-    stdscr.getch.side_effect = [27, ord("q")]  # Esc → info mode, q → quit
+    stdscr.getch.side_effect = [27, -1, ord("q")]  # Esc → info mode, q → quit
 
     with (
         patch("curses.doupdate"),

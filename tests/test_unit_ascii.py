@@ -36,15 +36,18 @@ def test_the_screen_mock_ups_of_the_readme_are_ascii():
     """
     readme = Path(__file__).resolve().parent.parent / "README.md"
     offenders = []
+    screens = 0
     for block in readme.read_text().split("```")[1::2]:
         # A block that holds the header row is a picture of the screen. The
         # others are file trees and commands, where an arrow is prose.
-        if "TrueNAS 25.10.0" not in block:
+        if "TrueNAS 27.0.0" not in block:
             continue
+        screens += 1
         for line in block.splitlines():
             for char in line:
                 if ord(char) > 127 and char != "│":
                     offenders.append((char, line))
+    assert screens, "The README has no screen mock-up"
     assert offenders == []
 
 

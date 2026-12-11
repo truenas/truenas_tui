@@ -2,7 +2,7 @@
 Group 2 - Interface Mapping: the StaticRoutes plugin.
 
 The plugin has an inner while loop driven by stdscr.getch(). The tests control
-it with an iterator of key codes ending in 'q', and patch the colour helper.
+it with an iterator of key codes ending in 'q', and patch the color helper.
 """
 
 import curses
@@ -147,7 +147,7 @@ class TestStaticRoutesPlugin:
         (args, _) = session.called_with("staticroute.delete")[0]
         assert args[0] == 7  # route id
 
-    def test_delete_cancelled_no_delete(self, stdscr):
+    def test_delete_canceled_no_delete(self, stdscr):
         route = {
             "id": 7,
             "destination": "10.0.0.0/8",
@@ -211,7 +211,7 @@ class TestStaticRoutesPlugin:
 
     def test_esc_exits_loop(self, recording_session, stdscr):
         run_static_routes(
-            StaticRoutesPlugin(), stdscr, recording_session, keys=[27]
+            StaticRoutesPlugin(), stdscr, recording_session, keys=[27, -1]
         )  # ESC
         # Just verify it completed (no StopIteration / hang)
         assert recording_session.was_called("staticroute.query")

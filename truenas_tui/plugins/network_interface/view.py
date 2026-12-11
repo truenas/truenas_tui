@@ -38,7 +38,16 @@ from truenas_tui.plugins.network_interface.fields import (
     is_failover_licensed,
 )
 from truenas_tui.session import Session
-from truenas_tui.tui import ENTER_KEYS, colors, list_key, put, scroll_top, set_cursor
+from truenas_tui.tui import (
+    ENTER_KEYS,
+    clip,
+    colors,
+    list_key,
+    put,
+    read_key,
+    scroll_top,
+    set_cursor,
+)
 from truenas_tui.tui.colors import pair
 from truenas_tui.tui.dialogs import confirm_dialog, error_dialog, message_dialog
 from truenas_tui.tui.forms import ChoiceField, Form, FormField, run_until_saved
@@ -93,8 +102,9 @@ class NetworkInterfacePlugin(BasePlugin):
             status = self.status_text(deadline, pending)
             top = self.draw_list(stdscr, ifaces, selected, top, status)
             # Wake up each second to draw the countdown again.
-            stdscr.timeout(1000 if deadline is not None else -1)
-            key = stdscr.getch()
+            delay = 1000 if deadline is not None else -1
+            stdscr.timeout(delay)
+            key = read_key(stdscr, delay)
             stdscr.timeout(-1)
 
             selected = list_key(key, selected, len(ifaces))
@@ -149,7 +159,7 @@ class NetworkInterfacePlugin(BasePlugin):
         sh, sw = stdscr.getmaxyx()
 
         title = "Network Interfaces"
-        stdscr.addstr(0, 0, f" {title} ".center(sw), pair(colors.HEADER))
+        put(stdscr, 0, 0, f" {title} ".center(sw), pair(colors.HEADER))
 
         if status:
             put(stdscr, 1, 2, status[: sw - 3], pair(colors.WARNING) | curses.A_BOLD)
@@ -157,12 +167,13 @@ class NetworkInterfacePlugin(BasePlugin):
         first_row = 3 if status else 2
         rows = max(1, sh - 2 - first_row)
         top = scroll_top(top, selected, rows)
+        width = max(0, sw - 4)
         for i, iface in enumerate(ifaces[top : top + rows]):
-            summary = iface_summary(iface)[: sw - 3]
+            summary = clip(iface_summary(iface), width)
             attr = (
                 pair(colors.MENU_SELECTED) if top + i == selected else curses.A_NORMAL
             )
-            put(stdscr, first_row + i, 2, f"{summary:<{sw - 4}}", attr)
+            put(stdscr, first_row + i, 2, f"{summary:<{width}}", attr)
 
         hint = (
             "Up/Down Navigate  Enter Edit  n New  d Delete  a Apply  p Persist  q Back"

@@ -1,14 +1,13 @@
 """
 Generic curses dialog helpers.
 
-All dialogs are modal overlays drawn in the centre of the screen.
+All dialogs are modal overlays drawn in the center of the screen.
 They save/restore the underlying screen content automatically.
 """
 
 from collections.abc import Sequence
 import curses
 import math
-import textwrap
 import time
 
 from . import (
@@ -24,6 +23,7 @@ from . import (
     read_key,
     scroll_top,
     set_cursor,
+    wrap_lines,
 )
 from .colors import pair
 
@@ -35,9 +35,11 @@ __all__ = (
     "draw_box",
     "draw_title",
     "error_dialog",
+    "fit_text",
     "input_dialog",
     "message_dialog",
     "new_password_dialog",
+    "open_dialog",
     "restore_screen",
     "select_dialog",
 )
@@ -58,15 +60,39 @@ def draw_box(win: curses.window, title: str = "") -> None:
 
 
 def center_win(stdscr: curses.window, height: int, width: int) -> curses.window:
-    """Create a centered window overlay."""
+    """Create a window in the center of the screen, and make it fit on the screen."""
     sh, sw = stdscr.getmaxyx()
-    y = max(0, (sh - height) // 2)
-    x = max(0, (sw - width) // 2)
-    height = min(height, sh)
-    width = min(width, sw)
-    win = curses.newwin(height, width, y, x)
+    height = max(1, min(height, sh))
+    width = max(1, min(width, sw))
+    win = curses.newwin(height, width, (sh - height) // 2, (sw - width) // 2)
     # Without keypad mode an arrow key reads as Esc, and Esc closes the dialog.
     win.keypad(True)
+    return win
+
+
+def fit_text(stdscr: curses.window, text: str, min_width: int) -> tuple[list[str], int]:
+    """Wrap text to fit on the screen, and return the lines and the dialog width."""
+    max_width = stdscr.getmaxyx()[1] - 2
+    lines = wrap_lines(text, max_width - 4)
+    width = max([min_width, *(len(line) + 4 for line in lines)])
+    return lines, max(1, min(width, max_width))
+
+
+def open_dialog(
+    stdscr: curses.window, title: str, lines: list[str], width: int, extra_rows: int
+) -> curses.window:
+    """
+    Open a dialog in the center of the screen with the lines of text at the top.
+    extra_rows is the number of rows without text. Draw the screen under the dialog
+    again first, so that the old dialog disappears after a resize.
+    """
+    stdscr.touchwin()
+    stdscr.noutrefresh()
+    win = center_win(stdscr, len(lines) + extra_rows, width)
+    draw_box(win, title)
+    h, w = win.getmaxyx()
+    for i, line in enumerate(lines[: max(0, h - extra_rows)]):
+        put(win, 1 + i, 2, line[: w - 4])
     return win
 
 
@@ -77,7 +103,7 @@ def restore_screen(stdscr: curses.window) -> None:
 
 
 def draw_title(stdscr: curses.window, title: str) -> None:
-    """Draw title in the centre of the first line, and a rule on the second line."""
+    """Draw title in the center of the first line, and a rule on the second line."""
     sw = stdscr.getmaxyx()[1]
     text = f"  {title}  "
     attr = pair(colors.HEADER)
@@ -93,49 +119,37 @@ def message_dialog(
     timeout_secs: if > 0 the dialog auto-dismisses after that many seconds.
     Used for sensitive output (e.g. one-time passwords) that should not linger.
     """
-    sh, sw = stdscr.getmaxyx()
-    # Wrap the long lines, and drop the lines that do not fit on the screen.
-    lines: list[str] = []
-    for line in message.splitlines():
-        lines.extend(textwrap.wrap(line, max(1, sw - 4)) or [""])
-    del lines[max(1, sh - 5) :]
-    longest = max(map(len, lines), default=0)
-    width = min(max(16, longest + 4, len(title) + 4), sw - 2)
-    height = len(lines) + 5  # title border + lines + blank + button row + border
-
-    win = center_win(stdscr, height, width)
-    draw_box(win, title)
-
-    inner_w = width - 2
-    for i, line in enumerate(lines):
-        put(win, 1 + i, 1, line[:inner_w])
-
     set_cursor(0)
-    win.timeout(1000 if timeout_secs else -1)  # tick once a second for the countdown
-    # A key that is not a dismiss key ends the wait of getch(), so the time that is
-    # left comes from the clock rather than from the number of ticks. Without that,
-    # a key that repeats faster than once a second keeps the dialog on the screen.
-    end = time.monotonic() + timeout_secs
+    delay = 1000 if timeout_secs else -1  # Draw the countdown once a second.
+    deadline = time.monotonic() + timeout_secs
+    win = None
     while True:
-        remaining = max(0, math.ceil(end - time.monotonic()))
+        remaining = math.ceil(deadline - time.monotonic())
+        if timeout_secs and remaining <= 0:
+            break
+        if win is None:
+            lines, width = fit_text(stdscr, message, max(16, len(title) + 4))
+            win = open_dialog(stdscr, title, lines, width, 5)
+            win.timeout(delay)
+        h, w = win.getmaxyx()
         button = f"[ OK ({remaining}s) ]" if timeout_secs else "[ OK ]"
-        put(win, height - 2, 1, " " * inner_w)
+        put(win, h - 2, 1, " " * (w - 2))
         put(
             win,
-            height - 2,
-            max(1, (width - len(button)) // 2),
+            h - 2,
+            max(1, (w - len(button)) // 2),
             button,
             pair(colors.MENU_SELECTED),
         )
         win.refresh()
 
-        key = win.getch()
+        key = read_key(win, delay)
         if key == CTRL_D:
             raise HardExit()
         if key in DISMISS_KEYS:
             break
-        if timeout_secs and time.monotonic() >= end:
-            break
+        if key == curses.KEY_RESIZE:
+            win = None
 
     restore_screen(stdscr)
     set_cursor(1)
@@ -162,47 +176,35 @@ def confirm_dialog(
     one and Enter takes the selection. Left picks Yes and Right picks No, which
     is the side each button is drawn on.
     """
-    sh, sw = stdscr.getmaxyx()
-    # Wrap the long lines, as message_dialog does. A reason that the operator
-    # types has no length limit, and the tail of it is where the detail is.
-    lines: list[str] = []
-    for line in message.splitlines():
-        lines.extend(textwrap.wrap(line, max(1, sw - 4)) or [""])
-    del lines[max(1, sh - 5) :]
-    btn_row = f"[ {yes_label} ]   [ {no_label} ]"
-    longest = max(map(len, lines), default=0)
-    width = max(len(btn_row) + 4, longest + 4, len(title) + 4)
-    width = min(width, sw - 2)
-    height = len(lines) + 5
-
-    win = center_win(stdscr, height, width)
-    draw_box(win, title)
-
-    inner_w = width - 2
-    for i, line in enumerate(lines):
-        put(win, 1 + i, 1, line[:inner_w])
+    yes_btn = f"[ {yes_label} ]"
+    no_btn = f"[ {no_label} ]"
+    buttons_w = len(yes_btn) + 3 + len(no_btn)
 
     choice = 1  # 0 = Yes, 1 = No
     set_cursor(0)
-
+    win = None
     while True:
+        if win is None:
+            min_width = max(buttons_w + 4, len(title) + 4)
+            lines, width = fit_text(stdscr, message, min_width)
+            win = open_dialog(stdscr, title, lines, width, 5)
+        h, w = win.getmaxyx()
         yes_attr = pair(colors.MENU_SELECTED) if choice == 0 else curses.A_NORMAL
         no_attr = pair(colors.MENU_SELECTED) if choice == 1 else curses.A_NORMAL
-        yes_btn = f"[ {yes_label} ]"
-        no_btn = f"[ {no_label} ]"
-        combined = f"{yes_btn}   {no_btn}"
-        bx = max(1, (width - len(combined)) // 2)
-        put(win, height - 2, bx, yes_btn, yes_attr)
-        put(win, height - 2, bx + len(yes_btn) + 3, no_btn, no_attr)
+        bx = max(1, (w - buttons_w) // 2)
+        put(win, h - 2, bx, yes_btn, yes_attr)
+        put(win, h - 2, bx + len(yes_btn) + 3, no_btn, no_attr)
         win.refresh()
 
-        key = win.getch()
+        key = read_key(win)
         if key == CTRL_D:
             raise HardExit()
+        if key == curses.KEY_RESIZE:
+            win = None
         # Yes is drawn to the left of No, so each arrow picks the button on its
         # own side rather than moving to the other one. A toggle would make a
         # stray or repeated arrow answer by the parity of the presses.
-        if key == curses.KEY_LEFT:
+        elif key == curses.KEY_LEFT:
             choice = 0
         elif key == curses.KEY_RIGHT:
             choice = 1
@@ -231,50 +233,39 @@ def input_dialog(
 ) -> str | None:
     """
     Single-line text input dialog.
-    Returns the entered string or None if cancelled (Esc/Ctrl+D).
+    Returns the entered string or None if canceled (Esc/Ctrl+D).
     When secret=True the dialog shows an asterisk for each character.
     """
-    inner_w = min(60, stdscr.getmaxyx()[1] - 6)
-    width = inner_w + 4
-    height = 7
-    prompt_lines = prompt.splitlines()
-    height += len(prompt_lines) - 1
-
-    win = center_win(stdscr, height, width)
-    draw_box(win, title)
-
-    for i, line in enumerate(prompt_lines):
-        put(win, 1 + i, 2, line[:inner_w])
-
-    field_y = 1 + len(prompt_lines) + 1
-    put(win, field_y, 1, " " * inner_w, pair(colors.MENU_SELECTED))
-
-    hint = "Enter: confirm  Esc: cancel"
-    put(win, height - 2, 2, hint[:inner_w])
-
     set_cursor(1)
 
     buf = list(default)
     cursor = len(buf)
     scroll = 0
-
+    win = None
     while True:
+        if win is None:
+            inner_w = max(1, min(60, stdscr.getmaxyx()[1] - 6))
+            win = open_dialog(
+                stdscr, title, wrap_lines(prompt, inner_w), inner_w + 4, 6
+            )
+            h, w = win.getmaxyx()
+            inner_w = max(1, w - 4)
+            hint = "Enter: confirm  Esc: cancel"
+            put(win, h - 2, 2, hint[:inner_w])
+
+        # The field is under the prompt, on the fourth row from the bottom.
+        field_y = h - 4
+        scroll = scroll_top(scroll, cursor, inner_w)
         display = ("*" * len(buf)) if secret else "".join(buf)
         visible = display[scroll : scroll + inner_w]
+        put(win, field_y, 2, visible.ljust(inner_w), pair(colors.MENU_SELECTED))
         try:
-            win.addstr(
-                field_y,
-                1,
-                visible.ljust(inner_w),
-                pair(colors.MENU_SELECTED),
-            )
-            cx = 1 + (cursor - scroll)
-            win.move(field_y, cx)
+            win.move(field_y, 2 + cursor - scroll)
         except curses.error:
             pass
         win.refresh()
 
-        key = read_key(win)
+        key = read_key(win, wide=True)
 
         if key == 27:  # Esc
             result = None
@@ -284,6 +275,8 @@ def input_dialog(
         elif key in ENTER_KEYS:
             result = "".join(buf)
             break
+        elif key == curses.KEY_RESIZE:
+            win = None
         elif isinstance(key, str):
             if key.isprintable():
                 buf.insert(cursor, key)
@@ -294,11 +287,6 @@ def input_dialog(
             buf.insert(cursor, chr(key))
             cursor += 1
 
-        if cursor - scroll >= inner_w:
-            scroll = cursor - inner_w + 1
-        elif cursor < scroll:
-            scroll = cursor
-
     restore_screen(stdscr)
     return result
 
@@ -307,7 +295,7 @@ def new_password_dialog(stdscr: curses.window, title: str, username: str) -> str
     """
     Ask for a new password and its confirmation.
 
-    Returns the password, or None when the user cancelled, left it empty,
+    Returns the password, or None when the user canceled, left it empty,
     it was too short, or the two entries did not match (an error dialog is
     shown for the last two).
     """
@@ -345,48 +333,45 @@ def select_dialog(
 ) -> int | None:
     """
     Scrollable list selection dialog.
-    Returns the chosen index or None if cancelled.
+    Returns the chosen index or None if canceled.
     """
     if not options:
         return None
 
-    sh, sw = stdscr.getmaxyx()
-    max_opt_w = max(map(len, options), default=0)
-
     hint = "Up/Down Navigate  Enter Select  Esc Cancel"
-    width = min(max(max_opt_w + 4, len(title) + 4, len(hint) + 4), sw - 4)
-    visible_rows = min(len(options), sh - 6)
-    height = visible_rows + 4
-    win = center_win(stdscr, height, width)
-    draw_box(win, title)
-    put(win, height - 2, 2, hint[: width - 3])
-
+    max_opt_w = max(map(len, options), default=0)
     set_cursor(0)
 
     current = selected
     top = 0
-
+    win = None
     while True:
+        if win is None:
+            sh, sw = stdscr.getmaxyx()
+            width = min(max(max_opt_w + 4, len(title) + 4, len(hint) + 4), sw - 4)
+            visible_rows = max(1, min(len(options), sh - 6))
+            win = open_dialog(stdscr, title, [], width, visible_rows + 4)
+            h, w = win.getmaxyx()
+            put(win, h - 2, 2, hint[: w - 3])
+
         top = scroll_top(top, current, visible_rows)
-        inner_w = width - 2
-        for i in range(visible_rows):
-            idx = top + i
-            if idx >= len(options):
-                break
-            label = options[idx][: inner_w - 2]
-            attr = pair(colors.MENU_SELECTED) if idx == current else curses.A_NORMAL
-            put(win, 1 + i, 1, f" {label:<{inner_w - 2}} ", attr)
+        label_w = max(0, w - 4)
+        for i, option in enumerate(options[top : top + visible_rows]):
+            attr = pair(colors.MENU_SELECTED) if top + i == current else curses.A_NORMAL
+            put(win, 1 + i, 1, f" {option[:label_w]:<{label_w}} ", attr)
         win.refresh()
 
-        key = win.getch()
+        key = read_key(win)
         current = list_key(key, current, len(options))
-        if key in ENTER_KEYS:
+        if key == curses.KEY_RESIZE:
+            win = None
+        elif key in ENTER_KEYS:
             result = current
             break
         elif key in (27, ord("q")):  # Esc
             result = None
             break
-        elif ord("1") <= key <= ord("9"):
+        elif isinstance(key, int) and ord("1") <= key <= ord("9"):
             idx = key - ord("1")
             if idx < len(options):
                 result = idx

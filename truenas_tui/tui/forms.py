@@ -46,7 +46,7 @@ Usage::
         ListField(key='aliases', label='Aliases'),
     ]
     form = Form(stdscr, 'Network Settings', fields)
-    result = form.run()   # returns dict {key: typed_value} or None if cancelled
+    result = form.run()   # returns dict {key: typed_value} or None if canceled
 """
 
 import curses
@@ -56,12 +56,14 @@ from typing import Any, Callable, Sequence
 from . import (
     CTRL_D,
     ENTER_KEYS,
+    IGNORED_KEY,
     HardExit,
     colors,
     edit_buffer,
     hline,
     put,
     read_key,
+    scroll_top,
     set_cursor,
 )
 from .colors import pair
@@ -197,7 +199,9 @@ class Form:
 
         while True:
             self.draw()
-            key = read_key(self.stdscr)
+            key = read_key(self.stdscr, wide=True)
+            if key in (-1, IGNORED_KEY, curses.KEY_RESIZE):
+                continue  # Draw the form again, for the new size after a resize.
             cur = self._cursor_field
 
             if key == CTRL_D:
@@ -307,6 +311,10 @@ class Form:
             else:
                 buf = self._state[i]
                 display = "*" * len(buf) if f.secret else "".join(buf)
+                # Scroll here, because a resize can make the field narrower.
+                self._scrolls[i] = scroll_top(
+                    self._scrolls[i], self._cursors[i], field_w
+                )
                 text = display[self._scrolls[i] : self._scrolls[i] + field_w]
                 if self._field_errors[i]:
                     attr = pair(colors.ERROR) | curses.A_BOLD
@@ -346,7 +354,12 @@ class Form:
                 focus if cf == save_idx + 1 else curses.A_NORMAL,
             )
 
+        # The marks show that the form has more rows above or below the screen.
+        if self._top > 0:
+            put(stdscr, 2, 2, "^ more")
         hint = "Tab/Up/Down: navigate   Enter: confirm   Esc: cancel"
+        if btn_y >= end_y:
+            hint += "   v more"
         if sh > 2:
             put(stdscr, sh - 2, 2, hint[: sw - 3])
 
@@ -373,7 +386,6 @@ class Form:
     def text_key(self, idx: int, key: int | str) -> None:
         buf = self._state[idx]
         cursor = self._cursors[idx]
-        field_w = max(self.stdscr.getmaxyx()[1] - self.LABEL_W - 6, 10)
 
         if isinstance(key, str):
             if key.isprintable() and not isinstance(self.fields[idx], IntField):
@@ -392,13 +404,7 @@ class Form:
                 buf.insert(cursor, ch)
                 cursor += 1
 
-        scroll = self._scrolls[idx]
-        if cursor - scroll >= field_w:
-            scroll = cursor - field_w + 1
-        elif cursor < scroll:
-            scroll = cursor
         self._cursors[idx] = cursor
-        self._scrolls[idx] = scroll
 
     def collect(self) -> dict[str, Any]:
         result: dict[str, Any] = {}

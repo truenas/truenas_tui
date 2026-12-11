@@ -12,7 +12,7 @@ __all__ = ("make_plugin", "make_session", "make_view", "run_with_patches")
 def make_session(
     username="admin",
     hostname="testnas",
-    version="25.10.0",
+    version="27.0.0",
     role_label="FULL_ADMIN",
     server="192.168.1.108",
 ):

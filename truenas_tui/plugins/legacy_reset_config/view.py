@@ -59,8 +59,8 @@ class ResetConfigPlugin(BasePlugin):
         if typed != "RESET":
             message_dialog(
                 stdscr,
-                "Cancelled",
-                "Configuration reset cancelled.",
+                "Canceled",
+                "Configuration reset canceled.",
             )
             return
 

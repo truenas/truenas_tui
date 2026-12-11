@@ -1,7 +1,7 @@
 """
 Local Administrator Password plugin.
 
-Behaviour:
+Behavior:
   - If user.has_local_administrator_set_up is True:
       • Show list of local administrators to choose from
       • Change selected user's password via user.update

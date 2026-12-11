@@ -43,10 +43,12 @@ def test_format_error_keeps_a_long_message():
     assert format_error(exc) == "x" * 500
 
 
-def test_format_error_empty_message():
-    exc = ValueError("")
+@pytest.mark.parametrize(
+    "exc, text", [(ValueError(""), "ValueError"), (RuntimeError(), "RuntimeError")]
+)
+def test_format_error_empty_message(exc, text):
     # Empty message falls back to class name
-    assert format_error(exc) == "ValueError"
+    assert format_error(exc) == text
 
 
 def test_format_error_whitespace_lines():
@@ -59,11 +61,6 @@ def test_format_error_strips_leading_whitespace():
     # Inline whitespace on a line is stripped
     exc = ValueError("  trimmed  ")
     assert format_error(exc) == "trimmed"
-
-
-def test_format_error_exception_subclass():
-    exc = RuntimeError("runtime issue")
-    assert format_error(exc) == "runtime issue"
 
 
 def test_hard_exit_is_base_exception():
@@ -88,11 +85,6 @@ def test_hard_exit_not_caught_by_except_exception():
 
     assert not caught_by_exception, "HardExit must not be caught by 'except Exception'"
     assert caught_by_base, "HardExit must be caught by 'except BaseException'"
-
-
-def test_hard_exit_can_be_raised_and_caught():
-    with pytest.raises(HardExit):
-        raise HardExit()
 
 
 def test_set_cursor_ignores_terminals_without_cursor_control():

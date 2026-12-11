@@ -16,7 +16,16 @@ from typing import Any
 
 from truenas_tui.plugins.base import BasePlugin
 from truenas_tui.session import Session
-from truenas_tui.tui import ENTER_KEYS, colors, list_key, put, scroll_top, set_cursor
+from truenas_tui.tui import (
+    ENTER_KEYS,
+    clip,
+    colors,
+    list_key,
+    put,
+    read_key,
+    scroll_top,
+    set_cursor,
+)
 from truenas_tui.tui.colors import pair
 from truenas_tui.tui.dialogs import confirm_dialog, error_dialog
 from truenas_tui.tui.forms import Form, FormField, run_until_saved
@@ -80,7 +89,7 @@ class StaticRoutesPlugin(BasePlugin):
                 selected = min(selected, max(0, len(routes) - 1))
 
             top = self.draw_list(stdscr, routes, selected, top)
-            key = stdscr.getch()
+            key = read_key(stdscr)
 
             selected = list_key(key, selected, len(routes))
             if key in (27, ord("q")):
@@ -106,7 +115,7 @@ class StaticRoutesPlugin(BasePlugin):
         stdscr.erase()
         sh, sw = stdscr.getmaxyx()
         title = "Static Routes"
-        stdscr.addstr(0, 0, f" {title} ".center(sw), pair(colors.HEADER))
+        put(stdscr, 0, 0, f" {title} ".center(sw), pair(colors.HEADER))
 
         if not routes:
             put(stdscr, 2, 4, "No static routes configured.")
@@ -127,13 +136,13 @@ class StaticRoutesPlugin(BasePlugin):
                 dest = dests[top + i]
                 gw = gws[top + i]
                 desc = route.get("description") or ""
-                line = f"  {dest:<{dest_w}}  {gw:<{gw_w}}  {desc}"
+                line = clip(f"  {dest:<{dest_w}}  {gw:<{gw_w}}  {desc}", sw - 1)
                 attr = (
                     pair(colors.MENU_SELECTED)
                     if top + i == selected
                     else curses.A_NORMAL
                 )
-                put(stdscr, 2 + i, 0, line[: sw - 1].ljust(sw - 1), attr)
+                put(stdscr, 2 + i, 0, line.ljust(sw - 1), attr)
 
         hint = "Up/Down Navigate  Enter Edit  a Add  d Delete  q Back"
         put(stdscr, sh - 1, 0, hint[:sw], pair(colors.HEADER))

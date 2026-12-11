@@ -43,6 +43,8 @@ select = [
     "E",
     # Pyflakes
     "F",
+    # flake8-tidy-imports: the banned APIs below
+    "TID251",
     # isort
     "I",
 ]
@@ -54,3 +56,7 @@ max-line-length = 120
 
 [tool.ruff.lint.isort]
 force-sort-within-sections = true
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"select.select".msg = "Use select.poll(). select() fails for a file descriptor of 1024 or more."
+"selectors.SelectSelector".msg = "Use selectors.DefaultSelector. SelectSelector uses select(), which fails for a file descriptor of 1024 or more."

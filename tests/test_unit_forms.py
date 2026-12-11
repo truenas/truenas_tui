@@ -30,7 +30,7 @@ def test_form_esc_returns_none():
     stdscr = make_stdscr()
     fields = [FormField(key="name", label="Name", value="hello")]
     form = Form(stdscr, "Test", fields)
-    stdscr.get_wch.side_effect = [27]  # Esc
+    stdscr.get_wch.side_effect = [27, curses.error]  # Esc, and then no key
 
     result = form.run()
     assert result is None
@@ -335,6 +335,19 @@ def drawn_text(stdscr):
     return [c.args[2] for c in stdscr.addstr.call_args_list if len(c.args) > 2]
 
 
+def test_a_text_field_follows_its_cursor_after_the_screen_gets_narrower():
+    stdscr = make_stdscr(24, 80)
+    form = Form(stdscr, "Test", [FormField(key="name", label="Name", value="")])
+    for ch in "x" * 40 + "END":
+        form.text_key(0, ord(ch))
+    form.draw()
+    stdscr.getmaxyx.return_value = (24, 60)
+    stdscr.addstr.reset_mock()
+    form.draw()
+    assert stdscr.move.call_args.args[1] < 60
+    assert any("END" in t for t in drawn_text(stdscr))
+
+
 def test_form_hides_a_secret_value():
     """The TUI runs on a console that other people can read."""
     stdscr = make_stdscr()
@@ -351,7 +364,7 @@ def test_form_hides_a_secret_value_as_it_is_typed():
     stdscr = make_stdscr()
     fields = [FormField(key="pw", label="Password", value="", secret=True)]
     form = Form(stdscr, "Test", fields)
-    stdscr.get_wch.side_effect = ["s", "e", "c", 27]
+    stdscr.get_wch.side_effect = ["s", "e", "c", 27, curses.error]
     form.run()
 
     texts = drawn_text(stdscr)

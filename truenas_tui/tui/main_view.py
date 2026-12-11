@@ -3,7 +3,7 @@ Two-pane main TUI view.
 
 Layout (legacy --menu mode, in description mode after ↓)::
 
-   TrueNAS 25.10.0 - truenas (local)                     User: admin [FULL_ADMIN]
+   TrueNAS 27.0.0 - truenas (local)                      User: admin [FULL_ADMIN]
    Web UI: https://192.168.1.108
     1. Configure network interfaces         │ Configure network settings
   > 2. Configure network settings           │ Configure global network settings:
@@ -19,10 +19,10 @@ Layout (legacy --menu mode, in description mode after ↓)::
 
 Layout (default mode, in info mode)::
 
-   TrueNAS 25.10.0 - truenas (local)                     User: admin [FULL_ADMIN]
+   TrueNAS 27.0.0 - truenas (local)                      User: admin [FULL_ADMIN]
    Web UI: https://192.168.1.108
   >    Network             │ System Information
-       My account          │ Version       25.10.0
+       My account          │ Version       27.0.0
        Reboot/Shutdown     │ Hostname      truenas
                            │
                            │ Product       TRUENAS-R20
@@ -48,7 +48,7 @@ Keyboard shortcuts:
     Ctrl+D / q – quit
   Both modes:
     ↑ / ↓   – move selection
-    r       – refresh the system info and the web UI URLs
+    r       – refresh the system info and the web UI URLs, and draw the screen again
     Esc     – return to the system info view
 """
 
@@ -56,6 +56,7 @@ import curses
 import os
 import select
 import signal
+import sys
 import textwrap
 import time
 from types import FrameType
@@ -71,6 +72,7 @@ from . import (
     HardExit,
     colors,
     put,
+    read_key,
     set_cursor,
     set_signal_handler,
 )
@@ -139,14 +141,16 @@ class MainView:
         self._wakeup_fd = -1
         self._empty_reads = 0
 
-        set_signal_handler(signal.SIGWINCH, self.handle_resize)
+        # Not set_signal_handler, because a resize must stop a getch() that waits for a
+        # key. A plugin or a dialog then draws itself at the new size at once.
+        signal.signal(signal.SIGWINCH, self.handle_resize)
         # Middleware sends SIGUSR1 to /usr/bin/cli after DNS and web UI changes.
         set_signal_handler(signal.SIGUSR1, self.handle_reload)
 
     def run(self) -> None:
         set_cursor(0)
         self.stdscr.keypad(True)
-        # A signal writes a byte to this pipe, so that select() in wait_for_key wakes up.
+        # A signal writes a byte to this pipe, so that wait_for_key wakes up.
         read_fd, write_fd = os.pipe()
         os.set_blocking(read_fd, False)
         os.set_blocking(write_fd, False)
@@ -208,7 +212,10 @@ class MainView:
             elif key in (ord("r"), ord("R")):
                 self.refresh_info()
                 self.refresh_urls()
-            elif self._menu_mode and ord("0") <= key <= ord("9"):
+                self.stdscr.clearok(True)
+            elif (
+                self._menu_mode and isinstance(key, int) and ord("0") <= key <= ord("9")
+            ):
                 if len(self._typed) < len(str(len(self.plugins))):
                     self._typed += chr(key)
             elif self._menu_mode and key in (curses.KEY_BACKSPACE, 127, 8):
@@ -216,14 +223,14 @@ class MainView:
             elif key in (ord("s"), ord("S")) and not self._menu_mode:
                 self.run_plugin(TuiSettingsPlugin())
 
-    def wait_for_key(self) -> int:
+    def wait_for_key(self) -> int | str:
         """
-        Return the next key, or -1 when there is no key. Sleep in select() until a
-        key, a signal, a kernel message or a timer needs attention, so that an idle
-        menu wakes only for the timers.
+        Return the next key, or -1 when there is no key. Sleep in poll(), or in
+        select() on macOS, until a key, a signal, a kernel message or a timer needs
+        attention, so that an idle menu wakes only for the timers.
         """
         self.stdscr.timeout(0)
-        key = self.stdscr.getch()  # A key that curses has already read.
+        key = read_key(self.stdscr, 0)  # A key that curses has already read.
         if key != -1:
             return key
 
@@ -236,7 +243,17 @@ class MainView:
             deadlines.append(self._kmsg_redraw_at)
         timeout = max(0.0, min(deadlines) - time.monotonic())
 
-        readable, _, _ = select.select(fds, [], [], timeout)
+        if sys.platform == "darwin":
+            # The BUGS section of poll(2) on macOS says that poll() does not support
+            # devices, and a terminal is a device.
+            readable, _, _ = select.select(fds, [], [], timeout)  # noqa: TID251
+        else:
+            poller = select.poll()
+            for fd in fds:
+                poller.register(fd, select.POLLIN)
+            # Take each event and not only POLLIN, so that POLLHUP from a closed
+            # terminal also counts. poll() takes the timeout in milliseconds.
+            readable = [fd for fd, _ in poller.poll(timeout * 1000)]
         if self._wakeup_fd in readable:
             os.read(self._wakeup_fd, 512)
         if kmsg is not None and kmsg.fd in readable:
@@ -244,7 +261,7 @@ class MainView:
             self._kmsg_redraw_at = time.monotonic() + KMSG_REDRAW_SECS
 
         self.handle_events()
-        key = self.stdscr.getch()
+        key = read_key(self.stdscr, 0)
         if key == -1 and 0 in readable:
             # The terminal is readable but gives no key, so it is closed. Exit, so
             # that we do not wake up again and again.
@@ -256,14 +273,10 @@ class MainView:
         return key
 
     def handle_events(self) -> None:
-        """Act on the signals, kernel messages and timers that select() woke up for."""
+        """Act on the signals, kernel messages and timers that woke up wait_for_key."""
         if self._resize_pending:
             self._resize_pending = False
-            try:
-                curses.endwin()
-                self.stdscr.refresh()
-            except curses.error:
-                pass
+            self.stdscr.clearok(True)
         if self._reload_pending:
             self._reload_pending = False
             self.refresh_info()
@@ -323,7 +336,7 @@ class MainView:
     def draw_header(self, sh: int, sw: int) -> None:
         s = self.session
         hostname = s.hostname
-        version = s.version
+        version = s.version.removeprefix("TrueNAS-SCALE-").removeprefix("TrueNAS-")
         server = s.config.server or "local"
         username = s.username
         role = s.role_label

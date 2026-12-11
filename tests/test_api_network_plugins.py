@@ -154,5 +154,5 @@ class TestNetworkSubMenu:
             "interface",
         ]
 
-    def test_cancelling_the_sub_menu_opens_nothing(self, recording_session, stdscr):
+    def test_canceling_the_sub_menu_opens_nothing(self, recording_session, stdscr):
         assert self.run_choices(recording_session, stdscr, []) == []
