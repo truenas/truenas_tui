@@ -355,15 +355,16 @@ def test_bare_enter_activates_nothing_in_menu_mode(stdscr):
 
 def test_enter_after_arrow_keys_activates_selected_in_menu_mode(stdscr):
     view, session, plugins = menu_view(stdscr, 3)
-    # The second Enter comes after the item ran, so it only draws the screen again.
-    run_menu(
-        view,
-        stdscr,
-        [curses.KEY_DOWN, curses.KEY_DOWN, curses.KEY_UP, ord("\r"), ord("\r")],
-    )
+    run_menu(view, stdscr, [curses.KEY_DOWN, curses.KEY_DOWN, curses.KEY_UP, ord("\r")])
     plugins[1].run.assert_called_once_with(stdscr, session)
     plugins[0].run.assert_not_called()
     plugins[2].run.assert_not_called()
+
+
+def test_enter_opens_the_item_again_after_it_ran(stdscr):
+    view, session, plugins = menu_view(stdscr, 3)
+    run_menu(view, stdscr, [ord("3"), ord("\r"), ord("\r")])
+    assert plugins[2].run.call_count == 2
 
 
 def header_text(view, stdscr):
