@@ -15,9 +15,6 @@ Architecture: all
 Depends: python3-truenas-api-client,
          ${misc:Depends},
          ${python3:Depends}
-Conflicts: python3-midcli
-Replaces: python3-midcli
-Provides: python3-midcli
 Description: TrueNAS Terminal User Interface
  This package provides a terminal-based (ncurses) management interface
  for TrueNAS, intended as a replacement for midcli --menu.

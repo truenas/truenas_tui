@@ -1,13 +1,13 @@
 [build-system]
-requires = ["setuptools>=61.0", "wheel"]
+requires = ["setuptools>=77.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "truenas-tui"
 description = "TrueNAS Terminal User Interface"
+version = "1.0.1"
 requires-python = ">=3.11"
-license = {text = "MIT"}
-dynamic = ["version"]
+license = "MIT"
 dependencies = ["truenas-api-client"]
 
 [project.scripts]

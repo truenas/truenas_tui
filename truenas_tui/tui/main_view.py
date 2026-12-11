@@ -1,50 +1,56 @@
 """
 Two-pane main TUI view.
 
-Layout (legacy --menu mode)::
+Layout (legacy --menu mode, in description mode after ↓)::
 
-  ┌─ TrueNAS 25.10.0 - bobnas (192.168.1.108)  User: admin [READONLY_ADMIN] ─┐
-  │ Menu                         │ Description / active plugin               │
-  │ ──────────────────────────── │ ───────────────────────────────────────── │
-  │ >  1. Network interfaces     │                                           │
-  │    2. Network settings       │  <right pane – plugin desc or sysinfo>    │
-  │    ...                       │                                           │
-  │    9. Shutdown               │                                           │
-  ├──────────────────────────────────────────────────────────────────────────┤
-  │ Enter an option from 1-9:  ↑↓ Navigate  r Refresh  ^D Quit               │
-  └──────────────────────────────────────────────────────────────────────────┘
+   TrueNAS 25.10.0 – truenas (local)                     User: admin [FULL_ADMIN]
+   Web UI: https://192.168.1.108
+    1. Configure network interfaces         │ Configure network settings
+  > 2. Configure network settings           │ Configure global network settings:
+    3. Configure static routes              │
+    4. Change local administrator password  │   • Hostname and domain
+    5. Create one-time password for "admin" │   • Default IPv4 and IPv6 gateways
+    6. Reset configuration to defaults      │   • DNS nameservers (up to three)
+    7. Open Linux Shell                     │
+    8. Reboot                               │ Changes take effect immediately
+    9. Shutdown                             │ after saving.
+                                            │ Access: Read/Write
+   Enter an option from 1-9:          ↑↓ Navigate   r Refresh   Esc Info   ^D Quit
 
-Layout (default mode)::
+Layout (default mode, in info mode)::
 
-  ┌─ TrueNAS 25.10.0 - bobnas (192.168.1.108)  User: admin [READONLY_ADMIN] ─┐
-  │ Menu                         │ Description / active plugin               │
-  │ ──────────────────────────── │ ───────────────────────────────────────── │
-  │ >    Network interfaces      │                                           │
-  │      Network settings        │  <right pane – plugin desc or sysinfo>    │
-  │      ...                     │                                           │
-  ├──────────────────────────────────────────────────────────────────────────┤
-  │ ↑↓ Navigate   Enter Select   r Refresh   Esc Info   ^D/q Quit            │
-  └──────────────────────────────────────────────────────────────────────────┘
+   TrueNAS 25.10.0 – truenas (local)                     User: admin [FULL_ADMIN]
+   Web UI: https://192.168.1.108
+  >    Network             │ System Information
+       My account          │ Version       25.10.0
+       Reboot/Shutdown     │ Hostname      truenas
+                           │
+                           │ Product       TRUENAS-R20
+                           │ Serial        A123456
+                           │ Manufacturer  iXsystems
+   ↑↓/Enter Navigate/Select   r Refresh   s Settings   ^D/q Quit
 
 Right-pane modes:
-  Info mode  (startup, or Esc from menu) – system.info table, auto-refreshes
-             every 10 s.  Any navigation key switches to description mode.
-  Desc mode  – shows the selected plugin's description.
+  Info mode  (startup, or Esc) – system.info table, refreshes every 10 s.
+             The startup_view preference "menu" starts in description mode.
+             The arrow keys switch to description mode.
+  Desc mode  – the description of the selected item and the access of the user.
 
 Keyboard shortcuts:
   Legacy mode only:
-    a number, then Enter – activate the menu item with that number, as in midcli
-    ↑ / ↓, then Enter – activate selected item
-    Enter   – draw the screen again, as midcli prints its prompt again
+    a number, then Enter – open the menu item with that number, as in midcli
+    Enter   – draw the screen again, as midcli prints its prompt again, until
+              the arrow keys are used or an item is opened. After that, open
+              the selected item.
     Ctrl+D  – quit, as in midcli
   Default mode only:
-    Enter   – activate selected item
+    Enter   – open the selected item
     s       – open the TUI settings form
     Ctrl+D / q – quit
   Both modes:
     ↑ / ↓   – move selection
-    r       – refresh system info
-    Esc     – return to system info view
+    r       – refresh the system info and the web UI URLs
+    Esc     – return to the system info view
 """
 
 import curses
@@ -406,7 +412,7 @@ class MainView:
 
         for i, line in enumerate(lines):
             row = top + 1 + i
-            if row > bottom:
+            if row >= bottom:  # The access line is on the bottom row.
                 break
             put(self.stdscr, row, col, line[:content_w])
 
