@@ -25,6 +25,10 @@ class TestCanWrite:
         p = plugin(REQUIRED_WRITE_ROLES=frozenset({"W"}))
         assert p.can_write({"R"}) is False
 
+    def test_full_admin_alone_can_write(self):
+        p = plugin(REQUIRED_WRITE_ROLES=frozenset({"W"}))
+        assert p.can_write({"FULL_ADMIN"}) is True
+
     def test_write_role_empty_user_roles(self):
         p = plugin(REQUIRED_WRITE_ROLES=frozenset({"W"}))
         assert p.can_write(set()) is False
