@@ -6,7 +6,7 @@ fixture controls input via getch.side_effect.
 """
 
 import curses
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 import pytest
 
@@ -18,7 +18,6 @@ from truenas_tui.tui.dialogs import (
     input_dialog,
     message_dialog,
     restore_screen,
-    save_screen,
 )
 
 
@@ -44,40 +43,8 @@ def test_center_win_position(stdscr, mock_win):
     assert win is mock_win
 
 
-def test_save_screen_dupwin_available(stdscr):
-    fake_saved = MagicMock()
-    stdscr.dupwin = MagicMock(return_value=fake_saved)
-    result = save_screen(stdscr)
-    assert result is fake_saved
-
-
-def test_save_screen_no_dupwin(stdscr):
-    del stdscr.dupwin  # MagicMock will raise AttributeError
-
-    def raise_attribute_error(self):
-        raise AttributeError
-
-    stdscr.dupwin = property(raise_attribute_error)
-
-    # Use a regular object without dupwin
-    class NoDupwin:
-        @property
-        def dupwin(self):
-            raise AttributeError("no dupwin")
-
-    result = save_screen(NoDupwin())
-    assert result is None
-
-
-def test_restore_screen_with_saved(stdscr):
-    saved = MagicMock()
-    restore_screen(stdscr, saved)
-    stdscr.overlay.assert_called_once_with(saved)
-    stdscr.refresh.assert_called_once()
-
-
-def test_restore_screen_no_saved(stdscr):
-    restore_screen(stdscr, None)
+def test_restore_screen(stdscr):
+    restore_screen(stdscr)
     stdscr.touchwin.assert_called_once()
     stdscr.refresh.assert_called_once()
 

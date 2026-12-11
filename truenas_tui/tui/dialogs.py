@@ -32,7 +32,6 @@ __all__ = (
     "message_dialog",
     "new_password_dialog",
     "restore_screen",
-    "save_screen",
     "select_dialog",
 )
 
@@ -65,26 +64,9 @@ def center_win(stdscr: curses.window, height: int, width: int) -> curses.window:
     return win
 
 
-def save_screen(stdscr: curses.window) -> curses.window | None:
-    """Snapshot the screen state for later restoration.
-
-    dupwin() is not available on all Python/curses builds (notably Python 3.13
-    on some platforms).  Falls back to None; callers must handle None.
-    """
-    try:
-        # typeshed does not declare dupwin, so the call is only checked at runtime.
-        saved: curses.window = stdscr.dupwin()  # type: ignore[attr-defined]
-    except AttributeError:
-        return None
-    return saved
-
-
-def restore_screen(stdscr: curses.window, saved: curses.window | None) -> None:
-    """Restore the screen state captured by save_screen()."""
-    if saved is not None:
-        stdscr.overlay(saved)
-    else:
-        stdscr.touchwin()
+def restore_screen(stdscr: curses.window) -> None:
+    """Draw the screen under a dialog again."""
+    stdscr.touchwin()
     stdscr.refresh()
 
 
@@ -114,7 +96,6 @@ def message_dialog(
     width = min(width, stdscr.getmaxyx()[1] - 2)
     height = len(lines) + 5  # title border + lines + blank + button row + border
 
-    saved = save_screen(stdscr)
     win = center_win(stdscr, height, width)
     draw_box(win, title)
 
@@ -147,7 +128,7 @@ def message_dialog(
             if remaining <= 0:
                 break
 
-    restore_screen(stdscr, saved)
+    restore_screen(stdscr)
     set_cursor(1)
 
 
@@ -178,7 +159,6 @@ def confirm_dialog(
     width = min(width, stdscr.getmaxyx()[1] - 2)
     height = len(lines) + 5
 
-    saved = save_screen(stdscr)
     win = center_win(stdscr, height, width)
     draw_box(win, title)
 
@@ -214,7 +194,7 @@ def confirm_dialog(
         elif key in ENTER_KEYS:
             break
 
-    restore_screen(stdscr, saved)
+    restore_screen(stdscr)
     set_cursor(1)
     return choice == 0
 
@@ -239,7 +219,6 @@ def input_dialog(
     prompt_lines = prompt.splitlines()
     height += len(prompt_lines) - 1
 
-    saved = save_screen(stdscr)
     win = center_win(stdscr, height, width)
     draw_box(win, title)
 
@@ -301,7 +280,7 @@ def input_dialog(
         elif cursor < scroll:
             scroll = cursor
 
-    restore_screen(stdscr, saved)
+    restore_screen(stdscr)
     return result
 
 
@@ -358,8 +337,6 @@ def select_dialog(
         if len(o) > max_opt_w:
             max_opt_w = len(o)
 
-    saved = save_screen(stdscr)
-
     hint = "↑↓ Navigate  Enter Select  Esc Cancel"
     width = min(max(max_opt_w + 4, len(title) + 4, len(hint) + 4), sw - 4)
     visible_rows = min(len(options), sh - 6)
@@ -409,6 +386,6 @@ def select_dialog(
                 result = idx
                 break
 
-    restore_screen(stdscr, saved)
+    restore_screen(stdscr)
     set_cursor(1)
     return result
