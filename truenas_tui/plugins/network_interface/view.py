@@ -31,6 +31,7 @@ from truenas_tui.plugins.network_interface.fields import (
     build_edit_fields,
     collect_payload,
     iface_summary,
+    is_failover_licensed,
 )
 from truenas_tui.session import Session
 from truenas_tui.tui import ENTER_KEYS, colors, list_key, put, set_cursor
@@ -191,12 +192,7 @@ class NetworkInterfacePlugin(BasePlugin):
     ) -> None:
         iface_id = iface.get("id") or iface.get("name")
         iface_name = iface.get("name", iface_id)
-
-        try:
-            failover_licensed = session.call("failover.licensed")
-        except Exception:
-            failover_licensed = False
-
+        failover_licensed = is_failover_licensed(session)
         fields = build_edit_fields(stdscr, session, iface, failover_licensed)
         if fields is None:
             # Error already shown inside build_edit_fields
@@ -208,10 +204,6 @@ class NetworkInterfacePlugin(BasePlugin):
             return
 
         payload = collect_payload(result, iface, failover_licensed)
-        if isinstance(payload, str):
-            message_dialog(stdscr, "Error", payload)
-            return
-
         try:
             session.call("interface.update", iface_id, payload)
             message_dialog(
@@ -249,54 +241,20 @@ class NetworkInterfacePlugin(BasePlugin):
             message_dialog(stdscr, "Error", "Interface name is required.")
             return
 
-        # Build a stub iface dict so build_edit_fields can re-use the same logic
-        stub_iface: dict[str, Any] = {
-            "name": iface_name,
-            "type": iface_type,
-            "description": description,
-            "ipv4_dhcp": False,
-            "ipv6_auto": False,
-            "aliases": [],
-            "failover_critical": False,
-            "failover_group": 1,
-            "failover_aliases": [],
-            "failover_virtual_aliases": [],
-            "bridge_members": [],
-            "lag_protocol": "LACP",
-            "lag_ports": [],
-            "xmit_hash_policy": "LAYER2+3",
-            "lacpdu_rate": "SLOW",
-            "vlan_parent_interface": "",
-            "vlan_tag": 1,
-            "vlan_pcp": 0,
-            "mtu": 0,
-        }
-
-        try:
-            failover_licensed = session.call("failover.licensed")
-        except Exception:
-            failover_licensed = False
-
-        fields = build_edit_fields(
-            stdscr, session, stub_iface, failover_licensed, name_readonly=False
-        )
+        # build_edit_fields gives the defaults for the other settings.
+        new_iface = {"name": iface_name, "type": iface_type, "description": description}
+        failover_licensed = is_failover_licensed(session)
+        fields = build_edit_fields(stdscr, session, new_iface, failover_licensed)
         if fields is None:
             return
 
-        form2 = Form(stdscr, "New Interface – Step 2", fields)
-        result = form2.run()
+        result = Form(stdscr, "New Interface – Step 2", fields).run()
         if result is None:
             return
 
-        payload = collect_payload(result, stub_iface, failover_licensed)
-        if isinstance(payload, str):
-            message_dialog(stdscr, "Error", payload)
-            return
-
-        # Add top-level create-only fields
+        payload = collect_payload(result, new_iface, failover_licensed)
         payload["type"] = iface_type
         payload["name"] = iface_name
-        payload["description"] = description
 
         try:
             session.call("interface.create", payload)

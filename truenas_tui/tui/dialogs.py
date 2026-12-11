@@ -32,7 +32,6 @@ __all__ = (
     "message_dialog",
     "new_password_dialog",
     "restore_screen",
-    "save_screen",
     "select_dialog",
 )
 
@@ -65,26 +64,9 @@ def center_win(stdscr: curses.window, height: int, width: int) -> curses.window:
     return win
 
 
-def save_screen(stdscr: curses.window) -> curses.window | None:
-    """Snapshot the screen state for later restoration.
-
-    dupwin() is not available on all Python/curses builds (notably Python 3.13
-    on some platforms).  Falls back to None; callers must handle None.
-    """
-    try:
-        # typeshed does not declare dupwin, so the call is only checked at runtime.
-        saved: curses.window = stdscr.dupwin()  # type: ignore[attr-defined]
-    except AttributeError:
-        return None
-    return saved
-
-
-def restore_screen(stdscr: curses.window, saved: curses.window | None) -> None:
-    """Restore the screen state captured by save_screen()."""
-    if saved is not None:
-        stdscr.overlay(saved)
-    else:
-        stdscr.touchwin()
+def restore_screen(stdscr: curses.window) -> None:
+    """Draw the screen under a dialog again."""
+    stdscr.touchwin()
     stdscr.refresh()
 
 
@@ -106,15 +88,11 @@ def message_dialog(
     Used for sensitive output (e.g. one-time passwords) that should not linger.
     """
     lines = message.splitlines()
-    longest = 0
-    for ln in lines:
-        if len(ln) > longest:
-            longest = len(ln)
+    longest = max(map(len, lines), default=0)
     width = max(16, longest + 4, len(title) + 4)
     width = min(width, stdscr.getmaxyx()[1] - 2)
     height = len(lines) + 5  # title border + lines + blank + button row + border
 
-    saved = save_screen(stdscr)
     win = center_win(stdscr, height, width)
     draw_box(win, title)
 
@@ -147,7 +125,7 @@ def message_dialog(
             if remaining <= 0:
                 break
 
-    restore_screen(stdscr, saved)
+    restore_screen(stdscr)
     set_cursor(1)
 
 
@@ -170,15 +148,11 @@ def confirm_dialog(
     """
     lines = message.splitlines()
     btn_row = f"[ {yes_label} ]   [ {no_label} ]"
-    longest = 0
-    for ln in lines:
-        if len(ln) > longest:
-            longest = len(ln)
+    longest = max(map(len, lines), default=0)
     width = max(len(btn_row) + 4, longest + 4, len(title) + 4)
     width = min(width, stdscr.getmaxyx()[1] - 2)
     height = len(lines) + 5
 
-    saved = save_screen(stdscr)
     win = center_win(stdscr, height, width)
     draw_box(win, title)
 
@@ -214,7 +188,7 @@ def confirm_dialog(
         elif key in ENTER_KEYS:
             break
 
-    restore_screen(stdscr, saved)
+    restore_screen(stdscr)
     set_cursor(1)
     return choice == 0
 
@@ -239,7 +213,6 @@ def input_dialog(
     prompt_lines = prompt.splitlines()
     height += len(prompt_lines) - 1
 
-    saved = save_screen(stdscr)
     win = center_win(stdscr, height, width)
     draw_box(win, title)
 
@@ -250,7 +223,7 @@ def input_dialog(
     put(win, field_y, 1, " " * inner_w, pair(colors.MENU_SELECTED))
 
     hint = "Enter: confirm  Esc: cancel"
-    put(win, height - 2, 2, hint[:inner_w], pair(colors.DIM))
+    put(win, height - 2, 2, hint[:inner_w])
 
     set_cursor(1)
 
@@ -287,11 +260,8 @@ def input_dialog(
             break
         elif (moved := edit_buffer(buf, cursor, key)) is not None:
             cursor = moved
-        elif secret and 32 <= key <= 126:
-            # Secret fields: ASCII printable only (0x20–0x7e)
-            buf.insert(cursor, chr(key))
-            cursor += 1
-        elif not secret and 32 <= key < 256:
+        elif 32 <= key < (127 if secret else 256):
+            # A secret takes printable ASCII only (0x20–0x7e).
             buf.insert(cursor, chr(key))
             cursor += 1
 
@@ -301,7 +271,7 @@ def input_dialog(
         elif cursor < scroll:
             scroll = cursor
 
-    restore_screen(stdscr, saved)
+    restore_screen(stdscr)
     return result
 
 
@@ -353,12 +323,7 @@ def select_dialog(
         return None
 
     sh, sw = stdscr.getmaxyx()
-    max_opt_w = 0
-    for o in options:
-        if len(o) > max_opt_w:
-            max_opt_w = len(o)
-
-    saved = save_screen(stdscr)
+    max_opt_w = max(map(len, options), default=0)
 
     hint = "↑↓ Navigate  Enter Select  Esc Cancel"
     width = min(max(max_opt_w + 4, len(title) + 4, len(hint) + 4), sw - 4)
@@ -366,7 +331,7 @@ def select_dialog(
     height = visible_rows + 4
     win = center_win(stdscr, height, width)
     draw_box(win, title)
-    put(win, height - 2, 2, hint[: width - 3], pair(colors.DIM))
+    put(win, height - 2, 2, hint[: width - 3])
 
     set_cursor(0)
 
@@ -409,6 +374,6 @@ def select_dialog(
                 result = idx
                 break
 
-    restore_screen(stdscr, saved)
+    restore_screen(stdscr)
     set_cursor(1)
     return result

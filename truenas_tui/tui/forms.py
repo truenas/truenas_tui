@@ -1,23 +1,27 @@
 """
 Full-screen form for editing a set of named fields.
 
-Layout (takes over the whole content area passed in):
+Layout (the interface form at 64x18, with the MTU field focused)::
 
-  ┌─ Title ──────────────────────────────┐
-  │                                      │
-  │  Section Title                       │
-  │  ─────────────────────────────────   │
-  │  Field Label   : [value            ] │
-  │  Bool Field    : [Yes               ]│
-  │  Choice Field  : [< Option >        ]│
-  │  Int Field     : [1500              ]│
-  │  List Field    : [(3 items) [Enter] ]│
-  │  ...                                 │
-  │                                      │
-  │  Help text for the currently focused │
-  │  [ Save ]   [ Cancel ]               │
-  │  Tab/↑↓: navigate  Enter: edit/next  │
-  └──────────────────────────────────────┘
+                          Interface: eno1
+  ────────────────────────────────────────────────────────────────
+
+    Interface Settings
+    ────────────────────────────────────────────────────────────
+    Name                  [eno1                                  ]
+    Description           [                                      ]
+    IPv4 DHCP             [No                                    ]
+    IPv6 Auto             [No                                    ]
+    Aliases (CIDR)        [(1 item)  [Enter to edit]             ]
+    Other Settings
+    ────────────────────────────────────────────────────────────
+    MTU                   [0                                     ]
+    Set to 0 to use the system default MTU
+      [ Save ]    [ Cancel ]
+
+    Tab/↑↓: navigate   Enter: confirm   Esc: cancel
+
+The last row shows the error of a failed Save.
 
 Field types:
 
@@ -74,8 +78,6 @@ class FormField:
     value: str | bool | int | list[str] = ""
     secret: bool = False
     readonly: bool = False
-    # Optionally validate; return error string or None
-    validator: Callable[[Any], str | None] | None = field(default=None, repr=False)
     help_text: str = ""
 
 
@@ -90,13 +92,10 @@ class BoolField(FormField):
 class ChoiceField(FormField):
     """Pick one of N string options.
     Left/Right cycle in-place; Enter opens select_dialog() for longer lists.
-    run() returns the chosen string from choices (not labels, not index).
-    Optional labels provides display strings parallel to choices; if omitted,
-    choices strings are displayed directly."""
+    run() returns the chosen string from choices (not the index)."""
 
     value: int = 0  # index into choices
     choices: Sequence[str] = ()
-    labels: Sequence[str] = ()
 
 
 @dataclass(slots=True, kw_only=True, frozen=True)
@@ -220,9 +219,7 @@ class Form:
         elif isinstance(f, ChoiceField):
             n = len(f.choices)
             if enter and n:
-                pick = select_dialog(
-                    self.stdscr, f.label, f.labels or f.choices, self._state[idx]
-                )
+                pick = select_dialog(self.stdscr, f.label, f.choices, self._state[idx])
                 if pick is not None:
                     self._state[idx] = pick
             elif key == curses.KEY_LEFT and n and not f.readonly:
@@ -280,14 +277,14 @@ class Form:
             if isinstance(f, SectionField):
                 put(stdscr, y, 2, f.label[: sw - 3], curses.A_BOLD)
                 if y + 1 < end_y:
-                    put(stdscr, y + 1, 2, "─" * max(0, sw - 4), pair(colors.DIM))
+                    put(stdscr, y + 1, 2, "─" * max(0, sw - 4))
                 continue
 
             attr = pair(colors.MENU_SELECTED) if active else curses.A_NORMAL
             if isinstance(f, BoolField):
                 text = "Yes" if self._state[i] else "No"
             elif isinstance(f, ChoiceField):
-                chosen = (f.labels or f.choices)[self._state[i]] if f.choices else ""
+                chosen = f.choices[self._state[i]] if f.choices else ""
                 text = f"< {chosen} >" if active else chosen
             elif isinstance(f, ListField):
                 n = len(self._state[i])
@@ -307,7 +304,7 @@ class Form:
                 y,
                 2,
                 f"{f.label[: self.LABEL_W - 1]:<{self.LABEL_W}}",
-                curses.A_BOLD if active else pair(colors.DIM),
+                curses.A_BOLD if active else 0,
             )
             put(stdscr, y, field_x, f"[{text:<{field_w}}]", attr)
 
@@ -315,7 +312,7 @@ class Form:
         btn_y = start_y + row + 1 - self._top
         help_text = self.fields[cf].help_text if cf < len(self.fields) else ""
         if help_text and start_y <= btn_y - 1 < end_y:
-            put(stdscr, btn_y - 1, 2, help_text[: sw - 3], pair(colors.DIM))
+            put(stdscr, btn_y - 1, 2, help_text[: sw - 3])
 
         if start_y <= btn_y < end_y:
             focus = pair(colors.MENU_SELECTED)
@@ -338,7 +335,7 @@ class Form:
         # Navigation hint
         hint = "Tab/↑↓: navigate   Enter: confirm   Esc: cancel"
         if sh > 2:
-            put(stdscr, sh - 2, 2, hint[: sw - 3], pair(colors.DIM))
+            put(stdscr, sh - 2, 2, hint[: sw - 3])
 
         # Error message
         if self._error and sh > 1:
@@ -430,8 +427,4 @@ class Form:
                 if err:
                     self._field_errors[i] = err
                     return err
-            if f.validator:
-                msg = f.validator(data.get(f.key, ""))
-                if msg:
-                    return msg
         return ""

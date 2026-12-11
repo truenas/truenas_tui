@@ -25,14 +25,14 @@ __all__ = (
     "TYPE_KEYS",
     "XMIT_POLICIES",
     "alias_str",
-    "aliases_to_payload",
     "build_edit_fields",
     "choice_idx",
     "choice_validator",
     "collect_payload",
     "iface_summary",
+    "is_failover_licensed",
     "load_choices",
-    "parse_alias_entry",
+    "parse_alias",
     "parse_ip_only",
     "validate_alias_str",
     "validate_ip_only",
@@ -96,36 +96,28 @@ def iface_summary(iface: dict[str, Any]) -> str:
     return f"{name:<12}  {suffix}"
 
 
-def parse_alias_entry(entry: str) -> tuple[dict[str, Any] | None, str | None]:
-    """
-    Parse a single 'address/prefix' CIDR string into an alias dict.
-
-    Returns (alias_dict, None) on success or (None, error_message) on failure.
-    """
-    if "/" not in entry:
-        return None, "Alias must be in CIDR notation (e.g. 192.168.1.1/24): {e}".format(
-            e=entry
-        )
-    addr, plen_str = entry.rsplit("/", 1)
-    try:
-        plen = int(plen_str)
-    except ValueError:
-        return None, "Invalid prefix length in alias: {e}".format(e=entry)
-    try:
-        ip = ipaddress.ip_address(addr)
-    except ValueError:
-        return None, "Invalid IP address in alias: {e}".format(e=entry)
-    aftype = "INET6" if isinstance(ip, ipaddress.IPv6Address) else "INET"
-    max_prefix = 128 if aftype == "INET6" else 32
-    if not (0 <= plen <= max_prefix):
-        return None, "Prefix length out of range in alias: {e}".format(e=entry)
-    return {"type": aftype, "address": addr, "netmask": plen}, None
-
-
 def validate_alias_str(s: str) -> str | None:
-    """Return error string or None.  Used as ListField item_validator."""
-    _, err = parse_alias_entry(s)
-    return err
+    """Return an error when s is not an address and a prefix length.  Used as ListField item_validator."""
+    if "/" in s:
+        try:
+            ipaddress.ip_interface(s)
+            return None
+        except ValueError:
+            pass
+    return "Alias must be an address and a prefix length, such as 192.168.1.1/24: {s}".format(
+        s=s
+    )
+
+
+def parse_alias(s: str) -> dict[str, Any]:
+    """Convert an alias that validate_alias_str accepts into an alias dict."""
+    iface = ipaddress.ip_interface(s)
+    aftype = "INET6" if iface.version == 6 else "INET"
+    return {
+        "type": aftype,
+        "address": str(iface.ip),
+        "netmask": iface.network.prefixlen,
+    }
 
 
 def validate_ip_only(s: str) -> str | None:
@@ -156,18 +148,11 @@ def choice_idx(choices: Sequence[str], value: str) -> int:
         return 0
 
 
-def aliases_to_payload(alias_strings: list[str]) -> list[dict[str, Any]] | str:
-    """
-    Convert a list of CIDR strings to alias dicts for the API payload.
-    Returns list[dict] on success or an error string on failure.
-    """
-    result: list[dict[str, Any]] = []
-    for s in alias_strings:
-        alias, err = parse_alias_entry(s)
-        if alias is None:
-            return err or ""
-        result.append(alias)
-    return result
+def is_failover_licensed(session: Session) -> bool:
+    try:
+        return bool(session.call("failover.licensed"))
+    except Exception:
+        return False
 
 
 def load_choices(
@@ -200,7 +185,6 @@ def build_edit_fields(
     session: Session,
     iface: dict[str, Any],
     failover_licensed: bool,
-    name_readonly: bool = True,
 ) -> list[FormField] | None:
     """
     Build the list of FormField instances for the interface edit/create form.
@@ -213,7 +197,7 @@ def build_edit_fields(
             key="name",
             label="Name",
             value=iface.get("name", ""),
-            readonly=name_readonly,
+            readonly=True,
         ),
         FormField(
             key="description",
@@ -399,10 +383,10 @@ def build_edit_fields(
 
 def collect_payload(
     result: dict[str, Any], iface: dict[str, Any], failover_licensed: bool
-) -> dict[str, Any] | str:
+) -> dict[str, Any]:
     """
-    Convert form result into an API payload dict.
-    Returns the dict on success or an error string on failure.
+    Convert form result into an API payload dict.  The item validators of the
+    ListFields already accepted each address.
     """
     payload: dict[str, Any] = {}
     if "description" in result:
@@ -416,9 +400,9 @@ def collect_payload(
             if k in result:
                 payload[k] = result[k]
 
-    aliases = aliases_to_payload(result.get("_aliases", []))
-    if isinstance(aliases, str):
-        return aliases
+    aliases = []
+    for s in result.get("_aliases", []):
+        aliases.append(parse_alias(s))
     payload["aliases"] = aliases
 
     if failover_licensed:
@@ -426,12 +410,8 @@ def collect_payload(
             if k in result:
                 payload[k] = result[k]
         for key in ("failover_aliases", "failover_virtual_aliases"):
-            ips = result.get("_" + key, [])
             parsed = []
-            for s in ips:
-                err = validate_ip_only(s)
-                if err:
-                    return err
+            for s in result.get("_" + key, []):
                 parsed.append(parse_ip_only(s))
             payload[key] = parsed
 

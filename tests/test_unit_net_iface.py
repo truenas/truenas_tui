@@ -4,11 +4,9 @@ from unittest.mock import MagicMock, patch
 
 from truenas_tui.plugins.network_interface.fields import (
     alias_str,
-    aliases_to_payload,
     choice_idx,
     collect_payload,
     iface_summary,
-    parse_alias_entry,
     parse_ip_only,
     validate_alias_str,
     validate_ip_only,
@@ -105,50 +103,6 @@ def test_summary_uses_id_fallback():
     assert "bond0" in result
 
 
-def test_parse_alias_entry_valid_ipv4():
-    alias, err = parse_alias_entry("192.168.1.1/24")
-    assert err is None
-    assert alias == {"type": "INET", "address": "192.168.1.1", "netmask": 24}
-
-
-def test_parse_alias_entry_valid_ipv6():
-    alias, err = parse_alias_entry("2001:db8::1/64")
-    assert err is None
-    assert alias["type"] == "INET6"
-    assert alias["address"] == "2001:db8::1"
-    assert alias["netmask"] == 64
-
-
-def test_parse_alias_entry_no_slash():
-    alias, err = parse_alias_entry("192.168.1.1")
-    assert alias is None
-    assert err is not None
-
-
-def test_parse_alias_entry_invalid_prefix():
-    alias, err = parse_alias_entry("192.168.1.1/abc")
-    assert alias is None
-    assert err is not None
-
-
-def test_parse_alias_entry_invalid_ip():
-    alias, err = parse_alias_entry("999.999.999.999/24")
-    assert alias is None
-    assert err is not None
-
-
-def test_parse_alias_entry_prefix_out_of_range_ipv4():
-    alias, err = parse_alias_entry("192.168.1.1/33")
-    assert alias is None
-    assert err is not None
-
-
-def test_parse_alias_entry_prefix_out_of_range_ipv6():
-    alias, err = parse_alias_entry("2001:db8::1/129")
-    assert alias is None
-    assert err is not None
-
-
 def test_validate_alias_str_valid():
     assert validate_alias_str("10.0.0.1/8") is None
 
@@ -203,21 +157,6 @@ def test_choice_idx_empty_list():
     assert choice_idx([], "A") == 0
 
 
-def test_aliases_to_payload_empty():
-    assert aliases_to_payload([]) == []
-
-
-def test_aliases_to_payload_valid():
-    result = aliases_to_payload(["192.168.1.1/24", "10.0.0.1/8"])
-    assert len(result) == 2
-    assert result[0] == {"type": "INET", "address": "192.168.1.1", "netmask": 24}
-
-
-def test_aliases_to_payload_invalid():
-    result = aliases_to_payload(["192.168.1.1"])  # no slash
-    assert isinstance(result, str)  # error string
-
-
 def make_basic_result(**overrides):
     base = {
         "description": "test iface",
@@ -259,10 +198,13 @@ def test_collect_dhcp_mode():
     assert payload["ipv6_auto"] is True
 
 
-def test_collect_alias_parse_error():
-    result = make_basic_result(_aliases=["bad-no-slash"])
+def test_collect_aliases():
+    result = make_basic_result(_aliases=["192.168.1.1/24", "2001:db8::1/64"])
     payload = collect_payload(result, {"type": "PHYSICAL"}, False)
-    assert isinstance(payload, str)  # error string returned
+    assert payload["aliases"] == [
+        {"type": "INET", "address": "192.168.1.1", "netmask": 24},
+        {"type": "INET6", "address": "2001:db8::1", "netmask": 64},
+    ]
 
 
 def test_collect_vlan():
@@ -333,20 +275,6 @@ def test_collect_failover_licensed():
     assert payload["failover_virtual_aliases"] == [
         {"type": "INET", "address": "10.0.0.254"}
     ]
-
-
-def test_collect_failover_invalid_ip():
-    result = {
-        "description": "",
-        "_aliases": [],
-        "failover_critical": False,
-        "failover_group": 1,
-        "_failover_aliases": ["not-an-ip"],
-        "_failover_virtual_aliases": [],
-        "mtu": 0,
-    }
-    payload = collect_payload(result, {"type": "PHYSICAL"}, failover_licensed=True)
-    assert isinstance(payload, str)  # error string
 
 
 def make_plugin_and_stdscr():
@@ -490,3 +418,34 @@ def test_delete_api_exception():
         plugin.delete_interface(stdscr, session, iface)
 
     mock_msg.assert_called_once()
+
+
+def test_create_uses_the_values_of_step_2():
+    plugin, stdscr = make_plugin_and_stdscr()
+    session = MagicMock()
+    session.call.return_value = []
+    step1 = {"type": "BRIDGE", "name": "br0", "description": "first"}
+    step2 = {
+        "name": "br0",
+        "description": "second",
+        "ipv4_dhcp": False,
+        "ipv6_auto": False,
+        "_aliases": [],
+        "bridge_members": [],
+        "mtu": 0,
+    }
+
+    with (
+        patch("truenas_tui.plugins.network_interface.view.Form") as MockForm,
+        patch("truenas_tui.plugins.network_interface.view.message_dialog"),
+    ):
+        MockForm.return_value.run.side_effect = [step1, step2]
+        plugin.create_interface(stdscr, session)
+
+    name_field = MockForm.call_args_list[1].args[2][1]
+    assert name_field.key == "name"
+    assert name_field.readonly
+    payload = session.call.call_args_list[-1].args[1]
+    assert payload["name"] == "br0"
+    assert payload["type"] == "BRIDGE"
+    assert payload["description"] == "second"

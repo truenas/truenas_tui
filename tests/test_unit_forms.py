@@ -72,25 +72,21 @@ def test_form_enter_save_valid():
 
 def test_form_enter_save_with_validation_error():
     stdscr = make_stdscr()
-
-    def validator(v):
-        return "Name is required" if not v else None
-
-    fields = [FormField(key="name", label="Name", value="", validator=validator)]
+    fields = [IntField(key="mtu", label="MTU", value="", min_val=1)]
     form = Form(stdscr, "Test", fields)
     # Tab → Save, Enter → fails validation
-    # KEY_UP → back to field, type 'x', Tab → Save, Enter → succeeds
+    # KEY_UP → back to field, type '5', Tab → Save, Enter → succeeds
     stdscr.getch.side_effect = [
         ord("\t"),  # Tab → SAVE_IDX
-        ord("\n"),  # Enter → validation fails (name is empty)
+        ord("\n"),  # Enter → validation fails (0 is less than 1)
         curses.KEY_UP,  # UP → back to field 0
-        ord("x"),  # type 'x'
+        ord("5"),  # type '5'
         ord("\t"),  # Tab → SAVE_IDX
         ord("\n"),  # Enter → success
     ]
 
     result = form.run()
-    assert result == {"name": "x"}
+    assert result == {"mtu": 5}
 
 
 def test_form_cancel_button_returns_none():
@@ -253,7 +249,7 @@ def test_form_title_follows_theme(monkeypatch):
 
 
 def test_form_inactive_label_follows_theme(monkeypatch):
-    """Inactive field labels use the themed DIM pair, not the raw A_DIM attribute."""
+    """Inactive field labels are plain text, not A_DIM, which is hard to read on the console."""
     monkeypatch.setattr(colors, "active_theme", "high_contrast")
     stdscr = make_stdscr()
     fields = [

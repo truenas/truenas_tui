@@ -11,19 +11,12 @@ def test_pair_plain_in_default_theme(monkeypatch):
     assert colors.pair(colors.HEADER) == 0
 
 
-def test_dim_is_plain_text(monkeypatch):
-    """Dim text is hard to read on the black background of the console."""
-    monkeypatch.setattr(colors, "active_theme", "default")
-    monkeypatch.setattr(colors, "has_colors", True)
-    assert colors.pair(colors.DIM) == 0
-
-
 def test_pair_adds_reverse_in_high_contrast(monkeypatch):
     monkeypatch.setattr(colors, "active_theme", "high_contrast")
     assert colors.pair(colors.HEADER) & curses.A_REVERSE
     assert colors.pair(colors.MENU_SELECTED) & curses.A_REVERSE
     assert colors.pair(colors.ERROR) & curses.A_REVERSE
-    assert not colors.pair(colors.DIM) & curses.A_REVERSE
+    assert not colors.pair(colors.TITLE) & curses.A_REVERSE
 
 
 def test_terminal_without_colours_uses_reverse_video(monkeypatch):
@@ -37,6 +30,6 @@ def test_terminal_without_colours_uses_reverse_video(monkeypatch):
     ):
         colors.init_colors("default")
         assert colors.pair(colors.MENU_SELECTED) == curses.A_REVERSE
-        assert colors.pair(colors.DIM) == 0
+        assert colors.pair(colors.TITLE) == 0
     init_pair.assert_not_called()
     color_pair.assert_not_called()

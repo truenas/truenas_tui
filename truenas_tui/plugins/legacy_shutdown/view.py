@@ -20,12 +20,10 @@ class ShutdownPlugin(RebootPlugin):
         "All active sessions and shares will be interrupted."
     )
     _METHOD = "system.shutdown"
-
-    def texts(self) -> tuple[str, str, str, str, str]:
-        return (
-            "Please enter the reason for the system shutdown\n(leave blank to cancel):",
-            "Confirm Shutdown",
-            "Shut down the system?\n\nReason: {r}",
-            "Shutting Down",
-            "Shutdown initiated. The system is powering off.",
-        )
+    TEXTS = (
+        "Please enter the reason for the system shutdown\n(leave blank to cancel):",
+        "Confirm Shutdown",
+        "Shut down the system?\n\nReason: {r}",
+        "Shutting Down",
+        "Shutdown initiated. The system is powering off.",
+    )

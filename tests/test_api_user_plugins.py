@@ -376,20 +376,18 @@ class TestMyAccountPlugin2FA:
         with patch("shutil.which", return_value=None):
             assert find_qr_tool() is None
 
-    def test_disabled_action_shows_dialog_not_api(self, recording_session, stdscr):
-        """Selecting a disabled 2FA action shows an info dialog, not an API call."""
-        # find_qr_tool returns None → "Set up 2FA" at index 2 is disabled.
+    def test_setup_2fa_without_qr_tool(self, recording_session, stdscr):
+        """Without a QR code tool, 2FA setup still works and shows the secret key."""
         stdscr.getch.side_effect = [
             curses.KEY_DOWN,
             curses.KEY_DOWN,
-            ord("\n"),  # activate disabled action → message_dialog shown
+            ord("\n"),  # activate
+            ord("\n"),  # dismiss show_2fa_setup
             ord("q"),  # exit
         ]
-        with (
-            patch(f"{MA}.find_qr_tool", return_value=None),
-            patch(f"{MA}.message_dialog") as mock_msg,
-        ):
+        with patch(f"{MA}.find_qr_tool", return_value=None):
             MyAccountPlugin().run(stdscr, recording_session)
 
-        mock_msg.assert_called_once()
-        assert not recording_session.was_called("user.renew_2fa_secret")
+        assert recording_session.was_called("user.renew_2fa_secret")
+        texts = [c.args[2] for c in stdscr.addstr.call_args_list]
+        assert any(t.startswith("Secret key: ") for t in texts)

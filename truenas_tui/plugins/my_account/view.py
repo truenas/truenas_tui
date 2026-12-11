@@ -131,16 +131,12 @@ class MyAccountPlugin(BasePlugin):
             ]
         )
 
-        qr_tool = find_qr_tool()
-        actions: list[tuple[str, bool]] = [
-            ("Change password", is_local),
-            ("Generate one-time password", True),
-        ]
+        actions = ["Change password", "Generate one-time password"]
         if not two_fa_configured:
-            actions.append(("Set up two-factor authentication", qr_tool is not None))
+            actions.append("Set up two-factor authentication")
         else:
-            actions.append(("Renew two-factor secret", qr_tool is not None))
-            actions.append(("Disable two-factor authentication", True))
+            actions.append("Renew two-factor secret")
+            actions.append("Disable two-factor authentication")
 
         selected = 0
         stdscr.keypad(True)
@@ -153,22 +149,12 @@ class MyAccountPlugin(BasePlugin):
             if key in (27, ord("q"), ord("Q")):  # Esc / q – back
                 break
             elif key in ENTER_KEYS:
-                _, enabled = actions[selected]
-                if not enabled:
-                    message_dialog(
-                        stdscr,
-                        "Unavailable",
-                        "No terminal QR code tool was found on this system.\n\n"
-                        'Install "qr" or "qrcode-terminal" to use this feature.',
-                    )
-                elif selected == 0:
+                if selected == 0:
                     self.change_password(stdscr, session, username, is_local)
                 elif selected == 1:
                     show_onetime_password(stdscr, session, username)
                 elif selected == 2:
-                    self.setup_2fa(
-                        stdscr, session, username, two_fa_configured, qr_tool
-                    )
+                    self.setup_2fa(stdscr, session, username, two_fa_configured)
                 elif selected == 3:
                     self.disable_2fa(stdscr, session, username)
                 stdscr.clear()
@@ -178,7 +164,7 @@ class MyAccountPlugin(BasePlugin):
         stdscr: curses.window,
         username: str,
         info_rows: list[tuple[str, str]],
-        actions: list[tuple[str, bool]],
+        actions: list[str],
         selected: int,
     ) -> None:
         try:
@@ -190,10 +176,7 @@ class MyAccountPlugin(BasePlugin):
             put(stdscr, 0, 0, title[:sw].ljust(sw), pair(colors.HEADER))
 
             # Account info
-            label_w = 0
-            for k, _ in info_rows:
-                if len(k) > label_w:
-                    label_w = len(k)
+            label_w = max(len(k) for k, _ in info_rows)
             val_x = 2 + label_w + 2
             val_w = max(1, sw - val_x - 1)
             row = 2
@@ -221,18 +204,14 @@ class MyAccountPlugin(BasePlugin):
                 row += 1
 
             # Action items
-            for i, (action, enabled) in enumerate(actions):
+            for i, action in enumerate(actions):
                 if row >= sh - 2:
                     break
-                suffix = " (no QR tool found)" if not enabled else ""
-                display = action + suffix
-                if not enabled:
-                    attr = curses.A_DIM | (curses.A_REVERSE if i == selected else 0)
-                elif i == selected:
+                if i == selected:
                     attr = pair(colors.MENU_SELECTED)
                 else:
                     attr = pair(colors.MENU_NORMAL)
-                put(stdscr, row, 2, ("  " + display)[: sw - 3], attr)
+                put(stdscr, row, 2, ("  " + action)[: sw - 3], attr)
                 if i == selected:
                     put(stdscr, row, 2, ">", attr)
                 row += 1
@@ -293,7 +272,6 @@ class MyAccountPlugin(BasePlugin):
         session: Session,
         username: str,
         already_configured: bool,
-        qr_tool: str | None,
     ) -> None:
         """Set up (or renew) TOTP 2FA for the current user."""
         if already_configured:
@@ -325,7 +303,7 @@ class MyAccountPlugin(BasePlugin):
             )
             return
 
-        self.show_2fa_setup(stdscr, uri, qr_tool)
+        self.show_2fa_setup(stdscr, uri)
 
     def disable_2fa(
         self, stdscr: curses.window, session: Session, username: str
@@ -352,11 +330,13 @@ class MyAccountPlugin(BasePlugin):
         except Exception as e:
             error_dialog(stdscr, e)
 
-    def show_2fa_setup(
-        self, stdscr: curses.window, uri: str, qr_tool: str | None
-    ) -> None:
-        """Full-screen 2FA provisioning display. Blocks until user presses Enter."""
+    def show_2fa_setup(self, stdscr: curses.window, uri: str) -> None:
+        """
+        Full-screen 2FA provisioning display. Blocks until user presses Enter. Without
+        a QR code tool it shows the URI and the secret key.
+        """
         secret = extract_secret(uri)
+        qr_tool = find_qr_tool()
         qr_output = render_qr(uri, qr_tool) if qr_tool else None
 
         try:
@@ -369,7 +349,7 @@ class MyAccountPlugin(BasePlugin):
 
             row = 2
             for line in [
-                "IMPORTANT: Scan this QR code with your authenticator app",
+                "IMPORTANT: Add this account to your authenticator app",
                 "(Google Authenticator, Authy, etc.) before navigating away.",
                 "Without it you may be locked out of this system.",
             ]:

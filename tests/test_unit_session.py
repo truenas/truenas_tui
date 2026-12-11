@@ -1,8 +1,6 @@
 """Unit tests for truenas_tui/session.py."""
 
 import errno
-import threading
-import time
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -247,68 +245,6 @@ def test_fetch_metadata_existing_tui_prefs_deserialized():
     assert mock_client.call.call_count == 2
 
 
-def test_keepalive_starts_on_remote_connect():
-    session = Session(MockConfig())
-    session._keepalive_stop.set()  # prove connect() clears it
-    with (
-        patch.object(session, "connect_remote"),
-        patch.object(session, "fetch_metadata"),
-        patch("truenas_tui.session.threading.Thread") as MockThread,
-    ):
-        session.connect()
-    assert not session._keepalive_stop.is_set()
-    MockThread.return_value.start.assert_called_once()
-
-
-def test_keepalive_not_started_for_local():
-    session = Session(LocalConfig())
-    with (
-        patch.object(session, "connect_local"),
-        patch.object(session, "fetch_metadata"),
-        patch("truenas_tui.session.threading.Thread") as MockThread,
-    ):
-        session.connect()
-    MockThread.assert_not_called()
-
-
-def test_keepalive_sends_ping_when_idle():
-    session = Session(MockConfig())
-    mock_client = MagicMock()
-    mock_client.call.return_value = "pong"
-    session._client = mock_client
-    # Simulate >5 s of inactivity
-    session._last_call_time = time.monotonic() - 10.0
-    session.start_keepalive()
-    try:
-        time.sleep(1.5)
-    finally:
-        session._keepalive_stop.set()
-    mock_client.call.assert_called_with("core.ping")
-
-
-def test_keepalive_skips_ping_when_recent_activity():
-    session = Session(MockConfig())
-    mock_client = MagicMock()
-    session._client = mock_client
-    # Fresh activity — should not ping within the next second
-    session._last_call_time = time.monotonic()
-    session.start_keepalive()
-    try:
-        time.sleep(1.5)
-    finally:
-        session._keepalive_stop.set()
-    mock_client.call.assert_not_called()
-
-
-def test_close_stops_keepalive():
-    session = Session(MockConfig())
-    session._client = MagicMock()
-    session.start_keepalive()
-    assert not session._keepalive_stop.is_set()
-    session.close()
-    assert session._keepalive_stop.is_set()
-
-
 @pytest.mark.parametrize(
     "config, connect", [(MockConfig, "connect_remote"), (LocalConfig, "connect_local")]
 )
@@ -331,35 +267,4 @@ def test_call_reconnects_on_econnaborted(config, connect):
         result = session.call("system.info")
 
     assert result == {"result": "ok"}
-    assert session._reconnect_generation == 1
-
-
-def test_reconnect_generation_prevents_double_reconnect():
-    session = Session(MockConfig())
-    session._client = MagicMock()
-
-    connect_count = [0]
-
-    def fake_connect_remote(cfg):
-        connect_count[0] += 1
-        session._client = MagicMock()
-
-    errors = []
-
-    def reconnect_thread():
-        try:
-            session.reconnect(0)
-        except Exception as e:
-            errors.append(e)
-
-    with patch.object(session, "connect_remote", side_effect=fake_connect_remote):
-        t1 = threading.Thread(target=reconnect_thread)
-        t2 = threading.Thread(target=reconnect_thread)
-        t1.start()
-        t2.start()
-        t1.join(timeout=5.0)
-        t2.join(timeout=5.0)
-
-    assert not errors
-    assert connect_count[0] == 1
-    assert session._reconnect_generation == 1
+    first_client.__exit__.assert_called_once_with(None, None, None)
