@@ -256,3 +256,28 @@ class TestPowerControlPlugin:
             child.expect(pexpect.EOF, timeout=5)
         finally:
             child.close(force=True)
+
+
+class TestSignals:
+    """A signal does not stop the menu or close a dialog."""
+
+    def open_dialog(self):
+        """Open the error dialog for a short password. It waits for a key."""
+        child = open_plugin("4")
+        child.expect("admin", timeout=TIMEOUT)
+        child.send("\r")
+        child.expect("New password", timeout=TIMEOUT)
+        child.send("short\r")
+        child.expect("at least 8 characters", timeout=TIMEOUT)
+        return child
+
+    def test_resize_does_not_close_a_dialog(self):
+        child = self.open_dialog()
+        try:
+            child.setwinsize(30, 100)
+            menu = child.expect([pexpect.TIMEOUT, "Enter an option from 1-"], timeout=2)
+            assert menu == 0, "The dialog closed at the resize"
+            child.send("\r")
+            child.expect("Enter an option from 1-", timeout=TIMEOUT)
+        finally:
+            child.close(force=True)

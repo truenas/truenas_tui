@@ -66,7 +66,15 @@ from truenas_tui.plugins.base import BasePlugin
 from truenas_tui.plugins.tui_settings.view import TuiSettingsPlugin
 from truenas_tui.session import Session
 
-from . import CTRL_D, ENTER_KEYS, HardExit, colors, put, set_cursor
+from . import (
+    CTRL_D,
+    ENTER_KEYS,
+    HardExit,
+    colors,
+    put,
+    set_cursor,
+    set_signal_handler,
+)
 from .colors import pair
 from .dialogs import error_dialog
 from .system_info import INFO_REFRESH_SECS, draw_system_info
@@ -132,9 +140,9 @@ class MainView:
         self._wakeup_fd = -1
         self._empty_reads = 0
 
-        signal.signal(signal.SIGWINCH, self.handle_resize)
+        set_signal_handler(signal.SIGWINCH, self.handle_resize)
         # Middleware sends SIGUSR1 to /usr/bin/cli after network and UI changes.
-        signal.signal(signal.SIGUSR1, self.handle_reload)
+        set_signal_handler(signal.SIGUSR1, self.handle_reload)
 
     def run(self) -> None:
         set_cursor(0)

@@ -1,4 +1,7 @@
+from collections.abc import Callable
 import curses
+import signal
+from types import FrameType
 
 __all__ = (
     "CTRL_D",
@@ -9,6 +12,7 @@ __all__ = (
     "list_key",
     "put",
     "set_cursor",
+    "set_signal_handler",
 )
 
 CTRL_D = 4
@@ -52,6 +56,15 @@ def set_cursor(visibility: int) -> None:
         curses.curs_set(visibility)
     except curses.error:
         pass
+
+
+def set_signal_handler(
+    signum: int, handler: Callable[[int, FrameType | None], object]
+) -> None:
+    """Call handler for the signal. A getch() that waits for a key continues after it."""
+    signal.signal(signum, handler)
+    # Without this, getch() returns -1 at the signal, and a dialog closes.
+    signal.siginterrupt(signum, False)
 
 
 def put(win: curses.window, y: int, x: int, text: str, *attr: int) -> None:
