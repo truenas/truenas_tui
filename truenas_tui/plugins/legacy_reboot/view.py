@@ -31,19 +31,17 @@ class RebootPlugin(BasePlugin):
         "All active sessions and shares will be interrupted."
     )
     _METHOD = "system.reboot"
-
-    def texts(self) -> tuple[str, str, str, str, str]:
-        """Reason prompt, confirm title, confirm body, done title, done body."""
-        return (
-            "Please enter the reason for the system reboot\n(leave blank to cancel):",
-            "Confirm Reboot",
-            "Reboot the system?\n\nReason: {r}",
-            "Rebooting",
-            "Reboot initiated. The system is shutting down.",
-        )
+    # The reason prompt, the confirm title and body, and the done title and body.
+    TEXTS = (
+        "Please enter the reason for the system reboot\n(leave blank to cancel):",
+        "Confirm Reboot",
+        "Reboot the system?\n\nReason: {r}",
+        "Rebooting",
+        "Reboot initiated. The system is shutting down.",
+    )
 
     def run(self, stdscr: curses.window, session: Session) -> None:
-        prompt, confirm_title, confirm_body, done_title, done_body = self.texts()
+        prompt, confirm_title, confirm_body, done_title, done_body = self.TEXTS
         label = self.LABEL
 
         reason = input_dialog(stdscr, label, prompt)
