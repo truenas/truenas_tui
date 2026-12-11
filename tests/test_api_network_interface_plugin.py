@@ -92,3 +92,20 @@ class TestFailoverGroup:
     def test_failover_group_is_kept(self, stdscr):
         iface = {"name": "eno1", "type": "PHYSICAL", "failover_group": 3}
         assert save_form(stdscr, iface, True)["failover_group"] == 3
+
+
+class TestMtu:
+    def test_jumbo_mtu_is_kept(self, stdscr):
+        """The API accepts up to 9216."""
+        iface = {"name": "eno1", "type": "PHYSICAL", "mtu": 9216}
+        assert save_form(stdscr, iface, False)["mtu"] == 9216
+
+    def test_default_mtu_stays_null(self, stdscr):
+        iface = {"name": "eno1", "type": "PHYSICAL", "mtu": None}
+        assert save_form(stdscr, iface, False)["mtu"] is None
+
+    def test_mtu_below_68_is_refused(self, stdscr):
+        iface = {"name": "eno1", "type": "PHYSICAL", "mtu": 67}
+        fields = build_edit_fields(stdscr, RecordingMockSession(), iface, False)
+        form = Form(stdscr, "Test", fields)
+        assert form.validate(form.collect()) == '"MTU" must be ≥ 68'

@@ -163,7 +163,7 @@ def make_basic_result(**overrides):
         "ipv4_dhcp": False,
         "ipv6_auto": False,
         "_aliases": [],
-        "mtu": 0,
+        "mtu": None,
     }
     base.update(overrides)
     return base
@@ -179,10 +179,10 @@ def test_collect_basic_fields():
     assert payload["aliases"] == []
 
 
-def test_collect_mtu_zero():
-    result = make_basic_result(mtu=0)
+def test_collect_mtu_empty():
+    result = make_basic_result(mtu=None)
     payload = collect_payload(result, {"type": "PHYSICAL"}, False)
-    assert payload["mtu"] is None  # 0 → None (use system default)
+    assert payload["mtu"] is None  # The default MTU
 
 
 def test_collect_mtu_nonzero():
@@ -229,7 +229,7 @@ def test_collect_bridge():
         "description": "",
         "_aliases": [],
         "bridge_members": ["eno1", "eno2"],
-        "mtu": 0,
+        "mtu": None,
     }
     payload = collect_payload(result, {"type": "BRIDGE"}, False)
     assert isinstance(payload, dict)
@@ -244,7 +244,7 @@ def test_collect_lag():
         "lag_ports": ["eno1", "eno2"],
         "xmit_hash_policy": "LAYER2+3",
         "lacpdu_rate": "SLOW",
-        "mtu": 0,
+        "mtu": None,
     }
     payload = collect_payload(result, {"type": "LINK_AGGREGATION"}, False)
     assert isinstance(payload, dict)
@@ -262,7 +262,7 @@ def test_collect_failover_licensed():
         "failover_group": 2,
         "_failover_aliases": ["10.0.0.1"],
         "_failover_virtual_aliases": ["10.0.0.254"],
-        "mtu": 0,
+        "mtu": None,
     }
     payload = collect_payload(result, {"type": "PHYSICAL"}, failover_licensed=True)
     assert isinstance(payload, dict)
@@ -425,7 +425,7 @@ def test_create_uses_the_values_of_step_2():
         "ipv6_auto": False,
         "_aliases": [],
         "bridge_members": [],
-        "mtu": 0,
+        "mtu": None,
     }
 
     with (

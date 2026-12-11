@@ -371,13 +371,15 @@ def build_edit_fields(
 
     fields += [
         SectionField(key="", label="Other Settings"),
+        # The range that interface.create and interface.update accept.
         IntField(
             key="mtu",
             label="MTU",
-            value=iface.get("mtu") or 0,
-            min_val=0,
-            max_val=9000,
-            help_text="Set to 0 to use the system default MTU",
+            value=iface.get("mtu") or "",
+            min_val=68,
+            max_val=9216,
+            optional=True,
+            help_text="Leave empty to use the default MTU",
         ),
     ]
 
@@ -423,8 +425,6 @@ def collect_payload(
         if k in result:
             payload[k] = result[k]
 
-    # MTU — send None if 0 (API treats 0/None as "use default")
-    mtu = result.get("mtu", 0)
-    payload["mtu"] = None if mtu == 0 else mtu
+    payload["mtu"] = result.get("mtu")  # None gives the default MTU.
 
     return payload

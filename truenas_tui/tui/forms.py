@@ -15,8 +15,8 @@ Layout (the interface form at 64x18, with the MTU field focused)::
     Aliases (CIDR)        [(1 item)  [Enter to edit]             ]
     Other Settings
     ────────────────────────────────────────────────────────────
-    MTU                   [0                                     ]
-    Set to 0 to use the system default MTU
+    MTU                   [                                      ]
+    Leave empty to use the default MTU
       [ Save ]    [ Cancel ]
 
     Tab/↑↓: navigate   Enter: confirm   Esc: cancel
