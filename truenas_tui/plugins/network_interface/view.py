@@ -135,7 +135,7 @@ class NetworkInterfacePlugin(BasePlugin):
             attr = pair(colors.MENU_SELECTED) if i == selected else curses.A_NORMAL
             put(stdscr, row, 2, f"{summary:<{sw - 4}}", attr)
 
-        hint = "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back"
+        hint = "↑↓ Navigate  Enter Edit  n New  d Delete  a Apply  p Persist  q Back"
         put(stdscr, sh - 1, 0, hint[:sw], pair(colors.HEADER))
 
         stdscr.refresh()

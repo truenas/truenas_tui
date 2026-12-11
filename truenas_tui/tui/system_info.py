@@ -75,6 +75,6 @@ def draw_system_info(
         row_y += 1
 
     # Refresh hint at bottom of pane
-    hint = "Auto-refreshes every {n}s  [r] force refresh".format(n=INFO_REFRESH_SECS)
+    hint = f"Refreshes every {INFO_REFRESH_SECS}s"
     if row_y + 1 <= bottom:
         put(stdscr, bottom, col, hint[:content_w], pair(colors.DIM))

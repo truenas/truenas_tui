@@ -51,6 +51,7 @@ import curses
 import os
 import select
 import signal
+import textwrap
 import time
 from types import FrameType
 
@@ -71,7 +72,7 @@ __all__ = ("KMSG_REDRAW_SECS", "MENU_MAX_FRAC", "MENU_MIN", "MainView")
 # messages causes at most one redraw in this time.
 KMSG_REDRAW_SECS = 2
 MENU_MIN = 24
-MENU_MAX_FRAC = 0.45  # never wider than 45 % of the terminal
+MENU_MAX_FRAC = 0.55  # The midcli labels fit in 80 columns.
 
 
 class MainView:
@@ -366,10 +367,16 @@ class MainView:
         if not self.plugins:
             return
         plugin = self.plugins[self.selected]
-        desc = plugin.get_description()
-        lines = desc.splitlines()
         content_w = sw - left - 2
         col = left + 2
+        lines: list[str] = []
+        for paragraph in plugin.get_description().splitlines():
+            # Continue a bullet point under its text.
+            indent = " " * (len(paragraph) - len(paragraph.lstrip(" •")))
+            wrapped = textwrap.wrap(
+                paragraph, max(content_w, 10), subsequent_indent=indent
+            )
+            lines.extend(wrapped or [""])
 
         title = f" {plugin.get_label(self.session)} "
         put(

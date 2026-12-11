@@ -385,6 +385,23 @@ def test_header_shows_web_ui_urls(stdscr):
     )
 
 
+def test_midcli_labels_fit_in_80_columns(stdscr):
+    label = 'Create one-time password for "root"'
+    view = make_view(stdscr, make_session(), [make_plugin(label)])
+    assert view.divider_x(80) > 5 + len(label)
+
+
+def test_description_wraps_in_the_pane(stdscr):
+    plugin = make_plugin(description="  • " + "word " * 20)
+    view = make_view(stdscr, make_session(), [plugin])
+    with patch("truenas_tui.tui.main_view.pair", return_value=0):
+        view.draw_content(2, 20, 40, 80)
+    texts = [c.args[2] for c in stdscr.addstr.call_args_list[1:-1]]
+    assert all(len(t) <= 38 for t in texts)
+    assert texts[0].startswith("  • word")
+    assert texts[1].startswith("    word")
+
+
 def test_web_ui_urls_stay_when_middleware_does_not_respond(stdscr):
     view = make_view(stdscr, make_session(), [make_plugin()])
     with patch("truenas_tui.tui.main_view.ui_urls", return_value=["https://10.0.0.5"]):
