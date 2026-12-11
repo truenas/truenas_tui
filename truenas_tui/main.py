@@ -204,7 +204,13 @@ def main(argv: list[str] | None = None) -> None:
         if main_console:
             # When middleware does not work, this shell is the only way in from the
             # console. When the shell exits, getty starts us again.
-            print(f"Failed to connect to TrueNAS: {e}. Press Enter to open shell.")
+            if isinstance(e, (FileNotFoundError, ConnectionRefusedError)):
+                reason = "middleware is not running"  # The words of midcli.
+            elif isinstance(e, TimeoutError):
+                reason = "middleware is not responding"
+            else:
+                reason = f"Failed to connect to TrueNAS: {e}"
+            print(f"{reason}. Press Enter to open shell.")
             try:
                 input()
             except EOFError:

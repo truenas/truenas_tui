@@ -92,6 +92,27 @@ def test_recovery_shell_on_the_console(answer, shell):
     assert spawn_shell.called is shell
 
 
+@pytest.mark.parametrize(
+    "error, text",
+    [
+        (ConnectionRefusedError(), "middleware is not running."),
+        (FileNotFoundError(), "middleware is not running."),
+        (TimeoutError(), "middleware is not responding."),
+        (ClientException("Not authenticated"), "Failed to connect to TrueNAS: Not"),
+    ],
+)
+def test_recovery_shell_message(error, text, capsys):
+    with (
+        patch("truenas_tui.main.connect", side_effect=error),
+        patch("truenas_tui.main.console.is_main_console", return_value=True),
+        patch("builtins.input", side_effect=EOFError()),
+        patch("signal.signal"),
+        pytest.raises(SystemExit),
+    ):
+        main([])
+    assert capsys.readouterr().out.startswith(text)
+
+
 def test_kernel_messages_skip_old_records(tmp_path):
     path = tmp_path / "kmsg"
     path.write_bytes(b"6,1,0,-;old\n")
