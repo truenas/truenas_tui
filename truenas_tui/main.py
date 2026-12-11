@@ -167,6 +167,9 @@ def tui_main(
     kernel_messages: console.KernelMessages | None = None,
 ) -> None:
     """Called by curses.wrapper after the terminal is initialised."""
+    # After Esc, curses waits this many milliseconds for the rest of an arrow key
+    # sequence. The default of 1000 makes the Esc key slow to close a dialog.
+    curses.set_escdelay(25)
     init_colors(session.tui_prefs.theme)
     plugins = menu_plugins(session, menu_mode)
     MainView(stdscr, session, plugins, menu_mode, kernel_messages).run()

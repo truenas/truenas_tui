@@ -93,7 +93,7 @@ class MainView:
         self._resize_pending = False
         self._reload_pending = False
         self._typed = ""  # The digits of a menu number, in --menu mode.
-        # The arrow keys moved the selection after the last item ran.
+        # The user moved to an item with the arrow keys or opened an item.
         self._navigated = False
         self._urls: list[str] = []
         self._kernel_messages = kernel_messages
@@ -152,8 +152,8 @@ class MainView:
                 and not self._navigated
             ):
                 # midcli prints its prompt again on a bare Enter. The QA expect script
-                # depends on this and does not use the arrow keys, so send the whole
-                # screen again.
+                # depends on this and does not use the arrow keys or open an item, so
+                # send the whole screen again.
                 self.stdscr.clearok(True)
             elif key in ENTER_KEYS:
                 self._info_mode = False
@@ -251,7 +251,7 @@ class MainView:
         self._urls = ui_urls(self.session)
 
     def run_plugin(self, plugin: BasePlugin) -> None:
-        self._navigated = False
+        self._navigated = True
         set_cursor(1)
         self.stdscr.timeout(-1)  # The plugins wait for a key.
         try:
