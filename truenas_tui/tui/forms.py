@@ -1,23 +1,27 @@
 """
 Full-screen form for editing a set of named fields.
 
-Layout (takes over the whole content area passed in):
+Layout (the interface form at 64x18, with the MTU field focused)::
 
-  ┌─ Title ──────────────────────────────┐
-  │                                      │
-  │  Section Title                       │
-  │  ─────────────────────────────────   │
-  │  Field Label   : [value            ] │
-  │  Bool Field    : [Yes               ]│
-  │  Choice Field  : [< Option >        ]│
-  │  Int Field     : [1500              ]│
-  │  List Field    : [(3 items) [Enter] ]│
-  │  ...                                 │
-  │                                      │
-  │  Help text for the currently focused │
-  │  [ Save ]   [ Cancel ]               │
-  │  Tab/↑↓: navigate  Enter: edit/next  │
-  └──────────────────────────────────────┘
+                          Interface: eno1
+  ────────────────────────────────────────────────────────────────
+
+    Interface Settings
+    ────────────────────────────────────────────────────────────
+    Name                  [eno1                                  ]
+    Description           [                                      ]
+    IPv4 DHCP             [No                                    ]
+    IPv6 Auto             [No                                    ]
+    Aliases (CIDR)        [(1 item)  [Enter to edit]             ]
+    Other Settings
+    ────────────────────────────────────────────────────────────
+    MTU                   [0                                     ]
+    Set to 0 to use the system default MTU
+      [ Save ]    [ Cancel ]
+
+    Tab/↑↓: navigate   Enter: confirm   Esc: cancel
+
+The last row shows the error of a failed Save.
 
 Field types:
 
