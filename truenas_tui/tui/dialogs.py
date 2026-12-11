@@ -88,10 +88,7 @@ def message_dialog(
     Used for sensitive output (e.g. one-time passwords) that should not linger.
     """
     lines = message.splitlines()
-    longest = 0
-    for ln in lines:
-        if len(ln) > longest:
-            longest = len(ln)
+    longest = max(map(len, lines), default=0)
     width = max(16, longest + 4, len(title) + 4)
     width = min(width, stdscr.getmaxyx()[1] - 2)
     height = len(lines) + 5  # title border + lines + blank + button row + border
@@ -151,10 +148,7 @@ def confirm_dialog(
     """
     lines = message.splitlines()
     btn_row = f"[ {yes_label} ]   [ {no_label} ]"
-    longest = 0
-    for ln in lines:
-        if len(ln) > longest:
-            longest = len(ln)
+    longest = max(map(len, lines), default=0)
     width = max(len(btn_row) + 4, longest + 4, len(title) + 4)
     width = min(width, stdscr.getmaxyx()[1] - 2)
     height = len(lines) + 5
@@ -332,10 +326,7 @@ def select_dialog(
         return None
 
     sh, sw = stdscr.getmaxyx()
-    max_opt_w = 0
-    for o in options:
-        if len(o) > max_opt_w:
-            max_opt_w = len(o)
+    max_opt_w = max(map(len, options), default=0)
 
     hint = "↑↓ Navigate  Enter Select  Esc Cancel"
     width = min(max(max_opt_w + 4, len(title) + 4, len(hint) + 4), sw - 4)

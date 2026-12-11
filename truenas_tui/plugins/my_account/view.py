@@ -190,10 +190,7 @@ class MyAccountPlugin(BasePlugin):
             put(stdscr, 0, 0, title[:sw].ljust(sw), pair(colors.HEADER))
 
             # Account info
-            label_w = 0
-            for k, _ in info_rows:
-                if len(k) > label_w:
-                    label_w = len(k)
+            label_w = max(len(k) for k, _ in info_rows)
             val_x = 2 + label_w + 2
             val_w = max(1, sw - val_x - 1)
             row = 2
