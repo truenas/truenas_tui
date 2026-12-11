@@ -72,7 +72,6 @@ def init_colors(theme: str = "default") -> None:
             (WARNING, R, -1),
             (ERROR, W, R),
             (SUCCESS, G, -1),
-            (DIM, BK, -1),
             (TITLE, W, -1),
         ],
         "dark": [
@@ -83,7 +82,6 @@ def init_colors(theme: str = "default") -> None:
             (WARNING, Y, -1),
             (ERROR, W, R),
             (SUCCESS, G, -1),
-            (DIM, BK, -1),
             (TITLE, G, -1),
         ],
         # All pairs use terminal defaults; pair() injects A_REVERSE for
@@ -97,6 +95,10 @@ def init_colors(theme: str = "default") -> None:
 
 def pair(color_id: int) -> int:
     """Return the curses attribute for color_id, including theme-specific adjustments."""
+    if color_id == DIM:
+        # Black text does not show on a dark background, and the Linux console
+        # cannot show dim text that has a colour pair.
+        return 0 if active_theme == "high_contrast" else curses.A_DIM
     attr = curses.color_pair(color_id) if has_colors else 0
     if active_theme == "high_contrast" and color_id in HIGH_CONTRAST_REVERSE:
         attr |= curses.A_REVERSE

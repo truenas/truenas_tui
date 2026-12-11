@@ -11,6 +11,13 @@ def test_pair_plain_in_default_theme(monkeypatch):
     assert colors.pair(colors.HEADER) == 0
 
 
+def test_dim_is_the_dim_attribute_without_a_colour_pair(monkeypatch):
+    """The text must show on the dark background of the Linux console."""
+    monkeypatch.setattr(colors, "active_theme", "default")
+    monkeypatch.setattr(colors, "has_colors", True)
+    assert colors.pair(colors.DIM) == curses.A_DIM
+
+
 def test_pair_adds_reverse_in_high_contrast(monkeypatch):
     monkeypatch.setattr(colors, "active_theme", "high_contrast")
     assert colors.pair(colors.HEADER) & curses.A_REVERSE
