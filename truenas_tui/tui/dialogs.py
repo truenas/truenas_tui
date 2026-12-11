@@ -60,6 +60,8 @@ def center_win(stdscr: curses.window, height: int, width: int) -> curses.window:
     height = min(height, sh)
     width = min(width, sw)
     win = curses.newwin(height, width, y, x)
+    # Without keypad mode an arrow key reads as Esc, and Esc closes the dialog.
+    win.keypad(True)
     return win
 
 
@@ -251,7 +253,6 @@ def input_dialog(
     put(win, height - 2, 2, hint[:inner_w], pair(colors.DIM))
 
     set_cursor(1)
-    win.keypad(True)
 
     buf = list(default)
     cursor = len(buf)
@@ -368,7 +369,6 @@ def select_dialog(
     put(win, height - 2, 2, hint[: width - 3], pair(colors.DIM))
 
     set_cursor(0)
-    win.keypad(True)
 
     current = selected
     scroll_top = 0

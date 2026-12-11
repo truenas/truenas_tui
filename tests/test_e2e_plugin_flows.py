@@ -30,7 +30,7 @@ import shutil
 import pexpect
 import pytest
 
-from pexpect_helpers import CTRL_D, ESC, TIMEOUT, spawn_mock
+from pexpect_helpers import CTRL_D, ESC, TIMEOUT, spawn_mock, terminal_key
 
 
 def boot(child):
@@ -162,6 +162,16 @@ class TestResetConfigPlugin:
             child.expect("(?i)reset|erase|confirm", timeout=TIMEOUT)
             child.send("n")  # choose "No" / "Cancel"
             child.expect("Enter an option from 1-", timeout=TIMEOUT)
+        finally:
+            child.close(force=True)
+
+    def test_arrow_keys_move_between_the_buttons(self):
+        """Right and Left select the other button and do not close the dialog."""
+        child = open_plugin("6")
+        try:
+            child.expect("absolutely sure", timeout=TIMEOUT)
+            child.send(terminal_key("kcuf1") + terminal_key("kcub1") + b"\r")
+            child.expect("RESET to confirm", timeout=TIMEOUT)
         finally:
             child.close(force=True)
 
