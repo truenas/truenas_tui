@@ -277,16 +277,6 @@ class MainView:
 
         put(self.stdscr, 0, 0, header[:sw], pair(colors.HEADER) | curses.A_BOLD)
 
-        if username == "root":
-            warn = " *** " + "WARNING: You are logged in as root!" + " ***"
-            put(
-                self.stdscr,
-                1,
-                0,
-                warn[:sw].center(sw),
-                pair(colors.WARNING) | curses.A_BOLD,
-            )
-
         # The web UI URLs stay on the screen, as in midcli. Do not use the text
         # that the expect scripts look for. They read the URLs that main.py prints
         # before curses starts.
@@ -294,11 +284,7 @@ class MainView:
             urls = f" Web UI: {'   '.join(self._urls)}"
         else:
             urls = " Web UI: No address. Check the network configuration."
-        put(self.stdscr, self.header_rows() - 1, 0, urls[:sw], curses.A_BOLD)
-
-    def header_rows(self) -> int:
-        """The header, the root warning when there is one, and the web UI URLs."""
-        return 3 if self.session.username == "root" else 2
+        put(self.stdscr, 1, 0, urls[:sw], curses.A_BOLD)
 
     def divider_x(self, sw: int) -> int:
         max_label = MENU_MIN
@@ -309,9 +295,8 @@ class MainView:
         return min(max(max_label + 1, MENU_MIN), int(sw * MENU_MAX_FRAC))
 
     def draw_panes(self, sh: int, sw: int) -> None:
-        header_rows = self.header_rows()
         footer_rows = 1
-        pane_top = header_rows
+        pane_top = 2  # The header and the web UI URLs.
         pane_bottom = sh - footer_rows - 1
 
         if pane_bottom <= pane_top:
