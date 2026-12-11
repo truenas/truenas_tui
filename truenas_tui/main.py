@@ -21,6 +21,7 @@ default mode is used (arrow keys + Enter, no number labels).
 
 import argparse
 import curses
+import os
 import signal
 import sys
 import time
@@ -192,6 +193,9 @@ def connect(session: Session) -> None:
 
 def main(argv: list[str] | None = None) -> None:
     args = parse_args(argv)
+    if not (os.isatty(0) and os.isatty(1)):
+        # sshd runs the login shell with no terminal for "ssh host command".
+        sys.exit("The menu needs a terminal. Use ssh -t.")
     # Middleware sends SIGUSR1 to /usr/bin/cli. The default action stops the process.
     signal.signal(signal.SIGUSR1, lambda signum, frame: None)
     main_console = console.is_main_console()

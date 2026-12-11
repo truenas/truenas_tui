@@ -80,6 +80,7 @@ def test_recovery_shell_on_the_console(answer, shell):
     with (
         patch("truenas_tui.main.connect", side_effect=ConnectionRefusedError()),
         patch("truenas_tui.main.console.is_main_console", return_value=True),
+        patch("os.isatty", return_value=True),
         patch("builtins.input", side_effect=[answer]),
         patch("truenas_tui.main.console.spawn_shell") as spawn_shell,
         patch("signal.signal"),
@@ -105,12 +106,23 @@ def test_recovery_shell_message(error, text, capsys):
     with (
         patch("truenas_tui.main.connect", side_effect=error),
         patch("truenas_tui.main.console.is_main_console", return_value=True),
+        patch("os.isatty", return_value=True),
         patch("builtins.input", side_effect=EOFError()),
         patch("signal.signal"),
         pytest.raises(SystemExit),
     ):
         main([])
     assert capsys.readouterr().out.startswith(text)
+
+
+def test_menu_needs_a_terminal():
+    with (
+        patch("os.isatty", return_value=False),
+        patch("truenas_tui.main.connect") as connect_mock,
+        pytest.raises(SystemExit, match="needs a terminal"),
+    ):
+        main(["--menu"])
+    connect_mock.assert_not_called()
 
 
 def test_kernel_messages_skip_old_records(tmp_path):
