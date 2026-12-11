@@ -121,9 +121,7 @@ class NetworkInterfacePlugin(BasePlugin):
         sh, sw = stdscr.getmaxyx()
 
         title = "Network Interfaces"
-        stdscr.addstr(
-            0, 0, f" {title} ".center(sw), pair(colors.HEADER) | curses.A_BOLD
-        )
+        stdscr.addstr(0, 0, f" {title} ".center(sw), pair(colors.HEADER))
 
         if status:
             put(stdscr, 1, 2, status[: sw - 3], pair(colors.WARNING) | curses.A_BOLD)
@@ -134,11 +132,7 @@ class NetworkInterfacePlugin(BasePlugin):
             if row >= sh - 2:
                 break
             summary = iface_summary(iface)[: sw - 3]
-            attr = (
-                pair(colors.MENU_SELECTED) | curses.A_BOLD
-                if i == selected
-                else curses.A_NORMAL
-            )
+            attr = pair(colors.MENU_SELECTED) if i == selected else curses.A_NORMAL
             put(stdscr, row, 2, f"{summary:<{sw - 4}}", attr)
 
         hint = "[↑↓] Navigate  [Enter] Edit  [n] New  [d] Delete  [a] Apply  [p] Persist  [q] Back"

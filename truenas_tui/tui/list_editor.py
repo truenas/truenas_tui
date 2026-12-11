@@ -53,11 +53,7 @@ def run_list_editor(
                 y = start_y + i
                 if y >= sh - 4:
                     break
-                attr = (
-                    pair(colors.MENU_SELECTED) | curses.A_BOLD
-                    if idx == current
-                    else curses.A_NORMAL
-                )
+                attr = pair(colors.MENU_SELECTED) if idx == current else curses.A_NORMAL
                 put(stdscr, y, 2, f"{items[idx]:<{max(1, sw - 5)}}", attr)
 
         # Footer hint

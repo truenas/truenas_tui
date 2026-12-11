@@ -187,7 +187,7 @@ class MyAccountPlugin(BasePlugin):
 
             # Header
             title = " My Account – {u} ".format(u=username)
-            put(stdscr, 0, 0, title[:sw].ljust(sw), pair(colors.HEADER) | curses.A_BOLD)
+            put(stdscr, 0, 0, title[:sw].ljust(sw), pair(colors.HEADER))
 
             # Account info
             label_w = 0
@@ -229,7 +229,7 @@ class MyAccountPlugin(BasePlugin):
                 if not enabled:
                     attr = curses.A_DIM | (curses.A_REVERSE if i == selected else 0)
                 elif i == selected:
-                    attr = pair(colors.MENU_SELECTED) | curses.A_BOLD
+                    attr = pair(colors.MENU_SELECTED)
                 else:
                     attr = pair(colors.MENU_NORMAL)
                 put(stdscr, row, 2, ("  " + display)[: sw - 3], attr)
@@ -365,7 +365,7 @@ class MyAccountPlugin(BasePlugin):
 
             # Header
             title = " Two-Factor Authentication Setup "
-            put(stdscr, 0, 0, title[:sw].ljust(sw), pair(colors.HEADER) | curses.A_BOLD)
+            put(stdscr, 0, 0, title[:sw].ljust(sw), pair(colors.HEADER))
 
             row = 2
             for line in [

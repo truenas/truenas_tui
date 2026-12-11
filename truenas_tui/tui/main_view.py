@@ -287,7 +287,7 @@ class MainView:
             gap = 1
         header = f"{left}{' ' * gap}{right}"
 
-        put(self.stdscr, 0, 0, header[:sw], pair(colors.HEADER) | curses.A_BOLD)
+        put(self.stdscr, 0, 0, header[:sw], pair(colors.HEADER))
 
         # The web UI URLs stay on the screen, as in midcli. Do not use the text
         # that the expect scripts look for. They read the URLs that main.py prints
@@ -348,13 +348,13 @@ class MainView:
             line = (prefix + label)[: width - 1].ljust(width - 1)
 
             attr = (
-                pair(colors.MENU_SELECTED) | curses.A_BOLD
+                pair(colors.MENU_SELECTED)
                 if i == self.selected
                 else pair(colors.MENU_NORMAL)
             )
             put(self.stdscr, row, 0, line, attr)
             if i == self.selected:
-                put(self.stdscr, row, 0, ">", attr | curses.A_BOLD)
+                put(self.stdscr, row, 0, ">", attr)
 
     def draw_content(self, top: int, bottom: int, left: int, sw: int) -> None:
         if not self.plugins:

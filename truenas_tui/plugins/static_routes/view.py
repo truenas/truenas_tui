@@ -73,9 +73,7 @@ class StaticRoutesPlugin(BasePlugin):
         stdscr.erase()
         sh, sw = stdscr.getmaxyx()
         title = "Static Routes"
-        stdscr.addstr(
-            0, 0, f" {title} ".center(sw), pair(colors.HEADER) | curses.A_BOLD
-        )
+        stdscr.addstr(0, 0, f" {title} ".center(sw), pair(colors.HEADER))
 
         if not routes:
             put(stdscr, 2, 4, "No static routes configured.")
@@ -91,11 +89,7 @@ class StaticRoutesPlugin(BasePlugin):
                 gw = (route.get("gateway") or "")[:20]
                 desc = route.get("description") or ""
                 line = f"  {dest:<22}  {gw:<20}  {desc}"
-                attr = (
-                    pair(colors.MENU_SELECTED) | curses.A_BOLD
-                    if i == selected
-                    else curses.A_NORMAL
-                )
+                attr = pair(colors.MENU_SELECTED) if i == selected else curses.A_NORMAL
                 put(stdscr, row, 0, line[: sw - 1].ljust(sw - 1), attr)
 
         hint = "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back"

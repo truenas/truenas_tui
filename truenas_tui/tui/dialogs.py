@@ -90,7 +90,7 @@ def draw_title(stdscr: curses.window, title: str) -> None:
     """Draw title in the centre of the first line, and a rule on the second line."""
     sw = stdscr.getmaxyx()[1]
     text = f"  {title}  "
-    attr = pair(colors.HEADER) | curses.A_BOLD
+    attr = pair(colors.HEADER)
     put(stdscr, 0, max(0, (sw - len(text)) // 2), text, attr)
     put(stdscr, 1, 0, "─" * sw, pair(colors.BORDER))
 
@@ -131,7 +131,7 @@ def message_dialog(
             height - 2,
             max(1, (width - len(button)) // 2),
             button,
-            pair(colors.MENU_SELECTED) | curses.A_BOLD,
+            pair(colors.MENU_SELECTED),
         )
         win.refresh()
 
@@ -188,16 +188,8 @@ def confirm_dialog(
     set_cursor(0)
 
     while True:
-        yes_attr = (
-            pair(colors.MENU_SELECTED) | curses.A_BOLD
-            if choice == 0
-            else curses.A_NORMAL
-        )
-        no_attr = (
-            pair(colors.MENU_SELECTED) | curses.A_BOLD
-            if choice == 1
-            else curses.A_NORMAL
-        )
+        yes_attr = pair(colors.MENU_SELECTED) if choice == 0 else curses.A_NORMAL
+        no_attr = pair(colors.MENU_SELECTED) if choice == 1 else curses.A_NORMAL
         yes_btn = f"[ {yes_label} ]"
         no_btn = f"[ {no_label} ]"
         combined = f"{yes_btn}   {no_btn}"
@@ -395,11 +387,7 @@ def select_dialog(
             if idx >= len(options):
                 break
             label = options[idx][: inner_w - 2]
-            attr = (
-                pair(colors.MENU_SELECTED) | curses.A_BOLD
-                if idx == current
-                else curses.A_NORMAL
-            )
+            attr = pair(colors.MENU_SELECTED) if idx == current else curses.A_NORMAL
             put(win, 1 + i, 1, f" {label:<{inner_w - 2}} ", attr)
         win.refresh()
 

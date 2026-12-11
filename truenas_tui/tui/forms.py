@@ -272,11 +272,7 @@ class Form:
                 y += 2
                 continue
 
-            attr = (
-                pair(colors.MENU_SELECTED) | curses.A_BOLD
-                if active
-                else curses.A_NORMAL
-            )
+            attr = pair(colors.MENU_SELECTED) if active else curses.A_NORMAL
             if isinstance(f, BoolField):
                 text = "Yes" if self._state[i] else "No"
             elif isinstance(f, ChoiceField):
@@ -316,7 +312,7 @@ class Form:
             put(stdscr, btn_y - 1, 2, help_text[: sw - 3], pair(colors.DIM))
 
         if btn_y < sh - 2:
-            focus = pair(colors.MENU_SELECTED) | curses.A_BOLD
+            focus = pair(colors.MENU_SELECTED)
             save_idx = len(self.fields)
             put(
                 stdscr,
