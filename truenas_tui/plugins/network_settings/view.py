@@ -16,7 +16,18 @@ from truenas_tui.session import Session
 from truenas_tui.tui.dialogs import error_dialog, message_dialog
 from truenas_tui.tui.forms import Form, FormField
 
-__all__ = ("NetworkSettingsPlugin",)
+__all__ = ("FIELDS", "NetworkSettingsPlugin")
+
+
+FIELDS = (
+    ("hostname", "Hostname"),
+    ("domain", "Domain"),
+    ("ipv4gateway", "IPv4 Gateway"),
+    ("ipv6gateway", "IPv6 Gateway"),
+    ("nameserver1", "Nameserver 1"),
+    ("nameserver2", "Nameserver 2"),
+    ("nameserver3", "Nameserver 3"),
+)
 
 
 class NetworkSettingsPlugin(BasePlugin):
@@ -39,39 +50,9 @@ class NetworkSettingsPlugin(BasePlugin):
             error_dialog(stdscr, e)
             return
 
-        fields = [
-            FormField(
-                key="hostname",
-                label="Hostname",
-                value=cfg.get("hostname", ""),
-            ),
-            FormField(key="domain", label="Domain", value=cfg.get("domain", "")),
-            FormField(
-                key="ipv4gateway",
-                label="IPv4 Gateway",
-                value=cfg.get("ipv4gateway", ""),
-            ),
-            FormField(
-                key="ipv6gateway",
-                label="IPv6 Gateway",
-                value=cfg.get("ipv6gateway", ""),
-            ),
-            FormField(
-                key="nameserver1",
-                label="Nameserver 1",
-                value=cfg.get("nameserver1", ""),
-            ),
-            FormField(
-                key="nameserver2",
-                label="Nameserver 2",
-                value=cfg.get("nameserver2", ""),
-            ),
-            FormField(
-                key="nameserver3",
-                label="Nameserver 3",
-                value=cfg.get("nameserver3", ""),
-            ),
-        ]
+        fields = []
+        for key, label in FIELDS:
+            fields.append(FormField(key=key, label=label, value=cfg.get(key, "")))
 
         form = Form(stdscr, "Network Configuration", fields)
         result = form.run()
