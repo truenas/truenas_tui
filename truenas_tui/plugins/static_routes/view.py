@@ -92,7 +92,7 @@ class StaticRoutesPlugin(BasePlugin):
                 attr = pair(colors.MENU_SELECTED) if i == selected else curses.A_NORMAL
                 put(stdscr, row, 0, line[: sw - 1].ljust(sw - 1), attr)
 
-        hint = "[↑↓] Navigate  [Enter] Edit  [a] Add  [d] Delete  [q] Back"
+        hint = "↑↓ Navigate  Enter Edit  a Add  d Delete  q Back"
         put(stdscr, sh - 1, 0, hint[:sw], pair(colors.HEADER))
         stdscr.refresh()
 

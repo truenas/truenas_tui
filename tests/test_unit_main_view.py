@@ -10,9 +10,11 @@ import signal
 from unittest.mock import patch
 
 import pytest
+from truenas_api_client.exc import ClientException
 
 from main_view_helpers import make_plugin, make_session, make_view, run_with_patches
 from truenas_tui.tui import CTRL_D, HardExit
+from truenas_tui.tui.main_view import wrap_description
 
 
 @pytest.fixture(autouse=True)
@@ -382,6 +384,42 @@ def test_header_shows_web_ui_urls(stdscr):
     assert any(
         "https://10.0.0.5   http://10.0.0.5" in t for t in header_text(view, stdscr)
     )
+
+
+def test_midcli_labels_fit_in_80_columns(stdscr):
+    label = 'Create one-time password for "root"'
+    view = make_view(stdscr, make_session(), [make_plugin(label)])
+    assert view.divider_x(80) > 5 + len(label)
+
+
+def test_description_wraps_in_the_pane(stdscr):
+    plugin = make_plugin(description="  • " + "word " * 20)
+    view = make_view(stdscr, make_session(), [plugin])
+    with patch("truenas_tui.tui.main_view.pair", return_value=0):
+        view.draw_content(2, 20, 40, 80)
+    texts = [c.args[2] for c in stdscr.addstr.call_args_list[1:-1]]
+    assert all(len(t) <= 38 for t in texts)
+    assert texts[0].startswith("  • word")
+    assert texts[1].startswith("    word")
+
+
+def test_wrap_description_joins_the_lines_of_a_paragraph():
+    text = "Erase all settings and reset to factory\ndefaults.\n\n  • One\n  • Two"
+    assert wrap_description(text, 80) == [
+        "Erase all settings and reset to factory defaults.",
+        "",
+        "  • One",
+        "  • Two",
+    ]
+
+
+def test_web_ui_urls_stay_when_middleware_does_not_respond(stdscr):
+    view = make_view(stdscr, make_session(), [make_plugin()])
+    with patch("truenas_tui.tui.main_view.ui_urls", return_value=["https://10.0.0.5"]):
+        view.refresh_urls()
+    with patch("truenas_tui.tui.main_view.ui_urls", side_effect=ClientException("x")):
+        view.refresh_urls()
+    assert view._urls == ["https://10.0.0.5"]
 
 
 def test_header_says_when_there_is_no_web_ui_address(stdscr):

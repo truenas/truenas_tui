@@ -164,6 +164,7 @@ class Form:
             self._state.append(s)
             self._cursors.append(len(s) if is_text(f) and isinstance(s, list) else 0)
         self._scrolls = [0] * len(fields)
+        self._top = 0  # The first form row on the screen, when the form scrolls.
         self._field_errors = [""] * len(fields)
         # Start on the first non-section field
         self._cursor_field = 0
@@ -257,19 +258,29 @@ class Form:
         draw_title(stdscr, self.title)
 
         start_y = 3
-        y = start_y
+        end_y = sh - 2  # The key hint and the error message use the last rows.
         cursor_y = cursor_x = -1  # hardware cursor position for text fields
 
+        # Scroll the form so that the focused field or button is on the screen.
+        rows = []
+        row = 0
+        for f in self.fields:
+            rows.append(row)
+            row += 2 if isinstance(f, SectionField) else 1
+        cf = self._cursor_field
+        focus_row = rows[cf] if cf < len(self.fields) else row + 1
+        self._top = max(min(self._top, focus_row), focus_row - (end_y - start_y) + 1)
+
         for i, f in enumerate(self.fields):
-            if y >= sh - 4:
-                break
-            active = self._cursor_field == i
+            y = start_y + rows[i] - self._top
+            if not start_y <= y < end_y:
+                continue
+            active = cf == i
 
             if isinstance(f, SectionField):
                 put(stdscr, y, 2, f.label[: sw - 3], curses.A_BOLD)
-                if y + 1 < sh - 4:
+                if y + 1 < end_y:
                     put(stdscr, y + 1, 2, "─" * max(0, sw - 4), pair(colors.DIM))
-                y += 2
                 continue
 
             attr = pair(colors.MENU_SELECTED) if active else curses.A_NORMAL
@@ -299,19 +310,14 @@ class Form:
                 curses.A_BOLD if active else pair(colors.DIM),
             )
             put(stdscr, y, field_x, f"[{text:<{field_w}}]", attr)
-            y += 1
 
         # Buttons row, with the focused field's help text on the row above it
-        total = 0
-        for f in self.fields:
-            total += 2 if isinstance(f, SectionField) else 1
-        btn_y = start_y + total + 1
-        cf = self._cursor_field
+        btn_y = start_y + row + 1 - self._top
         help_text = self.fields[cf].help_text if cf < len(self.fields) else ""
-        if help_text and start_y <= btn_y - 1 < sh - 2:
+        if help_text and start_y <= btn_y - 1 < end_y:
             put(stdscr, btn_y - 1, 2, help_text[: sw - 3], pair(colors.DIM))
 
-        if btn_y < sh - 2:
+        if start_y <= btn_y < end_y:
             focus = pair(colors.MENU_SELECTED)
             save_idx = len(self.fields)
             put(

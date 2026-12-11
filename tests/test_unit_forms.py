@@ -281,3 +281,15 @@ def test_form_title_overflow_does_not_raise():
     stdscr.addstr.side_effect = addstr
     form = Form(stdscr, "A very long title", [FormField(key="a", label="A", value="")])
     form.draw()
+
+
+def test_form_scrolls_to_the_save_button():
+    """In a short window, the form scrolls so that the focused Save button shows."""
+    stdscr = make_stdscr(rows=12, cols=40)
+    fields = [FormField(key=f"f{i}", label=f"F{i}", value="") for i in range(10)]
+    form = Form(stdscr, "Test", fields)
+    form._cursor_field = len(fields)  # Save
+    form.draw()
+    texts = [c.args[2] for c in stdscr.addstr.call_args_list]
+    assert "[ Save ]" in texts
+    assert not any(t.startswith("F0 ") for t in texts)

@@ -24,7 +24,12 @@ class BasePlugin:
 
     def can_write(self, roles: set[str]) -> bool:
         """Return True if the user's roles permit making changes via this plugin."""
-        return not self.REQUIRED_WRITE_ROLES or bool(self.REQUIRED_WRITE_ROLES & roles)
+        # FULL_ADMIN includes every role. On the console, auth.me gives only FULL_ADMIN.
+        return (
+            not self.REQUIRED_WRITE_ROLES
+            or "FULL_ADMIN" in roles
+            or bool(self.REQUIRED_WRITE_ROLES & roles)
+        )
 
     def get_label(self, session: Session) -> str:
         return self.LABEL

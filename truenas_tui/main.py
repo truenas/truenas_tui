@@ -21,6 +21,7 @@ default mode is used (arrow keys + Enter, no number labels).
 
 import argparse
 import curses
+import os
 import signal
 import sys
 import time
@@ -121,7 +122,10 @@ def print_ui_urls(session: Session) -> None:
 
     The main view shows the same URLs, from console.ui_urls().
     """
-    urls = console.ui_urls(session)
+    try:
+        urls = console.ui_urls(session)
+    except Exception:
+        urls = []
 
     print()
     if urls:
@@ -192,6 +196,9 @@ def connect(session: Session) -> None:
 
 def main(argv: list[str] | None = None) -> None:
     args = parse_args(argv)
+    if not (os.isatty(0) and os.isatty(1)):
+        # sshd runs the login shell with no terminal for "ssh host command".
+        sys.exit("The menu needs a terminal. Use ssh -t.")
     # Middleware sends SIGUSR1 to /usr/bin/cli. The default action stops the process.
     signal.signal(signal.SIGUSR1, lambda signum, frame: None)
     main_console = console.is_main_console()
@@ -204,7 +211,13 @@ def main(argv: list[str] | None = None) -> None:
         if main_console:
             # When middleware does not work, this shell is the only way in from the
             # console. When the shell exits, getty starts us again.
-            print(f"Failed to connect to TrueNAS: {e}. Press Enter to open shell.")
+            if isinstance(e, (FileNotFoundError, ConnectionRefusedError)):
+                reason = "middleware is not running"  # The words of midcli.
+            elif isinstance(e, TimeoutError):
+                reason = "middleware is not responding"
+            else:
+                reason = f"Failed to connect to TrueNAS: {e}"
+            print(f"{reason}. Press Enter to open shell.")
             try:
                 input()
             except EOFError:

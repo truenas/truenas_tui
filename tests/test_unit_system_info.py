@@ -2,7 +2,16 @@
 Unit tests for truenas_tui/tui/system_info.py.
 """
 
-from truenas_tui.tui.system_info import fmt_bytes, fmt_load
+from unittest.mock import MagicMock, patch
+
+from truenas_tui.tui.system_info import draw_system_info, fmt_bytes, fmt_load
+
+
+def test_uptime_has_no_microseconds():
+    stdscr = MagicMock()
+    with patch("truenas_tui.tui.system_info.pair", return_value=0):
+        draw_system_info(stdscr, {"uptime": "1 day, 2:03:04.576720"}, 0, 20, 0, 100)
+    assert "1 day, 2:03:04" in [c.args[2] for c in stdscr.addstr.call_args_list]
 
 
 def test_fmt_bytes_gib():

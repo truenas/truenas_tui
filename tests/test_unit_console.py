@@ -80,6 +80,7 @@ def test_recovery_shell_on_the_console(answer, shell):
     with (
         patch("truenas_tui.main.connect", side_effect=ConnectionRefusedError()),
         patch("truenas_tui.main.console.is_main_console", return_value=True),
+        patch("os.isatty", return_value=True),
         patch("builtins.input", side_effect=[answer]),
         patch("truenas_tui.main.console.spawn_shell") as spawn_shell,
         patch("signal.signal"),
@@ -90,6 +91,38 @@ def test_recovery_shell_on_the_console(answer, shell):
             with pytest.raises(SystemExit):
                 main([])
     assert spawn_shell.called is shell
+
+
+@pytest.mark.parametrize(
+    "error, text",
+    [
+        (ConnectionRefusedError(), "middleware is not running."),
+        (FileNotFoundError(), "middleware is not running."),
+        (TimeoutError(), "middleware is not responding."),
+        (ClientException("Not authenticated"), "Failed to connect to TrueNAS: Not"),
+    ],
+)
+def test_recovery_shell_message(error, text, capsys):
+    with (
+        patch("truenas_tui.main.connect", side_effect=error),
+        patch("truenas_tui.main.console.is_main_console", return_value=True),
+        patch("os.isatty", return_value=True),
+        patch("builtins.input", side_effect=EOFError()),
+        patch("signal.signal"),
+        pytest.raises(SystemExit),
+    ):
+        main([])
+    assert capsys.readouterr().out.startswith(text)
+
+
+def test_menu_needs_a_terminal():
+    with (
+        patch("os.isatty", return_value=False),
+        patch("truenas_tui.main.connect") as connect_mock,
+        pytest.raises(SystemExit, match="needs a terminal"),
+    ):
+        main(["--menu"])
+    connect_mock.assert_not_called()
 
 
 def test_kernel_messages_skip_old_records(tmp_path):
@@ -164,6 +197,15 @@ def test_ui_urls_from_interfaces_when_the_call_fails():
         },
     )
     assert ui_urls(session) == ["https://10.0.0.6"]
+
+
+def test_ui_urls_raise_when_middleware_does_not_respond():
+    error = ClientException("closed")
+    session = url_session(
+        None, {"system.general.get_ui_urls": error, "interface.query": error}
+    )
+    with pytest.raises(ClientException):
+        ui_urls(session)
 
 
 def test_ui_urls_for_a_remote_session():
