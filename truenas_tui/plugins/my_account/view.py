@@ -294,7 +294,7 @@ class MyAccountPlugin(BasePlugin):
             error_dialog(stdscr, e)
             return
 
-        uri = (result or {}).get("two_factor_config", {}).get("provisioning_uri", "")
+        uri = (result or {}).get("twofactor_config", {}).get("provisioning_uri", "")
         if not uri:
             message_dialog(
                 stdscr,

@@ -189,7 +189,7 @@ class MockSession:
             "user.set_password": lambda: None,
             "user.renew_2fa_secret": lambda: {
                 **FAKE_ME,
-                "two_factor_config": {
+                "twofactor_config": {
                     "secret_configured": True,
                     "provisioning_uri": (
                         "otpauth://totp/admin-mocknas%40TrueNAS"
