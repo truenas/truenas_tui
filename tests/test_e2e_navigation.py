@@ -16,7 +16,7 @@ Default mode (no --menu):
 
 import pexpect
 
-from pexpect_helpers import CTRL_D, TIMEOUT, spawn_mock
+from pexpect_helpers import CTRL_D, TIMEOUT, spawn_mock, terminal_key
 
 
 def boot_legacy(child):
@@ -164,6 +164,18 @@ class TestNumberKeyNavigation:
         try:
             boot_legacy(child)
             child.send("5\r")
+            child.expect("mock-otp-abc123", timeout=TIMEOUT)
+        finally:
+            child.close(force=True)
+
+
+class TestArrowKeyNavigation:
+    def test_down_and_enter_activates_the_selected_item(self):
+        """In --menu mode, Enter opens the item that the arrow keys selected (OTP)."""
+        child = spawn_mock(menu=True)
+        try:
+            boot_legacy(child)
+            child.send(terminal_key("kcud1") * 4 + b"\r")
             child.expect("mock-otp-abc123", timeout=TIMEOUT)
         finally:
             child.close(force=True)

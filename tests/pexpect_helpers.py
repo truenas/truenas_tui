@@ -5,6 +5,7 @@ Set TEST_TERM to run the TUI with a different terminal type, such as vt220 for t
 serial console.
 """
 
+import curses
 import ipaddress
 import os
 import sys
@@ -25,6 +26,7 @@ __all__ = (
     "spawn",
     "spawn_console",
     "spawn_mock",
+    "terminal_key",
     "wait_for_boot",
 )
 
@@ -62,6 +64,13 @@ def spawn_console(*args, cwd=None):
     """Run python with args, and start it again each time it exits, as getty does."""
     loop = f"import subprocess, sys\nwhile True:\n    subprocess.call([sys.executable, *{list(args)!r}])"
     return spawn("-c", loop, cwd=cwd)
+
+
+def terminal_key(capability):
+    """Return what the test terminal sends for a key, such as kcud1 for Down."""
+    with open(os.devnull, "w") as f:
+        curses.setupterm(os.environ.get("TEST_TERM", "xterm"), f.fileno())
+    return curses.tigetstr(capability)
 
 
 # QA dependency. These copy ixnode/expect.py on the test_engineering branch of

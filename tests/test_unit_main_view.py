@@ -346,6 +346,31 @@ def test_digit_alone_does_not_activate(stdscr):
     plugins[1].run.assert_not_called()
 
 
+def test_bare_enter_activates_nothing_in_menu_mode(stdscr):
+    view, _, plugins = menu_view(stdscr, 3)
+    stdscr.getch.side_effect = [ord("\n"), ord("q")]
+    run_with_patches(view, stdscr)
+    for plugin in plugins:
+        plugin.run.assert_not_called()
+
+
+def test_enter_after_arrow_keys_activates_selected_in_menu_mode(stdscr):
+    view, session, plugins = menu_view(stdscr, 3)
+    # The second Enter comes after the item ran, so it only draws the screen again.
+    stdscr.getch.side_effect = [
+        curses.KEY_DOWN,
+        curses.KEY_DOWN,
+        curses.KEY_UP,
+        ord("\r"),
+        ord("\r"),
+        ord("q"),
+    ]
+    run_with_patches(view, stdscr)
+    plugins[1].run.assert_called_once_with(stdscr, session)
+    plugins[0].run.assert_not_called()
+    plugins[2].run.assert_not_called()
+
+
 def header_text(view, stdscr):
     stdscr.addstr.reset_mock()
     with patch("truenas_tui.tui.main_view.pair", return_value=0):

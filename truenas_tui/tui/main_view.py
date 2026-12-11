@@ -34,6 +34,7 @@ Right-pane modes:
 Keyboard shortcuts:
   Legacy mode only:
     a number, then Enter – activate the menu item with that number, as in midcli
+    ↑ / ↓, then Enter – activate selected item
     Enter   – draw the screen again, as midcli prints its prompt again
   Default mode only:
     Enter   – activate selected item
@@ -91,6 +92,8 @@ class MainView:
         self._resize_pending = False
         self._reload_pending = False
         self._typed = ""  # The digits of a menu number, in --menu mode.
+        # The arrow keys moved the selection after the last item ran.
+        self._navigated = False
         self._urls: list[str] = []
         self._kernel_messages = kernel_messages
         self._kmsg_redraw_at: float | None = None
@@ -133,13 +136,21 @@ class MainView:
                 self._info_next_refresh = time.monotonic() + INFO_REFRESH_SECS
             elif key == curses.KEY_UP:
                 self._info_mode = False
+                self._navigated = True
                 self.selected = max(0, self.selected - 1)
             elif key == curses.KEY_DOWN:
                 self._info_mode = False
+                self._navigated = True
                 self.selected = min(len(self.plugins) - 1, self.selected + 1)
-            elif key in ENTER_KEYS and self._menu_mode and not self._typed:
+            elif (
+                key in ENTER_KEYS
+                and self._menu_mode
+                and not self._typed
+                and not self._navigated
+            ):
                 # midcli prints its prompt again on a bare Enter. The QA expect script
-                # depends on this, so send the whole screen again.
+                # depends on this and does not use the arrow keys, so send the whole
+                # screen again.
                 self.stdscr.clearok(True)
             elif key in ENTER_KEYS:
                 self._info_mode = False
@@ -237,6 +248,7 @@ class MainView:
         self._urls = ui_urls(self.session)
 
     def run_plugin(self, plugin: BasePlugin) -> None:
+        self._navigated = False
         set_cursor(1)
         self.stdscr.timeout(-1)  # The plugins wait for a key.
         try:
