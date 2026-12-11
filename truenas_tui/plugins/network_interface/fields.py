@@ -249,11 +249,14 @@ def build_edit_fields(
                 label="Failover Critical",
                 value=iface.get("failover_critical", False),
             ),
+            # Empty sends null. A number makes interface.create ask for all the HA
+            # addresses, and middleware does not accept one for a link aggregation port.
             IntField(
                 key="failover_group",
                 label="Failover Group",
-                value=iface.get("failover_group") or 1,
+                value=iface.get("failover_group") or "",
                 min_val=1,
+                optional=True,
             ),
             ListField(
                 key="_failover_aliases",

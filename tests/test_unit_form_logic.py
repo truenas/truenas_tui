@@ -84,6 +84,14 @@ def test_collect_int_field_empty_buffer(stdscr):
     assert result["mtu"] == 0  # empty str → 0
 
 
+def test_collect_empty_optional_int_field(stdscr):
+    fields = [IntField(key="group", label="Group", value="", min_val=1, optional=True)]
+    form = Form(stdscr, "Test", fields)
+    result = form.collect()
+    assert result["group"] is None
+    assert form.validate(result) == ""
+
+
 def test_collect_skips_section_field(stdscr):
     fields = [
         SectionField(key="", label="Section"),

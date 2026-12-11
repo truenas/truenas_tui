@@ -29,7 +29,8 @@ Field types:
   BoolField   – True/False toggle; run() returns bool
   ChoiceField – dropdown; Left/Right cycle, Enter opens select_dialog;
                 run() returns the chosen string
-  IntField    – digits-only text; optional min/max; run() returns int
+  IntField    – digits-only text; optional min/max; run() returns int, or
+                None when an optional field is empty
   SectionField– non-editable bold header + separator line; skipped by Tab
   ListField   – variable-length list; Enter opens sub-editor;
                 run() returns list[str]
@@ -111,11 +112,13 @@ class ChoiceField(FormField):
 @dataclass(slots=True, kw_only=True, frozen=True)
 class IntField(FormField):
     """Numeric text input; non-digit keystrokes are silently dropped.
-    Optional inclusive bounds validated on save.  run() returns int."""
+    Optional inclusive bounds validated on save.  run() returns int.
+    An empty optional field gives None, and an empty field that is not optional gives 0."""
 
     value: int | str = 0
     min_val: int | None = None
     max_val: int | None = None
+    optional: bool = False
 
 
 @dataclass(slots=True, kw_only=True, frozen=True)
@@ -409,8 +412,11 @@ class Form:
                 result[f.key] = f.choices[state] if f.choices else ""
             elif isinstance(f, IntField):
                 s = "".join(state).strip()
+                if not s:
+                    result[f.key] = None if f.optional else 0
+                    continue
                 try:
-                    result[f.key] = int(s) if s else 0
+                    result[f.key] = int(s)
                 except ValueError:
                     result[f.key] = s  # invalid; validate will catch it
             elif isinstance(f, BoolField):
@@ -430,7 +436,9 @@ class Form:
                 continue
             if isinstance(f, IntField):
                 val = data.get(f.key)
-                if not isinstance(val, int):
+                if val is None and f.optional:
+                    err = ""
+                elif not isinstance(val, int):
                     err = f'"{f.label}" must be a whole number'
                 elif f.min_val is not None and val < f.min_val:
                     err = f'"{f.label}" must be ≥ {f.min_val}'

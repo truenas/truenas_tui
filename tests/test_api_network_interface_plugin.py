@@ -3,7 +3,12 @@
 from unittest.mock import patch
 
 from mock_session import RecordingMockSession
+from truenas_tui.plugins.network_interface.fields import (
+    build_edit_fields,
+    collect_payload,
+)
 from truenas_tui.plugins.network_interface.view import NetworkInterfacePlugin
+from truenas_tui.tui.forms import Form
 
 NI = "truenas_tui.plugins.network_interface.view"
 
@@ -62,3 +67,28 @@ class TestCountdown:
         with patch(f"{NI}.time.monotonic", side_effect=lambda: now[0]):
             run_plugin(session, stdscr, wait_for_key)
         assert len(session.called_with("interface.query")) == 2
+
+
+def save_form(stdscr, iface, failover_licensed, session=None):
+    """Build the edit form of iface, keep its values and return the API payload."""
+    fields = build_edit_fields(
+        stdscr, session or RecordingMockSession(), iface, failover_licensed
+    )
+    form = Form(stdscr, "Test", fields)
+    result = form.collect()
+    assert form.validate(result) == ""
+    return collect_payload(result, iface, failover_licensed)
+
+
+class TestFailoverGroup:
+    def test_no_failover_group_stays_null(self, stdscr):
+        """
+        A group makes interface.create ask for all the HA addresses, and middleware
+        does not accept one for a link aggregation port.
+        """
+        iface = {"name": "eno1", "type": "PHYSICAL", "failover_group": None}
+        assert save_form(stdscr, iface, True)["failover_group"] is None
+
+    def test_failover_group_is_kept(self, stdscr):
+        iface = {"name": "eno1", "type": "PHYSICAL", "failover_group": 3}
+        assert save_form(stdscr, iface, True)["failover_group"] == 3
