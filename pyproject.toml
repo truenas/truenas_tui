@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "truenas-tui"
 description = "TrueNAS Terminal User Interface"
-version = "1.0.16"
+version = "1.0.17"
 requires-python = ">=3.11"
 license = "MIT"
 dependencies = ["truenas-api-client"]
