@@ -1,3 +1,9 @@
+truenas-tui (1.0.11-0~truenas+1) electriceel-truenas-unstable; urgency=medium
+
+  * Name the API key file when the menu cannot read it.
+
+ -- caleb <yocalebo@gmail.com>  Sat, 12 Dec 2026 00:00:00 +0000
+
 truenas-tui (1.0.10-0~truenas+1) electriceel-truenas-unstable; urgency=medium
 
   * Put the config example comments on their own lines.

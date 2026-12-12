@@ -115,6 +115,22 @@ def test_recovery_shell_message(error, text, capsys):
     assert capsys.readouterr().out.startswith(text)
 
 
+def test_missing_api_key_file_is_named(tmp_path, capsys):
+    """A remote session reports the API key file, not a refused connection."""
+    config = tmp_path / "truenas_tui.conf"
+    config.write_text(
+        f"[truenas]\nserver = nas\nusername = admin\napi_key_path = {tmp_path}/api.key\n"
+    )
+    with (
+        patch("truenas_tui.main.console.is_main_console", return_value=False),
+        patch("os.isatty", return_value=True),
+        patch("truenas_tui.main.prepare_terminal"),
+        pytest.raises(SystemExit),
+    ):
+        main(["--config", str(config)])
+    assert "Cannot read the API key file" in capsys.readouterr().err
+
+
 def test_menu_needs_a_terminal():
     with (
         patch("os.isatty", return_value=False),
