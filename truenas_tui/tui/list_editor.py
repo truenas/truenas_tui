@@ -5,7 +5,16 @@ Full-screen editor for the items of a ListField.
 import curses
 from typing import TYPE_CHECKING
 
-from . import CTRL_D, ENTER_KEYS, HardExit, colors, put, set_cursor
+from . import (
+    CTRL_D,
+    ENTER_KEYS,
+    HardExit,
+    colors,
+    list_key,
+    put,
+    scroll_top,
+    set_cursor,
+)
 from .colors import pair
 from .dialogs import confirm_dialog, draw_title, input_dialog, message_dialog
 
@@ -33,7 +42,7 @@ def run_list_editor(
     """Edit a copy of items until Esc is pressed, then return the copy."""
     items = list(items)
     current = 0
-    scroll_top = 0
+    top = 0
     set_cursor(0)
     stdscr.keypad(True)
 
@@ -44,22 +53,14 @@ def run_list_editor(
 
         draw_title(stdscr, f.label)
 
-        # Clamp current and update scroll
-        if items:
-            current = max(0, min(current, len(items) - 1))
-            if current < scroll_top:
-                scroll_top = current
-            elif current >= scroll_top + visible_rows:
-                scroll_top = current - visible_rows + 1
-        else:
-            scroll_top = 0
+        top = scroll_top(top, current, visible_rows)
 
         start_y = 3
         if not items:
             put(stdscr, start_y, 2, "(empty list)")
         else:
             for i in range(visible_rows):
-                idx = scroll_top + i
+                idx = top + i
                 if idx >= len(items):
                     break
                 y = start_y + i
@@ -78,13 +79,11 @@ def run_list_editor(
         if key == CTRL_D:
             set_cursor(1)
             raise HardExit()
-        elif key == 27:  # Esc – done
+        elif key == 27:  # Esc
             break
-        elif key == curses.KEY_UP and items:
-            current = max(0, current - 1)
-        elif key == curses.KEY_DOWN and items:
-            current = min(len(items) - 1, current + 1)
-        elif key in (ord("a"), ord("A")):  # Add
+        elif key in (curses.KEY_UP, curses.KEY_DOWN):
+            current = list_key(key, current, len(items))
+        elif key in (ord("a"), ord("A")):
             val = ask_item(stdscr, f, f"Add {f.item_label}")
             if val is not None:
                 items.append(val)

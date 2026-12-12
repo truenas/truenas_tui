@@ -16,8 +16,10 @@ from . import (
     colors,
     edit_buffer,
     format_error,
+    list_key,
     put,
     read_key,
+    scroll_top,
     set_cursor,
 )
 from .colors import pair
@@ -343,18 +345,13 @@ def select_dialog(
     set_cursor(0)
 
     current = selected
-    scroll_top = 0
+    top = 0
 
     while True:
-        # Keep current visible
-        if current < scroll_top:
-            scroll_top = current
-        elif current >= scroll_top + visible_rows:
-            scroll_top = current - visible_rows + 1
-
+        top = scroll_top(top, current, visible_rows)
         inner_w = width - 2
         for i in range(visible_rows):
-            idx = scroll_top + i
+            idx = top + i
             if idx >= len(options):
                 break
             label = options[idx][: inner_w - 2]
@@ -363,16 +360,11 @@ def select_dialog(
         win.refresh()
 
         key = win.getch()
-        if key == CTRL_D:
-            raise HardExit()
-        if key == curses.KEY_UP:
-            current = max(0, current - 1)
-        elif key == curses.KEY_DOWN:
-            current = min(len(options) - 1, current + 1)
-        elif key in ENTER_KEYS:
+        current = list_key(key, current, len(options))
+        if key in ENTER_KEYS:
             result = current
             break
-        elif key in (27, ord("q")):  # Esc / q
+        elif key in (27, ord("q")):  # Esc
             result = None
             break
         elif ord("1") <= key <= ord("9"):
