@@ -5,7 +5,7 @@ Dialog calls (input_dialog, confirm_dialog, etc.) inside forms are patched.
 """
 
 import curses
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -16,6 +16,7 @@ from truenas_tui.tui.forms import (
     Form,
     FormField,
     IntField,
+    run_until_saved,
 )
 
 
@@ -29,7 +30,7 @@ def test_form_esc_returns_none():
     stdscr = make_stdscr()
     fields = [FormField(key="name", label="Name", value="hello")]
     form = Form(stdscr, "Test", fields)
-    stdscr.getch.side_effect = [27]  # Esc
+    stdscr.get_wch.side_effect = [27]  # Esc
 
     result = form.run()
     assert result is None
@@ -39,7 +40,7 @@ def test_form_ctrl_d_raises():
     stdscr = make_stdscr()
     fields = [FormField(key="name", label="Name", value="")]
     form = Form(stdscr, "Test", fields)
-    stdscr.getch.side_effect = [4]  # Ctrl+D
+    stdscr.get_wch.side_effect = [4]  # Ctrl+D
 
     with pytest.raises(HardExit):
         form.run()
@@ -53,7 +54,7 @@ def test_form_tab_advances_field():
     ]
     form = Form(stdscr, "Test", fields)
     # Tab twice → land on Save, Enter saves
-    stdscr.getch.side_effect = [ord("\t"), ord("\t"), ord("\n")]
+    stdscr.get_wch.side_effect = [ord("\t"), ord("\t"), ord("\n")]
 
     result = form.run()
     assert result == {"a": "", "b": ""}
@@ -64,7 +65,7 @@ def test_form_enter_save_valid():
     fields = [FormField(key="name", label="Name", value="hello")]
     form = Form(stdscr, "Test", fields)
     # Tab to Save (SAVE_IDX=1), then Enter
-    stdscr.getch.side_effect = [ord("\t"), ord("\n")]
+    stdscr.get_wch.side_effect = [ord("\t"), ord("\n")]
 
     result = form.run()
     assert result == {"name": "hello"}
@@ -76,7 +77,7 @@ def test_form_enter_save_with_validation_error():
     form = Form(stdscr, "Test", fields)
     # Tab → Save, Enter → fails validation
     # KEY_UP → back to field, type '5', Tab → Save, Enter → succeeds
-    stdscr.getch.side_effect = [
+    stdscr.get_wch.side_effect = [
         ord("\t"),  # Tab → SAVE_IDX
         ord("\n"),  # Enter → validation fails (0 is less than 1)
         curses.KEY_UP,  # UP → back to field 0
@@ -94,7 +95,7 @@ def test_form_cancel_button_returns_none():
     fields = [FormField(key="name", label="Name", value="hello")]
     form = Form(stdscr, "Test", fields)
     # Tab, Tab → Cancel (CANCEL_IDX=2), Enter → returns None
-    stdscr.getch.side_effect = [ord("\t"), ord("\t"), ord("\n")]
+    stdscr.get_wch.side_effect = [ord("\t"), ord("\t"), ord("\n")]
 
     result = form.run()
     assert result is None
@@ -108,7 +109,7 @@ def test_form_up_navigation():
     ]
     form = Form(stdscr, "Test", fields)
     # Start at 0, Down → 1, Up → 0, Tab → 1, Tab → SAVE, Enter
-    stdscr.getch.side_effect = [
+    stdscr.get_wch.side_effect = [
         curses.KEY_DOWN,
         curses.KEY_UP,
         ord("\t"),
@@ -125,7 +126,7 @@ def test_form_bool_field_toggle():
     fields = [BoolField(key="flag", label="Flag", value=False)]
     form = Form(stdscr, "Test", fields)
     # Enter on BoolField toggles, Tab to Save, Enter saves
-    stdscr.getch.side_effect = [ord("\n"), ord("\t"), ord("\n")]
+    stdscr.get_wch.side_effect = [ord("\n"), ord("\t"), ord("\n")]
 
     result = form.run()
     assert result["flag"] is True  # was False, toggled to True
@@ -136,7 +137,7 @@ def test_form_bool_space_toggle():
     fields = [BoolField(key="flag", label="Flag", value=True)]
     form = Form(stdscr, "Test", fields)
     # Space toggles bool
-    stdscr.getch.side_effect = [ord(" "), ord("\t"), ord("\n")]
+    stdscr.get_wch.side_effect = [ord(" "), ord("\t"), ord("\n")]
 
     result = form.run()
     assert result["flag"] is False  # was True, toggled to False
@@ -151,7 +152,7 @@ def test_form_choice_field_arrow_cycle():
     ]
     form = Form(stdscr, "Test", fields)
     # KEY_RIGHT cycles forward in choices, Tab → Save, Enter
-    stdscr.getch.side_effect = [curses.KEY_RIGHT, ord("\t"), ord("\n")]
+    stdscr.get_wch.side_effect = [curses.KEY_RIGHT, ord("\t"), ord("\n")]
 
     result = form.run()
     assert result["proto"] == "UDP"  # index 0 → 1 → 'UDP'
@@ -162,7 +163,7 @@ def test_text_field_typing():
     fields = [FormField(key="name", label="Name", value="")]
     form = Form(stdscr, "Test", fields)
     # Type 'h', 'i', Tab to Save, Enter
-    stdscr.getch.side_effect = [ord("h"), ord("i"), ord("\t"), ord("\n")]
+    stdscr.get_wch.side_effect = [ord("h"), ord("i"), ord("\t"), ord("\n")]
 
     result = form.run()
     assert result == {"name": "hi"}
@@ -172,7 +173,7 @@ def test_text_field_backspace():
     stdscr = make_stdscr()
     fields = [FormField(key="name", label="Name", value="")]
     form = Form(stdscr, "Test", fields)
-    stdscr.getch.side_effect = [
+    stdscr.get_wch.side_effect = [
         ord("h"),
         ord("i"),
         curses.KEY_BACKSPACE,
@@ -188,7 +189,7 @@ def test_text_field_ctrl_u_clears():
     stdscr = make_stdscr()
     fields = [FormField(key="name", label="Name", value="")]
     form = Form(stdscr, "Test", fields)
-    stdscr.getch.side_effect = [
+    stdscr.get_wch.side_effect = [
         ord("h"),
         ord("i"),
         21,
@@ -200,12 +201,21 @@ def test_text_field_ctrl_u_clears():
     assert result == {"name": ""}
 
 
+def test_text_field_keeps_characters_that_are_not_ascii():
+    stdscr = make_stdscr()
+    fields = [FormField(key="description", label="Description")]
+    form = Form(stdscr, "Test", fields)
+    # get_wch() returns each typed character as a str.
+    stdscr.get_wch.side_effect = [*"Büro", "\t", "\n"]
+    assert form.run() == {"description": "Büro"}
+
+
 def test_int_field_rejects_non_digits():
     stdscr = make_stdscr()
     fields = [IntField(key="num", label="Num", value=5)]
     form = Form(stdscr, "Test", fields)
     # buf starts as ['5']. Type 'a' (rejected), Tab → Save, Enter
-    stdscr.getch.side_effect = [ord("a"), ord("\t"), ord("\n")]
+    stdscr.get_wch.side_effect = [ord("a"), ord("\t"), ord("\n")]
 
     result = form.run()
     assert result == {"num": 5}  # 'a' was rejected
@@ -216,7 +226,7 @@ def test_int_field_accepts_digits():
     fields = [IntField(key="num", label="Num", value=0)]
     form = Form(stdscr, "Test", fields)
     # Ctrl+U to clear buf, type '4', '2', Tab → Save, Enter
-    stdscr.getch.side_effect = [21, ord("4"), ord("2"), ord("\t"), ord("\n")]
+    stdscr.get_wch.side_effect = [21, ord("4"), ord("2"), ord("\t"), ord("\n")]
 
     result = form.run()
     assert result == {"num": 42}
@@ -227,7 +237,7 @@ def test_int_field_accepts_minus():
     fields = [IntField(key="num", label="Num", value=0)]
     form = Form(stdscr, "Test", fields)
     # Clear, type '-', '5', Tab → Save, Enter
-    stdscr.getch.side_effect = [21, ord("-"), ord("5"), ord("\t"), ord("\n")]
+    stdscr.get_wch.side_effect = [21, ord("-"), ord("5"), ord("\t"), ord("\n")]
 
     result = form.run()
     assert result == {"num": -5}
@@ -289,3 +299,32 @@ def test_form_scrolls_to_the_save_button():
     texts = [c.args[2] for c in stdscr.addstr.call_args_list]
     assert "[ Save ]" in texts
     assert not any(t.startswith("F0 ") for t in texts)
+
+
+def test_form_opens_again_with_the_input_after_a_failed_save():
+    form = MagicMock()
+    form.run.side_effect = [{"gateway": "bad"}, {"gateway": "10.0.0.1"}]
+    saved = []
+
+    def save(result):
+        if result["gateway"] == "bad":
+            raise ValueError("[EINVAL] gateway: Not an IP address")
+        saved.append(result)
+
+    with patch("truenas_tui.tui.forms.error_dialog") as error_dialog:
+        assert run_until_saved(form, save) is True
+    error_dialog.assert_called_once()
+    assert saved == [{"gateway": "10.0.0.1"}]
+    # The same form runs again, so it still has what the user typed.
+    assert form.run.call_count == 2
+
+
+def test_cancel_after_a_failed_save():
+    form = MagicMock()
+    form.run.side_effect = [{"gateway": "bad"}, None]
+
+    def save(result):
+        raise ValueError("bad")
+
+    with patch("truenas_tui.tui.forms.error_dialog"):
+        assert run_until_saved(form, save) is False

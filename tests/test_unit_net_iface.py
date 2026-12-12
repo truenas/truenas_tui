@@ -1,6 +1,6 @@
 """Unit tests for pure/near-pure helpers in plugins/network_interface."""
 
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock, call, patch
 
 from truenas_tui.plugins.network_interface.fields import (
     alias_str,
@@ -163,7 +163,7 @@ def make_basic_result(**overrides):
         "ipv4_dhcp": False,
         "ipv6_auto": False,
         "_aliases": [],
-        "mtu": 0,
+        "mtu": None,
     }
     base.update(overrides)
     return base
@@ -179,10 +179,10 @@ def test_collect_basic_fields():
     assert payload["aliases"] == []
 
 
-def test_collect_mtu_zero():
-    result = make_basic_result(mtu=0)
+def test_collect_mtu_empty():
+    result = make_basic_result(mtu=None)
     payload = collect_payload(result, {"type": "PHYSICAL"}, False)
-    assert payload["mtu"] is None  # 0 → None (use system default)
+    assert payload["mtu"] is None  # The default MTU
 
 
 def test_collect_mtu_nonzero():
@@ -229,7 +229,7 @@ def test_collect_bridge():
         "description": "",
         "_aliases": [],
         "bridge_members": ["eno1", "eno2"],
-        "mtu": 0,
+        "mtu": None,
     }
     payload = collect_payload(result, {"type": "BRIDGE"}, False)
     assert isinstance(payload, dict)
@@ -244,7 +244,7 @@ def test_collect_lag():
         "lag_ports": ["eno1", "eno2"],
         "xmit_hash_policy": "LAYER2+3",
         "lacpdu_rate": "SLOW",
-        "mtu": 0,
+        "mtu": None,
     }
     payload = collect_payload(result, {"type": "LINK_AGGREGATION"}, False)
     assert isinstance(payload, dict)
@@ -262,7 +262,7 @@ def test_collect_failover_licensed():
         "failover_group": 2,
         "_failover_aliases": ["10.0.0.1"],
         "_failover_virtual_aliases": ["10.0.0.254"],
-        "mtu": 0,
+        "mtu": None,
     }
     payload = collect_payload(result, {"type": "PHYSICAL"}, failover_licensed=True)
     assert isinstance(payload, dict)
@@ -288,13 +288,7 @@ def test_get_status_waiting():
     plugin, _ = make_plugin_and_stdscr()
     session = MagicMock()
     session.call.return_value = 45  # 45 seconds remaining
-    status = plugin.get_status(session)
-    assert "45" in status
-    assert (
-        "persist" in status.lower()
-        or "roll" in status.lower()
-        or "p]" in status.lower()
-    )
+    assert plugin.get_status(session) == (45, False)
 
 
 def test_get_status_pending():
@@ -302,25 +296,21 @@ def test_get_status_pending():
     session = MagicMock()
     # First call (checkin_waiting) returns None, second (has_pending_changes) returns True
     session.call.side_effect = [None, True]
-    status = plugin.get_status(session)
-    assert status != ""
-    assert "pending" in status.lower() or "[a]" in status.lower()
+    assert plugin.get_status(session) == (None, True)
 
 
 def test_get_status_idle():
     plugin, _ = make_plugin_and_stdscr()
     session = MagicMock()
     session.call.side_effect = [None, False]
-    status = plugin.get_status(session)
-    assert status == ""
+    assert plugin.get_status(session) == (None, False)
 
 
 def test_get_status_exception():
     plugin, _ = make_plugin_and_stdscr()
     session = MagicMock()
     session.call.side_effect = Exception("API error")
-    status = plugin.get_status(session)
-    assert status == ""
+    assert plugin.get_status(session) == (None, False)
 
 
 def test_apply_changes_success():
@@ -352,12 +342,15 @@ def test_apply_changes_exception():
 def test_persist_changes_success():
     plugin, stdscr = make_plugin_and_stdscr()
     session = MagicMock()
-    session.call.return_value = None
+    session.call.side_effect = [45, None]  # The rollback waits 45 seconds.
 
     with patch("truenas_tui.plugins.network_interface.view.message_dialog") as mock_msg:
         plugin.persist_changes(stdscr, session)
 
-    session.call.assert_called_once_with("interface.checkin")
+    assert session.call.call_args_list == [
+        call("interface.checkin_waiting"),
+        call("interface.checkin"),
+    ]
     mock_msg.assert_called_once()
 
 
@@ -432,7 +425,7 @@ def test_create_uses_the_values_of_step_2():
         "ipv6_auto": False,
         "_aliases": [],
         "bridge_members": [],
-        "mtu": 0,
+        "mtu": None,
     }
 
     with (

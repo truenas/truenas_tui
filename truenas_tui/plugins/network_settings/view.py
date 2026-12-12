@@ -14,7 +14,7 @@ import curses
 from truenas_tui.plugins.base import BasePlugin
 from truenas_tui.session import Session
 from truenas_tui.tui.dialogs import error_dialog, message_dialog
-from truenas_tui.tui.forms import Form, FormField
+from truenas_tui.tui.forms import Form, FormField, run_until_saved
 
 __all__ = ("FIELDS", "NetworkSettingsPlugin")
 
@@ -55,17 +55,11 @@ class NetworkSettingsPlugin(BasePlugin):
             fields.append(FormField(key=key, label=label, value=cfg.get(key, "")))
 
         form = Form(stdscr, "Network Configuration", fields)
-        result = form.run()
-
-        if result is None:
-            return
-
-        try:
-            session.call("network.configuration.update", result)
+        if run_until_saved(
+            form, lambda result: session.call("network.configuration.update", result)
+        ):
             message_dialog(
                 stdscr,
                 "Success",
                 "Network settings updated successfully.",
             )
-        except Exception as e:
-            error_dialog(stdscr, e)

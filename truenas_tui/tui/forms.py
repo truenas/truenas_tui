@@ -15,8 +15,8 @@ Layout (the interface form at 64x18, with the MTU field focused)::
     Aliases (CIDR)        [(1 item)  [Enter to edit]             ]
     Other Settings
     ────────────────────────────────────────────────────────────
-    MTU                   [0                                     ]
-    Set to 0 to use the system default MTU
+    MTU                   [                                      ]
+    Leave empty to use the default MTU
       [ Save ]    [ Cancel ]
 
     Tab/↑↓: navigate   Enter: confirm   Esc: cancel
@@ -29,7 +29,8 @@ Field types:
   BoolField   – True/False toggle; run() returns bool
   ChoiceField – dropdown; Left/Right cycle, Enter opens select_dialog;
                 run() returns the chosen string
-  IntField    – digits-only text; optional min/max; run() returns int
+  IntField    – digits-only text; optional min/max; run() returns int, or
+                None when an optional field is empty
   SectionField– non-editable bold header + separator line; skipped by Tab
   ListField   – variable-length list; Enter opens sub-editor;
                 run() returns list[str]
@@ -52,9 +53,18 @@ import curses
 from dataclasses import dataclass, field
 from typing import Any, Callable, Sequence
 
-from . import CTRL_D, ENTER_KEYS, HardExit, colors, edit_buffer, put, set_cursor
+from . import (
+    CTRL_D,
+    ENTER_KEYS,
+    HardExit,
+    colors,
+    edit_buffer,
+    put,
+    read_key,
+    set_cursor,
+)
 from .colors import pair
-from .dialogs import draw_title, select_dialog
+from .dialogs import draw_title, error_dialog, select_dialog
 from .list_editor import run_list_editor
 
 __all__ = (
@@ -67,6 +77,7 @@ __all__ = (
     "SectionField",
     "initial_state",
     "is_text",
+    "run_until_saved",
 )
 
 
@@ -101,11 +112,13 @@ class ChoiceField(FormField):
 @dataclass(slots=True, kw_only=True, frozen=True)
 class IntField(FormField):
     """Numeric text input; non-digit keystrokes are silently dropped.
-    Optional inclusive bounds validated on save.  run() returns int."""
+    Optional inclusive bounds validated on save.  run() returns int.
+    An empty optional field gives None, and an empty field that is not optional gives 0."""
 
     value: int | str = 0
     min_val: int | None = None
     max_val: int | None = None
+    optional: bool = False
 
 
 @dataclass(slots=True, kw_only=True, frozen=True)
@@ -183,7 +196,7 @@ class Form:
 
         while True:
             self.draw()
-            key = self.stdscr.getch()
+            key = read_key(self.stdscr)
             cur = self._cursor_field
 
             if key == CTRL_D:
@@ -205,7 +218,7 @@ class Form:
             elif cur < save_idx:
                 self.field_key(cur, key)
 
-    def field_key(self, idx: int, key: int) -> None:
+    def field_key(self, idx: int, key: int | str) -> None:
         """Apply a keypress to the field at idx."""
         f = self.fields[idx]
         enter = key in ENTER_KEYS
@@ -359,14 +372,18 @@ class Form:
 
         stdscr.refresh()
 
-    def text_key(self, idx: int, key: int) -> None:
+    def text_key(self, idx: int, key: int | str) -> None:
         buf = self._state[idx]
         cursor = self._cursors[idx]
         field_w = max(self.stdscr.getmaxyx()[1] - self.LABEL_W - 6, 10)
 
-        if (moved := edit_buffer(buf, cursor, key)) is not None:
+        if isinstance(key, str):
+            if key.isprintable() and not isinstance(self.fields[idx], IntField):
+                buf.insert(cursor, key)
+                cursor += 1
+        elif (moved := edit_buffer(buf, cursor, key)) is not None:
             cursor = moved
-        elif 32 <= key < 256:
+        elif 32 <= key < 127:
             ch = chr(key)
             # IntField accepts digits and a leading minus sign only
             if (
@@ -395,8 +412,11 @@ class Form:
                 result[f.key] = f.choices[state] if f.choices else ""
             elif isinstance(f, IntField):
                 s = "".join(state).strip()
+                if not s:
+                    result[f.key] = None if f.optional else 0
+                    continue
                 try:
-                    result[f.key] = int(s) if s else 0
+                    result[f.key] = int(s)
                 except ValueError:
                     result[f.key] = s  # invalid; validate will catch it
             elif isinstance(f, BoolField):
@@ -416,7 +436,9 @@ class Form:
                 continue
             if isinstance(f, IntField):
                 val = data.get(f.key)
-                if not isinstance(val, int):
+                if val is None and f.optional:
+                    err = ""
+                elif not isinstance(val, int):
                     err = f'"{f.label}" must be a whole number'
                 elif f.min_val is not None and val < f.min_val:
                     err = f'"{f.label}" must be ≥ {f.min_val}'
@@ -428,3 +450,19 @@ class Form:
                     self._field_errors[i] = err
                     return err
         return ""
+
+
+def run_until_saved(form: Form, save: Callable[[dict[str, Any]], object]) -> bool:
+    """
+    Run form until save() accepts its result, and return True. Return False when the
+    user cancels. After an error, the form opens again with the input of the user.
+    """
+    while True:
+        result = form.run()
+        if result is None:
+            return False
+        try:
+            save(result)
+            return True
+        except Exception as e:
+            error_dialog(form.stdscr, e)

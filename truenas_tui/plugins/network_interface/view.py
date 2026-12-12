@@ -23,6 +23,8 @@ API:
 """
 
 import curses
+import math
+import time
 from typing import Any
 
 from truenas_tui.plugins.base import BasePlugin
@@ -34,10 +36,10 @@ from truenas_tui.plugins.network_interface.fields import (
     is_failover_licensed,
 )
 from truenas_tui.session import Session
-from truenas_tui.tui import ENTER_KEYS, colors, list_key, put, set_cursor
+from truenas_tui.tui import ENTER_KEYS, colors, list_key, put, scroll_top, set_cursor
 from truenas_tui.tui.colors import pair
 from truenas_tui.tui.dialogs import confirm_dialog, error_dialog, message_dialog
-from truenas_tui.tui.forms import ChoiceField, Form, FormField
+from truenas_tui.tui.forms import ChoiceField, Form, FormField, run_until_saved
 
 __all__ = ("NetworkInterfacePlugin",)
 
@@ -61,8 +63,10 @@ class NetworkInterfacePlugin(BasePlugin):
 
     def run(self, stdscr: curses.window, session: Session) -> None:
         selected = 0
+        top = 0  # The first interface on the screen
         ifaces = None  # None → reload the list and status before drawing
-        status = ""
+        deadline: float | None = None  # When the applied changes roll back.
+        pending = False
         stdscr.keypad(True)
         set_cursor(0)
 
@@ -73,11 +77,23 @@ class NetworkInterfacePlugin(BasePlugin):
                 except Exception as e:
                     error_dialog(stdscr, e)
                     return
-                status = self.get_status(session)
+                waiting, pending = self.get_status(session)
+                # At least 1 second, so that a rollback that is about to start does
+                # not make us load again and again.
+                deadline = (
+                    None if waiting is None else time.monotonic() + max(waiting, 1)
+                )
                 selected = min(selected, max(0, len(ifaces) - 1))
+            if deadline is not None and time.monotonic() >= deadline:
+                ifaces = None  # Load the interfaces as the rollback left them.
+                continue
 
-            self.draw_list(stdscr, ifaces, selected, status)
+            status = self.status_text(deadline, pending)
+            top = self.draw_list(stdscr, ifaces, selected, top, status)
+            # Wake up each second to draw the countdown again.
+            stdscr.timeout(1000 if deadline is not None else -1)
             key = stdscr.getch()
+            stdscr.timeout(-1)
 
             selected = list_key(key, selected, len(ifaces))
             if key in (27, ord("q")):
@@ -98,17 +114,24 @@ class NetworkInterfacePlugin(BasePlugin):
                 self.persist_changes(stdscr, session)
                 ifaces = None
 
-    def get_status(self, session: Session) -> str:
+    def get_status(self, session: Session) -> tuple[float | None, bool]:
+        """Seconds before the applied changes roll back or None, and if changes wait to be applied."""
         try:
             waiting = session.call("interface.checkin_waiting")
             if waiting is not None:
-                return "Changes applied. Press [p] to persist or they roll back in {n}s.".format(
-                    n=int(waiting)
-                )
-            if session.call("interface.has_pending_changes"):
-                return "Pending changes. Press [a] to apply."
+                return waiting, False
+            return None, bool(session.call("interface.has_pending_changes"))
         except Exception:
-            pass
+            return None, False
+
+    def status_text(self, deadline: float | None, pending: bool) -> str:
+        if deadline is not None:
+            left = math.ceil(deadline - time.monotonic())
+            return (
+                f"Changes applied. Press [p] to persist or they roll back in {left}s."
+            )
+        if pending:
+            return "Pending changes. Press [a] to apply."
         return ""
 
     def draw_list(
@@ -116,8 +139,10 @@ class NetworkInterfacePlugin(BasePlugin):
         stdscr: curses.window,
         ifaces: list[dict[str, Any]],
         selected: int,
+        top: int,
         status: str,
-    ) -> None:
+    ) -> int:
+        """Draw the list, and return the first interface on the screen."""
         stdscr.erase()
         sh, sw = stdscr.getmaxyx()
 
@@ -127,19 +152,21 @@ class NetworkInterfacePlugin(BasePlugin):
         if status:
             put(stdscr, 1, 2, status[: sw - 3], pair(colors.WARNING) | curses.A_BOLD)
 
-        list_top = 2 if status else 1
-        for i, iface in enumerate(ifaces):
-            row = list_top + i + 1
-            if row >= sh - 2:
-                break
+        first_row = 3 if status else 2
+        rows = max(1, sh - 2 - first_row)
+        top = scroll_top(top, selected, rows)
+        for i, iface in enumerate(ifaces[top : top + rows]):
             summary = iface_summary(iface)[: sw - 3]
-            attr = pair(colors.MENU_SELECTED) if i == selected else curses.A_NORMAL
-            put(stdscr, row, 2, f"{summary:<{sw - 4}}", attr)
+            attr = (
+                pair(colors.MENU_SELECTED) if top + i == selected else curses.A_NORMAL
+            )
+            put(stdscr, first_row + i, 2, f"{summary:<{sw - 4}}", attr)
 
         hint = "↑↓ Navigate  Enter Edit  n New  d Delete  a Apply  p Persist  q Back"
         put(stdscr, sh - 1, 0, hint[:sw], pair(colors.HEADER))
 
         stdscr.refresh()
+        return top
 
     def apply_changes(self, stdscr: curses.window, session: Session) -> None:
         try:
@@ -155,6 +182,17 @@ class NetworkInterfacePlugin(BasePlugin):
 
     def persist_changes(self, stdscr: curses.window, session: Session) -> None:
         try:
+            # interface.checkin also forgets the changes that are not applied. They
+            # then take effect at the next boot, with no rollback.
+            if session.call("interface.checkin_waiting") is None:
+                message_dialog(
+                    stdscr,
+                    "Nothing to Persist",
+                    "No applied changes wait to be persisted.\n"
+                    "Press [a] to apply pending changes first.\n"
+                    "Applied changes that are not persisted in time roll back.",
+                )
+                return
             session.call("interface.checkin")
             message_dialog(
                 stdscr,
@@ -199,13 +237,12 @@ class NetworkInterfacePlugin(BasePlugin):
             return
 
         form = Form(stdscr, f"Interface: {iface_name}", fields)
-        result = form.run()
-        if result is None:
-            return
 
-        payload = collect_payload(result, iface, failover_licensed)
-        try:
+        def save(result: dict[str, Any]) -> None:
+            payload = collect_payload(result, iface, failover_licensed)
             session.call("interface.update", iface_id, payload)
+
+        if run_until_saved(form, save):
             message_dialog(
                 stdscr,
                 "Saved",
@@ -213,8 +250,6 @@ class NetworkInterfacePlugin(BasePlugin):
                     name=iface_name
                 ),
             )
-        except Exception as e:
-            error_dialog(stdscr, e)
 
     def create_interface(self, stdscr: curses.window, session: Session) -> None:
         # Step 1 – pick type, name, description
@@ -248,16 +283,13 @@ class NetworkInterfacePlugin(BasePlugin):
         if fields is None:
             return
 
-        result = Form(stdscr, "New Interface – Step 2", fields).run()
-        if result is None:
-            return
-
-        payload = collect_payload(result, new_iface, failover_licensed)
-        payload["type"] = iface_type
-        payload["name"] = iface_name
-
-        try:
+        def save(result: dict[str, Any]) -> None:
+            payload = collect_payload(result, new_iface, failover_licensed)
+            payload["type"] = iface_type
+            payload["name"] = iface_name
             session.call("interface.create", payload)
+
+        if run_until_saved(Form(stdscr, "New Interface – Step 2", fields), save):
             message_dialog(
                 stdscr,
                 "Created",
@@ -265,5 +297,3 @@ class NetworkInterfacePlugin(BasePlugin):
                     name=iface_name
                 ),
             )
-        except Exception as e:
-            error_dialog(stdscr, e)

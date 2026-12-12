@@ -1,11 +1,13 @@
 """Unit tests for truenas_tui/tui/__init__.py — format_error() and HardExit."""
 
 import curses
+import errno
 from unittest.mock import patch
 
 import pytest
+from truenas_api_client.exc import ValidationErrors
 
-from truenas_tui.tui import HardExit, format_error, set_cursor
+from truenas_tui.tui import HardExit, format_error, scroll_top, set_cursor
 
 
 def test_format_error_single_line():
@@ -15,7 +17,25 @@ def test_format_error_single_line():
 
 def test_format_error_multiline():
     exc = ValueError("first non-empty line\nsecond line\nthird line")
-    assert format_error(exc) == "first non-empty line"
+    assert format_error(exc) == "first non-empty line\nsecond line\nthird line"
+
+
+def test_format_error_shows_each_validation_error():
+    exc = ValidationErrors(
+        [
+            ("user.set_password.new_password", "Too short", errno.EINVAL),
+            ("user.set_password.old_password", "Wrong password", errno.EPERM),
+        ]
+    )
+    assert format_error(exc) == (
+        "[EINVAL] user.set_password.new_password: Too short\n"
+        "[EPERM] user.set_password.old_password: Wrong password"
+    )
+
+
+def test_format_error_keeps_a_long_message():
+    exc = ValueError("x" * 500)
+    assert format_error(exc) == "x" * 500
 
 
 def test_format_error_empty_message():
@@ -24,19 +44,10 @@ def test_format_error_empty_message():
     assert format_error(exc) == "ValueError"
 
 
-def test_format_error_truncated():
-    long_msg = "x" * 201
-    exc = ValueError(long_msg)
-    result = format_error(exc)
-    assert len(result) == 200
-    assert result.endswith("...")
-    assert result[:197] == "x" * 197
-
-
 def test_format_error_whitespace_lines():
-    # Leading blank/whitespace lines are skipped; first real line is used
-    exc = ValueError("\n   \nfirst real line\nsecond line")
-    assert format_error(exc) == "first real line"
+    # Blank lines and lines of spaces are dropped.
+    exc = ValueError("\n   \nfirst real line\n\nsecond line")
+    assert format_error(exc) == "first real line\nsecond line"
 
 
 def test_format_error_strips_leading_whitespace():
@@ -48,15 +59,6 @@ def test_format_error_strips_leading_whitespace():
 def test_format_error_exception_subclass():
     exc = RuntimeError("runtime issue")
     assert format_error(exc) == "runtime issue"
-
-
-def test_format_error_exactly_200_chars():
-    # Exactly 200 chars — should NOT be truncated
-    msg = "a" * 200
-    exc = ValueError(msg)
-    result = format_error(exc)
-    assert len(result) == 200
-    assert not result.endswith("...")
 
 
 def test_hard_exit_is_base_exception():
@@ -93,3 +95,10 @@ def test_set_cursor_ignores_terminals_without_cursor_control():
     with patch("curses.curs_set", side_effect=curses.error("ERR")) as curs_set:
         set_cursor(0)
     curs_set.assert_called_once_with(0)
+
+
+def test_scroll_top_keeps_the_selection_on_the_screen():
+    assert scroll_top(0, 5, 10) == 0  # Already on the screen
+    assert scroll_top(0, 25, 10) == 16  # Down past the last row
+    assert scroll_top(16, 20, 10) == 16  # Up inside the screen
+    assert scroll_top(16, 3, 10) == 3  # Up past the first row

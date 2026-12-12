@@ -211,10 +211,41 @@ def test_confirm_dialog_Y_key(stdscr, mock_win):
     assert result is True
 
 
+def test_message_dialog_wraps_long_lines(stdscr, mock_win):
+    """The end of a long error message must not be cut off."""
+    stdscr.getmaxyx.return_value = (24, 80)
+    words = " ".join(f"word{i}" for i in range(40))
+    mock_win.getch.side_effect = [ord("\n")]
+    with patch("curses.newwin", return_value=mock_win) as newwin:
+        message_dialog(stdscr, "Error", words)
+    height, width = newwin.call_args.args[:2]
+    assert width <= 78
+    drawn = ""
+    for call in mock_win.addstr.call_args_list:
+        drawn += call.args[2]
+    assert "word0" in drawn and "word39" in drawn
+    assert height > 6  # More than one line of text.
+
+
+def test_message_dialog_fits_on_the_screen(stdscr, mock_win):
+    """The OK button must be inside the window when the message is too long."""
+    stdscr.getmaxyx.return_value = (12, 80)
+    mock_win.getch.side_effect = [ord("\n")]
+    with patch("curses.newwin", return_value=mock_win) as newwin:
+        message_dialog(stdscr, "Error", "\n".join(["line"] * 50))
+    height = newwin.call_args.args[0]
+    button_rows = []
+    for call in mock_win.addstr.call_args_list:
+        if call.args[2] == "[ OK ]":
+            button_rows.append(call.args[0])
+    assert height <= 12
+    assert button_rows and max(button_rows) < height
+
+
 def test_input_dialog_simple_entry(stdscr, mock_win):
     # Type 'hello' then Enter
     keys = [ord("h"), ord("e"), ord("l"), ord("l"), ord("o"), ord("\n")]
-    mock_win.getch.side_effect = keys
+    mock_win.get_wch.side_effect = keys
     with (
         patch("curses.newwin", return_value=mock_win),
     ):
@@ -223,7 +254,7 @@ def test_input_dialog_simple_entry(stdscr, mock_win):
 
 
 def test_input_dialog_esc(stdscr, mock_win):
-    mock_win.getch.side_effect = [27]  # Esc → cancel
+    mock_win.get_wch.side_effect = [27]  # Esc → cancel
     with (
         patch("curses.newwin", return_value=mock_win),
     ):
@@ -232,7 +263,7 @@ def test_input_dialog_esc(stdscr, mock_win):
 
 
 def test_input_dialog_ctrl_d(stdscr, mock_win):
-    mock_win.getch.side_effect = [4]  # Ctrl+D
+    mock_win.get_wch.side_effect = [4]  # Ctrl+D
     with (
         patch("curses.newwin", return_value=mock_win),
     ):
@@ -243,7 +274,7 @@ def test_input_dialog_ctrl_d(stdscr, mock_win):
 def test_input_dialog_backspace(stdscr, mock_win):
     # Type 'hi', backspace, type 'x', Enter
     keys = [ord("h"), ord("i"), curses.KEY_BACKSPACE, ord("x"), ord("\n")]
-    mock_win.getch.side_effect = keys
+    mock_win.get_wch.side_effect = keys
     with (
         patch("curses.newwin", return_value=mock_win),
     ):
@@ -253,7 +284,7 @@ def test_input_dialog_backspace(stdscr, mock_win):
 
 def test_input_dialog_ctrl_u_clears(stdscr, mock_win):
     keys = [ord("a"), ord("b"), ord("c"), 21, ord("\n")]  # Ctrl+U = 21
-    mock_win.getch.side_effect = keys
+    mock_win.get_wch.side_effect = keys
     with (
         patch("curses.newwin", return_value=mock_win),
     ):
@@ -265,7 +296,7 @@ def test_input_dialog_home_end(stdscr, mock_win):
     # Type 'b', go home (Ctrl+A), type 'a', end (Ctrl+E), Enter
     # Result should be 'ab' since we insert 'a' at position 0
     keys = [ord("b"), 1, ord("a"), ord("\n")]  # Ctrl+A = 1
-    mock_win.getch.side_effect = keys
+    mock_win.get_wch.side_effect = keys
     with (
         patch("curses.newwin", return_value=mock_win),
     ):
@@ -275,7 +306,7 @@ def test_input_dialog_home_end(stdscr, mock_win):
 
 def test_input_dialog_default_value(stdscr, mock_win):
     # Press Enter immediately to accept default
-    mock_win.getch.side_effect = [ord("\n")]
+    mock_win.get_wch.side_effect = [ord("\n")]
     with (
         patch("curses.newwin", return_value=mock_win),
     ):
@@ -283,21 +314,19 @@ def test_input_dialog_default_value(stdscr, mock_win):
     assert result == "prefilled"
 
 
-def test_input_dialog_secret_mode_rejects_high_byte(stdscr, mock_win):
-    # High byte (> 0x7e) should be rejected in secret mode
-    # Latin-1 char 0xe9 = 233, accepted in non-secret but rejected in secret
-    keys = [0xE9, ord("\n")]  # high byte then Enter
-    mock_win.getch.side_effect = keys
+def test_input_dialog_secret_keeps_characters_that_are_not_ascii(stdscr, mock_win):
+    """A password can have any character. get_wch() returns each one as a str."""
+    mock_win.get_wch.side_effect = [*"Grüße-2026!", "\n"]
     with (
         patch("curses.newwin", return_value=mock_win),
     ):
         result = input_dialog(stdscr, "Title", "Password:", secret=True)
-    assert result == ""  # high byte was rejected
+    assert result == "Grüße-2026!"
 
 
 def test_input_dialog_secret_mode_accepts_ascii(stdscr, mock_win):
     keys = [ord("p"), ord("a"), ord("s"), ord("s"), ord("\n")]
-    mock_win.getch.side_effect = keys
+    mock_win.get_wch.side_effect = keys
     with (
         patch("curses.newwin", return_value=mock_win),
     ):
@@ -305,21 +334,19 @@ def test_input_dialog_secret_mode_accepts_ascii(stdscr, mock_win):
     assert result == "pass"
 
 
-def test_input_dialog_non_secret_accepts_extended(stdscr, mock_win):
-    # Non-secret mode: 0xe9 (é) should be accepted
-    keys = [0xE9, ord("\n")]
-    mock_win.getch.side_effect = keys
+def test_input_dialog_keeps_characters_that_are_not_ascii(stdscr, mock_win):
+    mock_win.get_wch.side_effect = [*"Büro", "\n"]
     with (
         patch("curses.newwin", return_value=mock_win),
     ):
         result = input_dialog(stdscr, "Title", "Enter:", secret=False)
-    assert result == chr(0xE9)
+    assert result == "Büro"
 
 
 def test_input_dialog_left_right_cursor(stdscr, mock_win):
     # Type 'ab', go left, type 'x', Enter → 'axb'
     keys = [ord("a"), ord("b"), curses.KEY_LEFT, ord("x"), ord("\n")]
-    mock_win.getch.side_effect = keys
+    mock_win.get_wch.side_effect = keys
     with (
         patch("curses.newwin", return_value=mock_win),
     ):
@@ -330,7 +357,7 @@ def test_input_dialog_left_right_cursor(stdscr, mock_win):
 def test_input_dialog_delete_key(stdscr, mock_win):
     # Type 'ab', go left, delete (KEY_DC), Enter → 'a'
     keys = [ord("a"), ord("b"), curses.KEY_LEFT, curses.KEY_DC, ord("\n")]
-    mock_win.getch.side_effect = keys
+    mock_win.get_wch.side_effect = keys
     with (
         patch("curses.newwin", return_value=mock_win),
     ):

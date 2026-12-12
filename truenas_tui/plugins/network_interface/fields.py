@@ -29,6 +29,7 @@ __all__ = (
     "choice_idx",
     "choice_validator",
     "collect_payload",
+    "controller_help",
     "iface_summary",
     "is_failover_licensed",
     "load_choices",
@@ -148,6 +149,12 @@ def choice_idx(choices: Sequence[str], value: str) -> int:
         return 0
 
 
+def controller_help(letter: str, node: str | None) -> str:
+    """The help text for the addresses of HA controller A or B. node is from failover.node."""
+    here = " You are on this controller." if node == letter else ""
+    return f"The addresses of TrueNAS controller {1 if letter == 'A' else 2}.{here}"
+
+
 def is_failover_licensed(session: Session) -> bool:
     try:
         return bool(session.call("failover.licensed"))
@@ -191,6 +198,12 @@ def build_edit_fields(
     Returns the field list or None if a prerequisite API call failed.
     """
     iface_type = iface.get("type", "PHYSICAL")
+    node = None
+    if failover_licensed:
+        try:
+            node = session.call("failover.node")
+        except Exception:
+            pass  # The help texts then do not say which controller this is.
     fields: list[FormField] = [
         SectionField(key="", label="Interface Settings"),
         FormField(
@@ -225,13 +238,16 @@ def build_edit_fields(
     for a in iface.get("aliases", []):
         if a.get("type") in ("INET", "INET6"):
             alias_strs.append(alias_str(a))
+    # On HA, aliases has the addresses of controller A, and failover_aliases has the
+    # addresses of controller B, on both controllers.
     fields.append(
         ListField(
             key="_aliases",
-            label="Aliases (CIDR)",
+            label="Controller 1 (CIDR)" if failover_licensed else "Aliases (CIDR)",
             value=alias_strs,
             item_label="Address",
             item_validator=validate_alias_str,
+            help_text=controller_help("A", node) if failover_licensed else "",
         )
     )
 
@@ -249,18 +265,22 @@ def build_edit_fields(
                 label="Failover Critical",
                 value=iface.get("failover_critical", False),
             ),
+            # Empty sends null. A number makes interface.create ask for all the HA
+            # addresses, and middleware does not accept one for a link aggregation port.
             IntField(
                 key="failover_group",
                 label="Failover Group",
-                value=iface.get("failover_group") or 1,
+                value=iface.get("failover_group") or "",
                 min_val=1,
+                optional=True,
             ),
             ListField(
                 key="_failover_aliases",
-                label="This Node IPs",
+                label="Controller 2 IPs",
                 value=node_ips,
                 item_label="IP Address",
                 item_validator=validate_ip_only,
+                help_text=controller_help("B", node),
             ),
             ListField(
                 key="_failover_virtual_aliases",
@@ -368,13 +388,15 @@ def build_edit_fields(
 
     fields += [
         SectionField(key="", label="Other Settings"),
+        # The range that interface.create and interface.update accept.
         IntField(
             key="mtu",
             label="MTU",
-            value=iface.get("mtu") or 0,
-            min_val=0,
-            max_val=9000,
-            help_text="Set to 0 to use the system default MTU",
+            value=iface.get("mtu") or "",
+            min_val=68,
+            max_val=9216,
+            optional=True,
+            help_text="Leave empty to use the default MTU",
         ),
     ]
 
@@ -420,8 +442,6 @@ def collect_payload(
         if k in result:
             payload[k] = result[k]
 
-    # MTU — send None if 0 (API treats 0/None as "use default")
-    mtu = result.get("mtu", 0)
-    payload["mtu"] = None if mtu == 0 else mtu
+    payload["mtu"] = result.get("mtu")  # None gives the default MTU.
 
     return payload

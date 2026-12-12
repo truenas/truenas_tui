@@ -11,6 +11,8 @@ __all__ = (
     "format_error",
     "list_key",
     "put",
+    "read_key",
+    "scroll_top",
     "set_cursor",
     "set_signal_handler",
 )
@@ -32,19 +34,14 @@ class HardExit(BaseException):
 
 def format_error(exc: Exception) -> str:
     """
-    Return a user-facing error string from an exception.
-
-    Uses only the first non-empty line of the message so tracebacks and
-    internal detail do not reach dialog boxes, capped at 200 characters.
+    Return the message of exc for a dialog, with no blank lines, or the name of its
+    class when it has no message. ValidationErrors has a line for each error.
     """
-    msg = ""
+    lines = []
     for line in str(exc).splitlines():
         if line.strip():
-            msg = line.strip()
-            break
-    if len(msg) > 200:
-        msg = msg[:197] + "..."
-    return msg or type(exc).__name__
+            lines.append(line.strip())
+    return "\n".join(lines) or type(exc).__name__
 
 
 def set_cursor(visibility: int) -> None:
@@ -65,6 +62,21 @@ def set_signal_handler(
     signal.signal(signum, handler)
     # Without this, getch() returns -1 at the signal, and a dialog closes.
     signal.siginterrupt(signum, False)
+
+
+def read_key(win: curses.window) -> int | str:
+    """
+    Read a key as getch() does, but return a character that is not ASCII as a str.
+
+    getch() returns such a character one byte at a time.
+    """
+    try:
+        key = win.get_wch()
+    except curses.error:
+        return -1  # No key, as from getch().
+    if isinstance(key, str) and key.isascii():
+        return ord(key)
+    return key
 
 
 def put(win: curses.window, y: int, x: int, text: str, *attr: int) -> None:
@@ -101,6 +113,14 @@ def edit_buffer(buf: list[str], cursor: int, key: int) -> int | None:
     else:
         return None
     return cursor
+
+
+def scroll_top(top: int, selected: int, rows: int) -> int:
+    """
+    Return the first item to draw in a list that shows rows items, so that the selected
+    item shows. top is the first item that the list showed before.
+    """
+    return max(min(top, selected), selected - rows + 1, 0)
 
 
 def list_key(key: int, selected: int, count: int) -> int:

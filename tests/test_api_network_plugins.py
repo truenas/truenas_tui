@@ -254,3 +254,21 @@ class TestStaticRoutesPlugin:
         )  # ESC
         # Just verify it completed (no StopIteration / hang)
         assert recording_session.was_called("staticroute.query")
+
+
+def drawn_text(win):
+    """All the text that the code wrote to win with addstr."""
+    text = ""
+    for call in win.addstr.call_args_list:
+        text += str(call.args[2]) + "\n"
+    return text
+
+
+def test_static_route_list_shows_a_selected_route_below_the_screen(stdscr):
+    routes = []
+    for i in range(30):
+        routes.append({"id": i, "destination": f"10.{i}.0.0/16", "gateway": "10.0.0.1"})
+    with patch(f"{SR}.pair", return_value=0), patch(f"{SR}.colors"):
+        top = StaticRoutesPlugin().draw_list(stdscr, routes, 25, 0)
+    assert "10.25.0.0/16" in drawn_text(stdscr)
+    assert top > 0
