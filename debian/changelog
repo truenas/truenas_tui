@@ -1,3 +1,10 @@
+truenas-tui (1.0.16-0~truenas+1) electriceel-truenas-unstable; urgency=medium
+
+  * Read the 2FA status again after a change in My account.
+  * Show only FULL_ADMIN in the roles of My account.
+
+ -- caleb <yocalebo@gmail.com>  Sat, 12 Dec 2026 00:00:00 +0000
+
 truenas-tui (1.0.15-0~truenas+1) electriceel-truenas-unstable; urgency=medium
 
   * Give the shell the default SIGPIPE action.

@@ -384,6 +384,47 @@ class TestMyAccountPlugin2FA:
 
         assert not recording_session.was_called("user.unset_2fa_secret")
 
+    def test_2fa_status_is_read_again_after_a_change(self, recording_session, stdscr):
+        """The 2FA row and the actions show the state after the change."""
+        stdscr.getch.side_effect = [
+            curses.KEY_DOWN,
+            curses.KEY_DOWN,
+            ord("\n"),  # activate "Set up two-factor authentication"
+            ord("\n"),  # dismiss show_2fa_setup
+            ord("q"),
+        ]
+        with (
+            patch(f"{MA}.find_qr_tool", return_value=None),
+            patch(f"{MA}.message_dialog"),
+        ):
+            MyAccountPlugin().run(stdscr, recording_session)
+
+        assert len(recording_session.called_with("auth.me")) == 2
+
+    def test_null_2fa_config_shows_unknown(self, recording_session, stdscr):
+        """auth.me gives null when middleware cannot read the 2FA configuration."""
+        recording_session.override(
+            "auth.me", {**recording_session.me, "two_factor_config": None}
+        )
+        stdscr.getch.side_effect = [ord("q")]
+        MyAccountPlugin().run(stdscr, recording_session)
+
+        texts = [c.args[2] for c in stdscr.addstr.call_args_list]
+        assert "Unknown" in texts
+
+    def test_full_admin_roles_fit_on_the_screen(self, recording_session, stdscr):
+        """auth.me gives FULL_ADMIN and every role that it includes."""
+        roles = ["FULL_ADMIN", "READONLY_ADMIN", "ACCOUNT_WRITE", "ACCOUNT_READ"]
+        recording_session.override(
+            "auth.me", {**recording_session.me, "privilege": {"roles": roles}}
+        )
+        stdscr.getch.side_effect = [ord("q")]
+        MyAccountPlugin().run(stdscr, recording_session)
+
+        texts = [c.args[2] for c in stdscr.addstr.call_args_list]
+        assert "FULL_ADMIN" in texts
+        assert not any("ACCOUNT_WRITE" in t for t in texts)
+
     def test_extract_secret(self):
         """extract_secret returns the 'secret' query parameter from an otpauth URI."""
         uri = (
