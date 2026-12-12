@@ -1,9 +1,8 @@
 """
 Group 2 – Interface Mapping: Password, OnetimePassword, and MyAccount plugins.
 
-Strategy: patch dialog helpers at their import binding sites; use
-RecordingMockSession (with .override() where needed) to assert correct
-API calls.
+The tests patch the dialog helpers where the plugins import them.
+RecordingMockSession, with .override() where needed, checks the API calls.
 
 Key flow for PasswordPlugin:
   run() → user.has_local_administrator_set_up
@@ -156,7 +155,7 @@ class TestPasswordPluginChangePassword:
         assert not recording_session.was_called("user.update")
 
     def test_too_short_password_no_update(self, recording_session, stdscr):
-        # Minimum is 8 characters; 'short' is 5
+        # The minimum is 8 characters.
         with password_flow(select=0, inputs=["short"]):
             PasswordPlugin().run(stdscr, recording_session)
 

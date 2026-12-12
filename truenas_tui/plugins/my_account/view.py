@@ -107,7 +107,7 @@ class MyAccountPlugin(BasePlugin):
         two_fa_config = me.get("two_factor_config", {})
         two_fa_configured = two_fa_config.get("secret_configured", False)
         roles = sorted(me.get("privilege", {}).get("roles", []))
-        # READONLY_ADMIN implies every *_READ role; suppress them to avoid clutter
+        # READONLY_ADMIN includes every *_READ role. Do not show them.
         if "READONLY_ADMIN" in roles:
             kept = []
             for r in roles:
@@ -146,7 +146,7 @@ class MyAccountPlugin(BasePlugin):
             key = stdscr.getch()
 
             selected = list_key(key, selected, len(actions))
-            if key in (27, ord("q"), ord("Q")):  # Esc / q – back
+            if key in (27, ord("q"), ord("Q")):  # Esc
                 break
             elif key in ENTER_KEYS:
                 if selected == 0:
@@ -171,11 +171,9 @@ class MyAccountPlugin(BasePlugin):
             sh, sw = stdscr.getmaxyx()
             stdscr.erase()
 
-            # Header
             title = " My Account – {u} ".format(u=username)
             put(stdscr, 0, 0, title[:sw].ljust(sw), pair(colors.HEADER))
 
-            # Account info
             label_w = max(len(k) for k, _ in info_rows)
             val_x = 2 + label_w + 2
             val_w = max(1, sw - val_x - 1)
@@ -192,18 +190,15 @@ class MyAccountPlugin(BasePlugin):
                     put(stdscr, row, val_x, line)
                     row += 1
 
-            # Divider
             row += 1
             if row < sh - 4:
                 put(stdscr, row, 0, "─" * (sw - 1))
                 row += 1
 
-            # Actions heading
             if row < sh - 3:
                 put(stdscr, row, 2, "Actions:", curses.A_BOLD)
                 row += 1
 
-            # Action items
             for i, action in enumerate(actions):
                 if row >= sh - 2:
                     break
@@ -216,7 +211,6 @@ class MyAccountPlugin(BasePlugin):
                     put(stdscr, row, 2, ">", attr)
                 row += 1
 
-            # Footer
             footer = " ↑↓ Navigate   Enter Select   Esc/q Back   ^D Quit"
             put(stdscr, sh - 1, 0, footer[:sw].ljust(sw), pair(colors.HEADER))
 
@@ -343,7 +337,6 @@ class MyAccountPlugin(BasePlugin):
             sh, sw = stdscr.getmaxyx()
             stdscr.erase()
 
-            # Header
             title = " Two-Factor Authentication Setup "
             put(stdscr, 0, 0, title[:sw].ljust(sw), pair(colors.HEADER))
 
@@ -359,7 +352,6 @@ class MyAccountPlugin(BasePlugin):
 
             row += 1
 
-            # QR code output or fallback URI
             if qr_output:
                 for line in qr_output.splitlines():
                     if row >= sh - 3:
@@ -373,12 +365,10 @@ class MyAccountPlugin(BasePlugin):
 
             row += 1
 
-            # Secret key for manual entry
             if secret and row < sh - 2:
                 secret_line = "Secret key: {s}  (for manual entry)".format(s=secret)
                 put(stdscr, row, 1, secret_line[: sw - 2], curses.A_BOLD)
 
-            # Footer
             footer = " Press Enter to continue"
             put(stdscr, sh - 1, 0, footer[:sw].ljust(sw), pair(colors.HEADER))
 
@@ -387,7 +377,6 @@ class MyAccountPlugin(BasePlugin):
         except curses.error:
             pass
 
-        # Wait for Enter / Esc / ^D
         stdscr.keypad(True)
         while True:
             key = stdscr.getch()

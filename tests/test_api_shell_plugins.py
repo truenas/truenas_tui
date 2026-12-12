@@ -3,8 +3,8 @@ Group 2 – Interface Mapping: LinuxShellPlugin.
 
 The plugin is LOCAL_ONLY and requires no API calls.  Tests verify:
   - Class attribute values (LOCAL_ONLY, REQUIRED_*_ROLES)
-  - LinuxShell: pw_shell validated; safe → used directly, unsafe → fallback
-               to /usr/bin/zsh; clear → endwin → system → refresh order
+  - LinuxShell uses pw_shell when it is safe, and /usr/bin/zsh when it is not.
+  - LinuxShell calls clear, endwin, system and refresh in that order.
 
 All real system calls (os.system, curses.endwin, pwd.getpwuid, os.getuid) are patched to avoid side effects.
 """

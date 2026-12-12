@@ -69,7 +69,6 @@ def run_list_editor(
                 attr = pair(colors.MENU_SELECTED) if idx == current else curses.A_NORMAL
                 put(stdscr, y, 2, f"{items[idx]:<{max(1, sw - 5)}}", attr)
 
-        # Footer hint
         footer = "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done"
         put(stdscr, sh - 2, 2, footer[: sw - 3])
 
@@ -88,11 +87,11 @@ def run_list_editor(
             if val is not None:
                 items.append(val)
                 current = len(items) - 1
-        elif key in (ord("d"), ord("D")) and items:  # Delete
+        elif key in (ord("d"), ord("D")) and items:
             if confirm_dialog(stdscr, "Confirm Delete", f'Delete "{items[current]}"?'):
                 del items[current]
                 current = max(0, min(current, len(items) - 1))
-        elif key in ENTER_KEYS and items:  # Edit
+        elif key in ENTER_KEYS and items:
             val = ask_item(stdscr, f, f"Edit {f.item_label}", items[current])
             if val is not None:
                 items[current] = val

@@ -59,7 +59,6 @@ def center_win(stdscr: curses.window, height: int, width: int) -> curses.window:
     sh, sw = stdscr.getmaxyx()
     y = max(0, (sh - height) // 2)
     x = max(0, (sw - width) // 2)
-    # Clamp to screen
     height = min(height, sh)
     width = min(width, sw)
     win = curses.newwin(height, width, y, x)
@@ -152,7 +151,7 @@ def confirm_dialog(
     """
     Show a Yes/No confirmation dialog.
     Returns True if user chose Yes, False otherwise.
-    Left/Right arrows or y/n switch selection; Enter confirms.
+    Left, Right, y and n change the selection. Enter confirms it.
     """
     lines = message.splitlines()
     btn_row = f"[ {yes_label} ]   [ {no_label} ]"
@@ -238,7 +237,6 @@ def input_dialog(
     scroll = 0
 
     while True:
-        # Draw field
         display = ("*" * len(buf)) if secret else "".join(buf)
         visible = display[scroll : scroll + inner_w]
         try:
@@ -256,7 +254,7 @@ def input_dialog(
 
         key = read_key(win)
 
-        if key == 27:  # Esc – cancel
+        if key == 27:  # Esc
             result = None
             break
         elif key == CTRL_D:
@@ -274,7 +272,6 @@ def input_dialog(
             buf.insert(cursor, chr(key))
             cursor += 1
 
-        # Update scroll
         if cursor - scroll >= inner_w:
             scroll = cursor - inner_w + 1
         elif cursor < scroll:

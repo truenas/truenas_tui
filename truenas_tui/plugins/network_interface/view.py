@@ -252,7 +252,7 @@ class NetworkInterfacePlugin(BasePlugin):
             )
 
     def create_interface(self, stdscr: curses.window, session: Session) -> None:
-        # Step 1 – pick type, name, description
+        # The first form asks for the type, the name and the description.
         step1_fields = [
             ChoiceField(
                 key="type",

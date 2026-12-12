@@ -63,9 +63,9 @@ __all__ = (
 )
 
 
-# Menu contents and order.  In --menu mode an item's number is its position
-# in LEGACY_MENU, which mirrors midcli --menu.  TuiSettingsPlugin is in
-# neither menu; default mode reaches it with the 's' hotkey.
+# In --menu mode, the number of an item is its position in LEGACY_MENU, which has
+# the order of midcli --menu. TuiSettingsPlugin is in neither menu. In the default
+# mode, the 's' key opens it.
 DEFAULT_MENU: tuple[type[BasePlugin], ...] = (
     NetworkPlugin,
     MyAccountPlugin,
@@ -282,7 +282,7 @@ def main(argv: list[str] | None = None) -> None:
     try:
         curses.wrapper(tui_main, session, args.menu, kernel_messages)
     except HardExit:
-        pass  # Ctrl+D hard exit – clean termination
+        pass
     finally:
         session.close()
 

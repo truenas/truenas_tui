@@ -48,8 +48,7 @@ def ui_urls(session: Session) -> list[str]:
     """
     urls: list[str] = []
     if session.config.server:
-        # Remote connection: system.general.get_ui_urls is a private method
-        # unavailable on the public WebSocket API.  Construct from config.
+        # A remote session cannot call the private method system.general.get_ui_urls.
         return [f"https://{session.config.server}"]
     try:
         urls = session.call("system.general.get_ui_urls") or []

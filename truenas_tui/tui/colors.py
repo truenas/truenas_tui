@@ -83,8 +83,8 @@ def init_colors(theme: str = "default") -> None:
             (SUCCESS, G, -1),
             (TITLE, G, -1),
         ],
-        # All pairs use terminal defaults; pair() injects A_REVERSE for
-        # HEADER, MENU_SELECTED, ERROR via HIGH_CONTRAST_REVERSE.
+        # All pairs use the terminal colours. pair() adds A_REVERSE to the pairs in
+        # HIGH_CONTRAST_REVERSE.
         "high_contrast": high_contrast,
     }
     active_theme = theme if theme in palettes else "default"

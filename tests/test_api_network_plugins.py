@@ -90,8 +90,8 @@ def run_static_routes(plugin, stdscr, session, keys):
     """
     Run StaticRoutesPlugin.run() with a controlled key sequence.
 
-    The pair() color helper is patched.  keys is a list of integer key codes;
-    'q' (27 / ord('q')) must appear last to exit the loop.
+    The pair() color helper is patched. keys is a list of integer key codes, and
+    the last key must be Esc or 'q' to exit the loop.
     """
     stdscr.getch.side_effect = iter(keys)
     with (

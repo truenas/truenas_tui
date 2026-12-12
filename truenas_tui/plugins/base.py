@@ -14,9 +14,9 @@ __all__ = ("BasePlugin",)
 
 
 class BasePlugin:
-    # Middleware RBAC roles needed to make changes through this plugin.  Empty
-    # means write access is open to all authenticated users.  The API enforces
-    # the real permissions; this only drives the read-only hint in the menu.
+    # The roles that can make changes through this plugin. When it is empty, all users
+    # can make changes. The menu uses it only for the read-only hint, because
+    # middleware checks the permissions.
     REQUIRED_WRITE_ROLES: frozenset[str] = frozenset()
     LOCAL_ONLY: bool = False  # hide when the session is remote (config.server set)
     LABEL: str = ""  # menu label

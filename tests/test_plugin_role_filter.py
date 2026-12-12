@@ -3,7 +3,7 @@ Plugin visibility by mode and LOCAL_ONLY flag.
 
 Tests menu_plugins() over DEFAULT_MENU and LEGACY_MENU, verifying:
   - Default mode: the three top-level plugins, regardless of connection type
-  - Legacy mode: midcli order; LOCAL_ONLY plugins hidden on remote sessions
+  - Legacy mode: the midcli order, without LOCAL_ONLY plugins on remote sessions
   - Legacy mode with no local administrator: the midcli setup item, no OTP
 """
 
