@@ -40,7 +40,9 @@ __all__ = (
 )
 
 
-LAG_PROTOCOLS = ("LACP", "FAILOVER", "LOADBALANCE", "ROUNDROBIN", "NONE")
+# The protocols that interface.lag_supported_protocols gives. Middleware refuses
+# the other protocols of the API schema.
+LAG_PROTOCOLS = ("LACP", "FAILOVER", "LOADBALANCE")
 XMIT_POLICIES = ("LAYER2", "LAYER2+3", "LAYER3+4")
 LACPDU_RATES = ("SLOW", "FAST")
 IFACE_TYPES = ("BRIDGE", "LINK_AGGREGATION", "VLAN")

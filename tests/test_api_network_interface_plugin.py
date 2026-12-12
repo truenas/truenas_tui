@@ -136,6 +136,15 @@ class TestHaLabels:
         assert "You are on" in on_b["_failover_aliases"].help_text
 
 
+def test_lag_form_offers_only_the_protocols_that_middleware_accepts(stdscr):
+    session = RecordingMockSession().override("interface.lag_ports_choices", {})
+    iface = {"name": "bond0", "type": "LINK_AGGREGATION", "lag_protocol": "LACP"}
+    by_key = {}
+    for field in build_edit_fields(stdscr, session, iface, False):
+        by_key[field.key] = field
+    assert by_key["lag_protocol"].choices == ("LACP", "FAILOVER", "LOADBALANCE")
+
+
 def drawn_text(win):
     """All the text that the code wrote to win with addstr."""
     text = ""
