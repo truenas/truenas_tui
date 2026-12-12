@@ -14,8 +14,8 @@ class PowerControlPlugin(BasePlugin):
     LABEL = "Reboot/Shutdown"
     DESCRIPTION = (
         "Reboot or shut down the TrueNAS system.\n\n"
-        "  • Reboot   – restart the system\n"
-        "  • Shutdown – power off the system\n\n"
+        "  - Reboot: restart the system\n"
+        "  - Shutdown: power off the system\n\n"
         "You will be prompted for a reason and confirmation\n"
         "before any action is taken."
     )

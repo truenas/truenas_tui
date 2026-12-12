@@ -36,9 +36,9 @@ class NetworkSettingsPlugin(BasePlugin):
     DESCRIPTION = (
         "Configure global network settings:\n"
         "\n"
-        "  • Hostname and domain\n"
-        "  • Default IPv4 and IPv6 gateways\n"
-        "  • DNS nameservers (up to three)\n"
+        "  - Hostname and domain\n"
+        "  - Default IPv4 and IPv6 gateways\n"
+        "  - DNS nameservers (up to three)\n"
         "\n"
         "Changes take effect immediately after saving."
     )

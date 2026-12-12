@@ -108,7 +108,7 @@ class TestMtu:
         iface = {"name": "eno1", "type": "PHYSICAL", "mtu": 67}
         fields = build_edit_fields(stdscr, RecordingMockSession(), iface, False)
         form = Form(stdscr, "Test", fields)
-        assert form.validate(form.collect()) == '"MTU" must be ≥ 68'
+        assert form.validate(form.collect()) == '"MTU" must be at least 68'
 
 
 class TestHaLabels:

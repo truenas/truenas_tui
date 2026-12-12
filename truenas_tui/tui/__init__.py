@@ -12,6 +12,7 @@ __all__ = (
     "colors",
     "edit_buffer",
     "format_error",
+    "hline",
     "list_key",
     "put",
     "read_key",
@@ -86,6 +87,14 @@ def put(win: curses.window, y: int, x: int, text: str, *attr: int) -> None:
     """Write text with win.addstr and ignore the error when the text does not fit."""
     try:
         win.addstr(y, x, text, *attr)
+    except curses.error:
+        pass
+
+
+def hline(win: curses.window, y: int, x: int, n: int, attr: int = 0) -> None:
+    """Draw a line of n characters with win.hline and ignore the error when it does not fit."""
+    try:
+        win.hline(y, x, curses.ACS_HLINE | attr, n)
     except curses.error:
         pass
 

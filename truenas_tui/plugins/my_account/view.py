@@ -28,7 +28,7 @@ from urllib.parse import parse_qs, urlparse
 from truenas_tui.plugins.base import BasePlugin
 from truenas_tui.plugins.onetime_password.view import show_onetime_password
 from truenas_tui.session import Session
-from truenas_tui.tui import CTRL_D, ENTER_KEYS, HardExit, colors, list_key, put
+from truenas_tui.tui import CTRL_D, ENTER_KEYS, HardExit, colors, hline, list_key, put
 from truenas_tui.tui.colors import pair
 from truenas_tui.tui.dialogs import (
     confirm_dialog,
@@ -84,10 +84,10 @@ class MyAccountPlugin(BasePlugin):
     LABEL = "My account"
     DESCRIPTION = (
         "View your account information and manage credentials.\n\n"
-        "  • View username, UID, roles, and 2FA status\n"
-        "  • Change your password\n"
-        "  • Generate a one-time password for single-use login\n"
-        "  • Set up or renew two-factor authentication\n\n"
+        "  - View username, UID, roles, and 2FA status\n"
+        "  - Change your password\n"
+        "  - Generate a one-time password for single-use login\n"
+        "  - Set up or renew two-factor authentication\n\n"
         "Password changes take effect immediately.\n"
         "One-time passwords expire after a single login."
     )
@@ -171,7 +171,7 @@ class MyAccountPlugin(BasePlugin):
             sh, sw = stdscr.getmaxyx()
             stdscr.erase()
 
-            title = " My Account – {u} ".format(u=username)
+            title = " My Account - {u} ".format(u=username)
             put(stdscr, 0, 0, title[:sw].ljust(sw), pair(colors.HEADER))
 
             label_w = max(len(k) for k, _ in info_rows)
@@ -192,7 +192,7 @@ class MyAccountPlugin(BasePlugin):
 
             row += 1
             if row < sh - 4:
-                put(stdscr, row, 0, "─" * (sw - 1))
+                hline(stdscr, row, 0, sw - 1)
                 row += 1
 
             if row < sh - 3:
@@ -211,7 +211,7 @@ class MyAccountPlugin(BasePlugin):
                     put(stdscr, row, 2, ">", attr)
                 row += 1
 
-            footer = " ↑↓ Navigate   Enter Select   Esc/q Back   ^D Quit"
+            footer = " Up/Down Navigate   Enter Select   Esc/q Back   ^D Quit"
             put(stdscr, sh - 1, 0, footer[:sw].ljust(sw), pair(colors.HEADER))
 
             stdscr.noutrefresh()

@@ -50,11 +50,11 @@ class NetworkInterfacePlugin(BasePlugin):
     DESCRIPTION = (
         "View and edit network interface configuration.\n"
         "\n"
-        "  • Enable/disable DHCP and IPv6 auto-configuration\n"
-        "  • Add or remove static IP aliases\n"
-        "  • Set MTU, VLAN tag, bridge members, LAG ports, and more\n"
-        "  • Apply changes (with automatic rollback safety)\n"
-        "  • Persist changes once the network is confirmed working\n"
+        "  - Enable/disable DHCP and IPv6 auto-configuration\n"
+        "  - Add or remove static IP aliases\n"
+        "  - Set MTU, VLAN tag, bridge members, LAG ports, and more\n"
+        "  - Apply changes (with automatic rollback safety)\n"
+        "  - Persist changes once the network is confirmed working\n"
         "\n"
         "Press Enter to select an interface to edit.\n"
         "Press [n] to create a new interface, [d] to delete.\n"
@@ -162,7 +162,9 @@ class NetworkInterfacePlugin(BasePlugin):
             )
             put(stdscr, first_row + i, 2, f"{summary:<{sw - 4}}", attr)
 
-        hint = "↑↓ Navigate  Enter Edit  n New  d Delete  a Apply  p Persist  q Back"
+        hint = (
+            "Up/Down Navigate  Enter Edit  n New  d Delete  a Apply  p Persist  q Back"
+        )
         put(stdscr, sh - 1, 0, hint[:sw], pair(colors.HEADER))
 
         stdscr.refresh()
@@ -263,7 +265,7 @@ class NetworkInterfacePlugin(BasePlugin):
             FormField(key="name", label="Name", value=""),
             FormField(key="description", label="Description", value=""),
         ]
-        form1 = Form(stdscr, "New Interface – Step 1", step1_fields)
+        form1 = Form(stdscr, "New Interface - Step 1", step1_fields)
         r1 = form1.run()
         if r1 is None:
             return
@@ -289,7 +291,7 @@ class NetworkInterfacePlugin(BasePlugin):
             payload["name"] = iface_name
             session.call("interface.create", payload)
 
-        if run_until_saved(Form(stdscr, "New Interface – Step 2", fields), save):
+        if run_until_saved(Form(stdscr, "New Interface - Step 2", fields), save):
             message_dialog(
                 stdscr,
                 "Created",

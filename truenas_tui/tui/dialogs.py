@@ -16,6 +16,7 @@ from . import (
     colors,
     edit_buffer,
     format_error,
+    hline,
     list_key,
     put,
     read_key,
@@ -79,7 +80,7 @@ def draw_title(stdscr: curses.window, title: str) -> None:
     text = f"  {title}  "
     attr = pair(colors.HEADER)
     put(stdscr, 0, max(0, (sw - len(text)) // 2), text, attr)
-    put(stdscr, 1, 0, "─" * sw, pair(colors.BORDER))
+    hline(stdscr, 1, 0, sw, pair(colors.BORDER))
 
 
 def message_dialog(
@@ -331,7 +332,7 @@ def select_dialog(
     sh, sw = stdscr.getmaxyx()
     max_opt_w = max(map(len, options), default=0)
 
-    hint = "↑↓ Navigate  Enter Select  Esc Cancel"
+    hint = "Up/Down Navigate  Enter Select  Esc Cancel"
     width = min(max(max_opt_w + 4, len(title) + 4, len(hint) + 4), sw - 4)
     visible_rows = min(len(options), sh - 6)
     height = visible_rows + 4
