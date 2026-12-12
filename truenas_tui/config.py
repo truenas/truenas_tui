@@ -16,10 +16,12 @@ class Config:
     Expected format::
 
         [truenas]
-        server = 192.168.1.108      ; omit for AF_UNIX local connection
+        ; Omit server for a local AF_UNIX connection.
+        server = 192.168.1.108
         username = admin
         api_key_path = /path/to/api.key
-        verify_ssl = true           ; set false only for self-signed certificates
+        ; Set false only for a self-signed certificate.
+        verify_ssl = true
     """
 
     def __init__(self, path: str | None = None) -> None:

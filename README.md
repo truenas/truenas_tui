@@ -204,8 +204,12 @@ Default config path: `~/.config/truenas_tui.conf`
 server       = truenas.example.com
 username     = admin
 api_key_path = /path/to/api.key
-verify_ssl   = true            ; set false only for self-signed certificates
+; Set false only for a self-signed certificate.
+verify_ssl   = true
 ```
+
+Put a comment on its own line. The parser keeps a comment at the end of a line as
+part of the value.
 
 Omit `server` (or leave the file absent) to connect over the local middleware socket
 (`/var/run/middleware/middlewared.sock` on a TrueNAS system, no authentication required on-box).
