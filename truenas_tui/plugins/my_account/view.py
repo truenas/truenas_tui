@@ -23,6 +23,7 @@ import curses
 import shutil
 import subprocess
 import textwrap
+from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 from truenas_tui.plugins.base import BasePlugin
@@ -93,19 +94,59 @@ class MyAccountPlugin(BasePlugin):
     )
 
     def run(self, stdscr: curses.window, session: Session) -> None:
-        try:
-            me = session.call("auth.me")
-        except Exception as e:
-            error_dialog(stdscr, e)
-            return
+        selected = 0
+        stdscr.keypad(True)
+        me: dict[str, Any] | None = None
+        while True:
+            if me is None:
+                try:
+                    me = session.call("auth.me")
+                except Exception as e:
+                    error_dialog(stdscr, e)
+                    return
+                username, is_local, two_fa_configured, info_rows, actions = (
+                    self.account(me, session.username)
+                )
+                selected = min(selected, len(actions) - 1)
 
-        username = me.get("pw_name", session.username)
+            self.draw(stdscr, username, info_rows, actions, selected)
+            key = stdscr.getch()
+
+            selected = list_key(key, selected, len(actions))
+            if key in (27, ord("q"), ord("Q")):  # Esc
+                break
+            elif key in ENTER_KEYS:
+                if selected == 0:
+                    self.change_password(stdscr, session, username, is_local)
+                elif selected == 1:
+                    show_onetime_password(stdscr, session, username)
+                elif selected == 2:
+                    self.setup_2fa(stdscr, session, username, two_fa_configured)
+                    me = None  # Read the 2FA status and the actions again.
+                elif selected == 3:
+                    self.disable_2fa(stdscr, session, username)
+                    me = None
+                stdscr.clear()
+
+    def account(
+        self, me: dict[str, Any], default_username: str
+    ) -> tuple[str, bool, bool, list[tuple[str, str]], list[str]]:
+        """Return the username, local, 2FA configured, info rows and actions of me."""
+        username = me.get("pw_name", default_username)
         full_name = (me.get("pw_gecos") or "").strip()
         uid = str(me.get("pw_uid", ""))
         source = me.get("source", "LOCAL")
         is_local = me.get("local", source == "LOCAL")
-        two_fa_config = me.get("two_factor_config", {})
-        two_fa_configured = two_fa_config.get("secret_configured", False)
+        # auth.me gives null when middleware cannot read the 2FA configuration, for
+        # example of a directory service user while the directory is not healthy.
+        two_fa_config = me.get("two_factor_config")
+        two_fa_configured = bool(
+            two_fa_config and two_fa_config.get("secret_configured")
+        )
+        if two_fa_config is None:
+            two_fa_status = "Unknown"
+        else:
+            two_fa_status = "Enabled" if two_fa_configured else "Disabled"
         roles = sorted(me.get("privilege", {}).get("roles", []))
         # READONLY_ADMIN includes every *_READ role. Do not show them.
         if "READONLY_ADMIN" in roles:
@@ -123,10 +164,7 @@ class MyAccountPlugin(BasePlugin):
             [
                 ("UID", uid),
                 ("Source", source),
-                (
-                    "2FA",
-                    "Enabled" if two_fa_configured else "Disabled",
-                ),
+                ("2FA", two_fa_status),
                 ("Roles", roles_str),
             ]
         )
@@ -137,27 +175,7 @@ class MyAccountPlugin(BasePlugin):
         else:
             actions.append("Renew two-factor secret")
             actions.append("Disable two-factor authentication")
-
-        selected = 0
-        stdscr.keypad(True)
-
-        while True:
-            self.draw(stdscr, username, info_rows, actions, selected)
-            key = stdscr.getch()
-
-            selected = list_key(key, selected, len(actions))
-            if key in (27, ord("q"), ord("Q")):  # Esc
-                break
-            elif key in ENTER_KEYS:
-                if selected == 0:
-                    self.change_password(stdscr, session, username, is_local)
-                elif selected == 1:
-                    show_onetime_password(stdscr, session, username)
-                elif selected == 2:
-                    self.setup_2fa(stdscr, session, username, two_fa_configured)
-                elif selected == 3:
-                    self.disable_2fa(stdscr, session, username)
-                stdscr.clear()
+        return username, is_local, two_fa_configured, info_rows, actions
 
     def draw(
         self,
