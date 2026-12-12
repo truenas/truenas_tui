@@ -196,7 +196,7 @@ def url_session(server, responses):
 
 
 def test_ui_urls_from_middleware():
-    session = url_session(None, {"system.general.get_ui_urls": ["https://10.0.0.5"]})
+    session = url_session(None, {"failover.get_ips": ["https://10.0.0.5"]})
     assert ui_urls(session) == ["https://10.0.0.5"]
 
 
@@ -208,7 +208,7 @@ def test_ui_urls_from_interfaces_when_the_call_fails():
     session = url_session(
         None,
         {
-            "system.general.get_ui_urls": ClientException("denied"),
+            "failover.get_ips": ClientException("denied"),
             "interface.query": [{"state": {"aliases": aliases}}],
         },
     )
@@ -217,9 +217,7 @@ def test_ui_urls_from_interfaces_when_the_call_fails():
 
 def test_ui_urls_raise_when_middleware_does_not_respond():
     error = ClientException("closed")
-    session = url_session(
-        None, {"system.general.get_ui_urls": error, "interface.query": error}
-    )
+    session = url_session(None, {"failover.get_ips": error, "interface.query": error})
     with pytest.raises(ClientException):
         ui_urls(session)
 

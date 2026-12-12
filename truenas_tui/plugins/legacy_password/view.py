@@ -50,7 +50,17 @@ class PasswordPlugin(BasePlugin):
 
     def change_password(self, stdscr: curses.window, session: Session) -> None:
         try:
-            admins = session.call("privilege.local_administrators")
+            # The public form of privilege.local_administrators. It also finds a user
+            # who has FULL_ADMIN from a privilege that is not built in.
+            admins = session.call(
+                "user.query",
+                [
+                    ["local", "=", True],
+                    ["roles", "rin", "FULL_ADMIN"],
+                    ["locked", "=", False],
+                    ["password_disabled", "=", False],
+                ],
+            )
         except Exception as e:
             error_dialog(stdscr, e)
             return
