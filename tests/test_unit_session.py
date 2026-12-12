@@ -247,7 +247,8 @@ def test_fetch_metadata_existing_tui_prefs_deserialized():
 @pytest.mark.parametrize(
     "config, connect", [(MockConfig, "connect_remote"), (LocalConfig, "connect_local")]
 )
-def test_call_reconnects_on_econnaborted(config, connect):
+def test_call_connects_again_on_the_next_call_after_econnaborted(config, connect):
+    """The call is not sent again, because middleware can have run it."""
     session = Session(config())
 
     first_client = MagicMock()
@@ -262,11 +263,14 @@ def test_call_reconnects_on_econnaborted(config, connect):
     def fake_connect(*args):
         session._client = second_client
 
-    with patch.object(session, connect, side_effect=fake_connect):
-        result = session.call("system.info")
+    with patch.object(session, connect, side_effect=fake_connect) as connect_mock:
+        with pytest.raises(ClientException):
+            session.call("staticroute.create", {})
+        connect_mock.assert_not_called()
+        first_client.__exit__.assert_called_once_with(None, None, None)
+        assert session.call("system.info") == {"result": "ok"}
 
-    assert result == {"result": "ok"}
-    first_client.__exit__.assert_called_once_with(None, None, None)
+    first_client.call.assert_called_once()
 
 
 def test_call_connects_when_the_last_reconnect_failed():
@@ -279,10 +283,13 @@ def test_call_connects_when_the_last_reconnect_failed():
     new_client = MagicMock()
     new_client.call.return_value = "pong"
 
-    # Middleware is still starting at the first call, and is ready at the second.
+    # The connection is lost at the first call. Middleware is still starting at the
+    # second call, and is ready at the third.
     with patch(
         "truenas_tui.session.Client", side_effect=[FileNotFoundError(), new_client]
     ):
+        with pytest.raises(ClientException):
+            session.call("core.ping")
         with pytest.raises(FileNotFoundError):
             session.call("core.ping")
         assert session.call("core.ping") == "pong"

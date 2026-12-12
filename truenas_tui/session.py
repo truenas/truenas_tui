@@ -105,19 +105,22 @@ class Session:
             self._client = None
 
     def call(self, method: str, *args: Any, **kwargs: Any) -> Any:
-        """Call the API. When the connection was lost, connect again and call once more."""
+        """
+        Call the API. When the connection is lost, close the client and raise the
+        error. The next call connects again.
+        """
         if self._client is None:
-            # The last attempt to connect again failed, for example while middleware
-            # started.
+            # The connection was lost, or the last attempt to connect failed, for
+            # example while middleware started.
             self.open_client()
         try:
             return self.connected().call(method, *args, **kwargs)
         except ClientException as e:
-            if e.errno != errno.ECONNABORTED:
-                raise
-            self.close()
-            self.open_client()
-            return self.connected().call(method, *args, **kwargs)
+            # Do not send the call again. Middleware can have run it before the
+            # connection was lost, and a second create makes a second object.
+            if e.errno == errno.ECONNABORTED:
+                self.close()
+            raise
 
     @property
     def username(self) -> str:
