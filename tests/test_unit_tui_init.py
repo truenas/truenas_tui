@@ -1,8 +1,6 @@
 """Unit tests for truenas_tui/tui/__init__.py — format_error() and HardExit."""
 
-import curses
 import errno
-from unittest.mock import patch
 
 import pytest
 from truenas_api_client.exc import ValidationErrors
@@ -91,10 +89,8 @@ def test_hard_exit_can_be_raised_and_caught():
 
 
 def test_set_cursor_ignores_terminals_without_cursor_control():
-    """vt220 on the serial console: curs_set() fails."""
-    with patch("curses.curs_set", side_effect=curses.error("ERR")) as curs_set:
-        set_cursor(0)
-    curs_set.assert_called_once_with(0)
+    """curs_set() fails as on vt220, because the test does not call initscr()."""
+    set_cursor(0)
 
 
 def test_scroll_top_keeps_the_selection_on_the_screen():

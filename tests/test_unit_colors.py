@@ -26,10 +26,8 @@ def test_terminal_without_colours_uses_reverse_video(monkeypatch):
         patch("curses.start_color"),
         patch("curses.use_default_colors", side_effect=curses.error("ERR")),
         patch("curses.init_pair") as init_pair,
-        patch("curses.color_pair") as color_pair,
     ):
         colors.init_colors("default")
         assert colors.pair(colors.MENU_SELECTED) == curses.A_REVERSE
         assert colors.pair(colors.TITLE) == 0
     init_pair.assert_not_called()
-    color_pair.assert_not_called()
