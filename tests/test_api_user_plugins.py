@@ -412,6 +412,19 @@ class TestMyAccountPlugin2FA:
         texts = [c.args[2] for c in stdscr.addstr.call_args_list]
         assert "Unknown" in texts
 
+    def test_full_admin_roles_fit_on_the_screen(self, recording_session, stdscr):
+        """auth.me gives FULL_ADMIN and every role that it includes."""
+        roles = ["FULL_ADMIN", "READONLY_ADMIN", "ACCOUNT_WRITE", "ACCOUNT_READ"]
+        recording_session.override(
+            "auth.me", {**recording_session.me, "privilege": {"roles": roles}}
+        )
+        stdscr.getch.side_effect = [ord("q")]
+        MyAccountPlugin().run(stdscr, recording_session)
+
+        texts = [c.args[2] for c in stdscr.addstr.call_args_list]
+        assert "FULL_ADMIN" in texts
+        assert not any("ACCOUNT_WRITE" in t for t in texts)
+
     def test_extract_secret(self):
         """extract_secret returns the 'secret' query parameter from an otpauth URI."""
         uri = (

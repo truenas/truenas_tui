@@ -148,6 +148,10 @@ class MyAccountPlugin(BasePlugin):
         else:
             two_fa_status = "Enabled" if two_fa_configured else "Disabled"
         roles = sorted(me.get("privilege", {}).get("roles", []))
+        # auth.me gives every role that the privileges include. FULL_ADMIN includes
+        # all the roles. The list of all the roles does not fit on the screen.
+        if "FULL_ADMIN" in roles:
+            roles = ["FULL_ADMIN"]
         # READONLY_ADMIN includes every *_READ role. Do not show them.
         if "READONLY_ADMIN" in roles:
             kept = []
