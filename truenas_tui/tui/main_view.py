@@ -141,7 +141,7 @@ class MainView:
         self._empty_reads = 0
 
         set_signal_handler(signal.SIGWINCH, self.handle_resize)
-        # Middleware sends SIGUSR1 to /usr/bin/cli after network and UI changes.
+        # Middleware sends SIGUSR1 to /usr/bin/cli after DNS and web UI changes.
         set_signal_handler(signal.SIGUSR1, self.handle_reload)
 
     def run(self) -> None:
@@ -221,7 +221,7 @@ class MainView:
         """
         Return the next key, or -1 when there is no key. Sleep in select() until a
         key, a signal, a kernel message or a timer needs attention, so that an idle
-        menu uses no CPU.
+        menu wakes only for the timers.
         """
         self.stdscr.timeout(0)
         key = self.stdscr.getch()  # A key that curses has already read.
@@ -232,12 +232,10 @@ class MainView:
         kmsg = self._kernel_messages
         if kmsg is not None and self._kmsg_redraw_at is None:
             fds.append(kmsg.fd)
-        deadlines = []
-        if self._info_mode:
-            deadlines.append(self._info_next_refresh)
+        deadlines = [self._info_next_refresh]
         if self._kmsg_redraw_at is not None:
             deadlines.append(self._kmsg_redraw_at)
-        timeout = max(0.0, min(deadlines) - time.monotonic()) if deadlines else None
+        timeout = max(0.0, min(deadlines) - time.monotonic())
 
         readable, _, _ = select.select(fds, [], [], timeout)
         if self._wakeup_fd in readable:
@@ -276,8 +274,11 @@ class MainView:
             self._kmsg_redraw_at = None
             if self._kernel_messages is not None and self._kernel_messages.drain():
                 self.stdscr.clearok(True)  # The next refresh draws the whole screen.
-        if self._info_mode and now >= self._info_next_refresh:
+        # Middleware sends no signal for a hostname change, an interface change or a
+        # rollback, so read the header data again on this timer.
+        if now >= self._info_next_refresh:
             self.refresh_info()
+            self.refresh_urls()
 
     def refresh_info(self) -> None:
         try:
@@ -304,6 +305,9 @@ class MainView:
             set_cursor(0)
             curses.flushinp()  # Drop the keys that a held key queued meanwhile.
             self.stdscr.clear()
+        # The plugin can change the hostname or the addresses in the header.
+        self.refresh_info()
+        self.refresh_urls()
 
     def draw(self) -> None:
         try:

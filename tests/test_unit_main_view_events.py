@@ -11,6 +11,7 @@ import pytest
 from main_view_helpers import make_plugin, make_session, make_view
 from truenas_tui.tui import HardExit
 from truenas_tui.tui.main_view import MainView
+from truenas_tui.tui.system_info import INFO_REFRESH_SECS
 
 
 def test_timeout_tick_triggers_info_refresh(stdscr):
@@ -59,7 +60,8 @@ def test_kernel_message_schedules_one_redraw(stdscr):
         assert view.wait_for_key() == -1
 
     assert sel.call_args[0][0] == [0, 98, 99]
-    assert sel.call_args[0][3] is None  # Nothing else to wait for: no timeout.
+    # Only the refresh timer is due.
+    assert 0 < sel.call_args[0][3] <= INFO_REFRESH_SECS
     assert view._kmsg_redraw_at is not None
     kmsg.drain.assert_not_called()
 
@@ -92,6 +94,33 @@ def test_sigusr1_reloads_system_info(stdscr):
     view.handle_events()
 
     session.call.assert_called_once_with("system.info")
+
+
+def test_header_is_read_again_after_a_plugin(stdscr):
+    """A plugin can change the hostname or the addresses, and middleware sends no signal."""
+    session = make_session()
+    view = make_view(stdscr, session, [make_plugin()])
+    session.call.return_value = {"hostname": "newnas"}
+    with (
+        patch("curses.flushinp"),
+        patch("truenas_tui.tui.main_view.ui_urls", return_value=["https://10.0.0.9"]),
+    ):
+        view.run_plugin(make_plugin())
+    assert session.system_info == {"hostname": "newnas"}
+    assert view._urls == ["https://10.0.0.9"]
+
+
+def test_timer_reads_the_header_again_in_the_description_view(stdscr):
+    """An interface rollback changes the addresses and sends no signal."""
+    session = make_session()
+    view = make_view(stdscr, session, [make_plugin()])
+    view._info_mode = False
+    view._info_next_refresh = 0.0
+    session.call.reset_mock()
+    with patch("truenas_tui.tui.main_view.ui_urls", return_value=["https://10.0.0.9"]):
+        view.handle_events()
+    session.call.assert_called_once_with("system.info")
+    assert view._urls == ["https://10.0.0.9"]
 
 
 def test_closed_terminal_exits(stdscr):
