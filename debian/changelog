@@ -1,3 +1,15 @@
+truenas-tui (1.0.5-0~truenas+1) electriceel-truenas-unstable; urgency=medium
+
+  * Persist network changes only while their rollback waits.
+  * Keep the characters that are not ASCII in typed text.
+  * Show the whole error and keep the form input after a failed save.
+  * Let the failover group be empty and send null for it.
+  * Accept the MTU range of the API.
+  * Name the HA controllers in the interface form.
+  * Scroll the interface and static route lists.
+
+ -- caleb <yocalebo@gmail.com>  Sat, 12 Dec 2026 00:00:00 +0000
+
 truenas-tui (1.0.4-0~truenas+1) electriceel-truenas-unstable; urgency=medium
 
   * Connect again after a failed reconnect.
