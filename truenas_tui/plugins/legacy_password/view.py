@@ -34,8 +34,8 @@ class PasswordPlugin(BasePlugin):
         "If no local administrator has been configured yet, this\n"
         "option lets you set up an initial admin or root account.\n"
         "\n"
-        "Note: changing a password will disable two-factor\n"
-        "authentication for that account."
+        "Note: changing a password disables two-factor\n"
+        "authentication for all users."
     )
 
     def run(self, stdscr: curses.window, session: Session) -> None:
@@ -74,17 +74,28 @@ class PasswordPlugin(BasePlugin):
 
         try:
             session.call("user.update", user["id"], {"password": password})
-            session.call("auth.twofactor.update", {"enabled": False})
-            message_dialog(
-                stdscr,
-                "Success",
-                (
-                    "Password for {u} changed successfully.\n"
-                    "Two-factor authentication has been disabled."
-                ).format(u=username),
-            )
         except Exception as e:
             error_dialog(stdscr, e)
+            return
+
+        # Middleware refuses this in STIG mode, or without SYSTEM_SECURITY_WRITE.
+        try:
+            session.call("auth.twofactor.update", {"enabled": False})
+        except Exception as e:
+            error_dialog(
+                stdscr,
+                e,
+                f"Password for {username} changed, but two-factor authentication\n"
+                "is still enabled:\n",
+            )
+            return
+
+        message_dialog(
+            stdscr,
+            "Success",
+            f"Password for {username} changed successfully.\n"
+            "Two-factor authentication has been disabled for all users.",
+        )
 
     def setup_administrator(self, stdscr: curses.window, session: Session) -> None:
         options = [
