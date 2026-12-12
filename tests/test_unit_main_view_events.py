@@ -3,7 +3,6 @@ Unit tests for the events that the main view waits for, such as the info refresh
 a resize, kernel messages, SIGUSR1 and a closed terminal.
 """
 
-import curses
 import signal
 from unittest.mock import MagicMock, patch
 
@@ -12,12 +11,6 @@ import pytest
 from main_view_helpers import make_plugin, make_session, make_view
 from truenas_tui.tui import HardExit
 from truenas_tui.tui.main_view import MainView
-
-
-@pytest.fixture(autouse=True)
-def patch_curses_acs(monkeypatch):
-    """Mock the curses.ACS_* constants, which exist only after curses.initscr()."""
-    monkeypatch.setattr(curses, "ACS_VLINE", 0, raising=False)
 
 
 def test_timeout_tick_triggers_info_refresh(stdscr):

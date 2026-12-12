@@ -7,6 +7,7 @@ Groups:
   stdscr               – MagicMock satisfying all curses stdscr interactions
 """
 
+import curses
 from unittest.mock import MagicMock
 
 import pytest
@@ -16,6 +17,13 @@ from mock_session import MockSession, RecordingMockSession
 # test_live_readonly.py requires a live TrueNAS server and a --config flag.
 # Exclude it from automatic collection so plain `pytest` doesn't fail.
 collect_ignore = ("test_live_readonly.py",)
+
+
+@pytest.fixture(autouse=True)
+def curses_acs(monkeypatch):
+    """Mock the curses.ACS_* constants, which exist only after curses.initscr()."""
+    monkeypatch.setattr(curses, "ACS_HLINE", ord("-"), raising=False)
+    monkeypatch.setattr(curses, "ACS_VLINE", ord("|"), raising=False)
 
 
 @pytest.fixture

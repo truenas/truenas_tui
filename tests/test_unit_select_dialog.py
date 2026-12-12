@@ -53,7 +53,7 @@ def test_select_dialog_shows_the_whole_hint(stdscr, mock_win):
     with patch("curses.newwin", return_value=mock_win):
         select_dialog(stdscr, "Pick", ["admin"])
     drawn = [c.args[2] for c in mock_win.addstr.call_args_list]
-    assert "↑↓ Navigate  Enter Select  Esc Cancel" in drawn
+    assert "Up/Down Navigate  Enter Select  Esc Cancel" in drawn
 
 
 def test_select_dialog_q_cancel(stdscr, mock_win):

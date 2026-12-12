@@ -17,12 +17,6 @@ from truenas_tui.tui import CTRL_D, HardExit
 from truenas_tui.tui.main_view import wrap_description
 
 
-@pytest.fixture(autouse=True)
-def patch_curses_acs(monkeypatch):
-    """Mock the curses.ACS_* constants, which exist only after curses.initscr()."""
-    monkeypatch.setattr(curses, "ACS_VLINE", 0, raising=False)
-
-
 def test_draw_header_shows_hostname(stdscr):
     session = make_session(hostname="bobnas")
     view = make_view(stdscr, session, [])
@@ -393,18 +387,18 @@ def test_midcli_labels_fit_in_80_columns(stdscr):
 
 
 def test_description_wraps_in_the_pane(stdscr):
-    plugin = make_plugin(description="  • " + "word " * 20)
+    plugin = make_plugin(description="  - " + "word " * 20)
     view = make_view(stdscr, make_session(), [plugin])
     with patch("truenas_tui.tui.main_view.pair", return_value=0):
         view.draw_content(2, 20, 40, 80)
     texts = [c.args[2] for c in stdscr.addstr.call_args_list[1:-1]]
     assert all(len(t) <= 38 for t in texts)
-    assert texts[0].startswith("  • word")
+    assert texts[0].startswith("  - word")
     assert texts[1].startswith("    word")
 
 
 def test_access_line_does_not_cover_the_description(stdscr):
-    plugin = make_plugin(description="\n".join(f"  • line {i}" for i in range(10)))
+    plugin = make_plugin(description="\n".join(f"  - line {i}" for i in range(10)))
     view = make_view(stdscr, make_session(), [plugin])
     with patch("truenas_tui.tui.main_view.pair", return_value=0):
         view.draw_content(2, 6, 40, 80)
@@ -413,12 +407,12 @@ def test_access_line_does_not_cover_the_description(stdscr):
 
 
 def test_wrap_description_joins_the_lines_of_a_paragraph():
-    text = "Erase all settings and reset to factory\ndefaults.\n\n  • One\n  • Two"
+    text = "Erase all settings and reset to factory\ndefaults.\n\n  - One\n  - Two"
     assert wrap_description(text, 80) == [
         "Erase all settings and reset to factory defaults.",
         "",
-        "  • One",
-        "  • Two",
+        "  - One",
+        "  - Two",
     ]
 
 

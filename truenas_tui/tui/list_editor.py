@@ -69,7 +69,7 @@ def run_list_editor(
                 attr = pair(colors.MENU_SELECTED) if idx == current else curses.A_NORMAL
                 put(stdscr, y, 2, f"{items[idx]:<{max(1, sw - 5)}}", attr)
 
-        footer = "[↑↓] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done"
+        footer = "[Up/Down] Select  [Enter] Edit  [a] Add  [d] Delete  [Esc] Done"
         put(stdscr, sh - 2, 2, footer[: sw - 3])
 
         stdscr.refresh()

@@ -29,9 +29,9 @@ class StaticRoutesPlugin(BasePlugin):
     DESCRIPTION = (
         "Manage static network routes.\n"
         "\n"
-        "  • View existing static routes\n"
-        "  • Add new routes (destination, gateway, description)\n"
-        "  • Edit or delete existing routes\n"
+        "  - View existing static routes\n"
+        "  - Add new routes (destination, gateway, description)\n"
+        "  - Edit or delete existing routes\n"
         "\n"
         "Keys: Enter = Edit,  a = Add,  d = Delete,  q = Back"
     )
@@ -100,7 +100,7 @@ class StaticRoutesPlugin(BasePlugin):
                 )
                 put(stdscr, 2 + i, 0, line[: sw - 1].ljust(sw - 1), attr)
 
-        hint = "↑↓ Navigate  Enter Edit  a Add  d Delete  q Back"
+        hint = "Up/Down Navigate  Enter Edit  a Add  d Delete  q Back"
         put(stdscr, sh - 1, 0, hint[:sw], pair(colors.HEADER))
         stdscr.refresh()
         return top

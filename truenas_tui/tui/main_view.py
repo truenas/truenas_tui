@@ -3,23 +3,23 @@ Two-pane main TUI view.
 
 Layout (legacy --menu mode, in description mode after ↓)::
 
-   TrueNAS 25.10.0 – truenas (local)                     User: admin [FULL_ADMIN]
+   TrueNAS 25.10.0 - truenas (local)                     User: admin [FULL_ADMIN]
    Web UI: https://192.168.1.108
     1. Configure network interfaces         │ Configure network settings
   > 2. Configure network settings           │ Configure global network settings:
     3. Configure static routes              │
-    4. Change local administrator password  │   • Hostname and domain
-    5. Create one-time password for "admin" │   • Default IPv4 and IPv6 gateways
-    6. Reset configuration to defaults      │   • DNS nameservers (up to three)
+    4. Change local administrator password  │   - Hostname and domain
+    5. Create one-time password for "admin" │   - Default IPv4 and IPv6 gateways
+    6. Reset configuration to defaults      │   - DNS nameservers (up to three)
     7. Open Linux Shell                     │
     8. Reboot                               │ Changes take effect immediately
     9. Shutdown                             │ after saving.
                                             │ Access: Read/Write
-   Enter an option from 1-9:          ↑↓ Navigate   r Refresh   Esc Info   ^D Quit
+   Enter an option from 1-9:     Up/Down Navigate   r Refresh   Esc Info   ^D Quit
 
 Layout (default mode, in info mode)::
 
-   TrueNAS 25.10.0 – truenas (local)                     User: admin [FULL_ADMIN]
+   TrueNAS 25.10.0 - truenas (local)                     User: admin [FULL_ADMIN]
    Web UI: https://192.168.1.108
   >    Network             │ System Information
        My account          │ Version       25.10.0
@@ -28,7 +28,7 @@ Layout (default mode, in info mode)::
                            │ Product       TRUENAS-R20
                            │ Serial        A123456
                            │ Manufacturer  iXsystems
-   ↑↓/Enter Navigate/Select   r Refresh   s Settings   ^D/q Quit
+   Up/Down/Enter Navigate/Select   r Refresh   s Settings   ^D/q Quit
 
 Right-pane modes:
   Info mode  (startup, or Esc) – system.info table, refreshes every 10 s.
@@ -100,14 +100,14 @@ def wrap_description(text: str, width: int) -> list[str]:
     paragraphs: list[str] = []
     for line in text.splitlines():
         # A blank line, an indented line or a bullet point starts a new paragraph.
-        if paragraphs and paragraphs[-1] and line and not line.startswith((" ", "•")):
+        if paragraphs and paragraphs[-1] and line and not line.startswith((" ", "-")):
             paragraphs[-1] += " " + line
         else:
             paragraphs.append(line)
     lines: list[str] = []
     for paragraph in paragraphs:
         # Continue a bullet point under its text.
-        indent = " " * (len(paragraph) - len(paragraph.lstrip(" •")))
+        indent = " " * (len(paragraph) - len(paragraph.lstrip(" -")))
         wrapped = textwrap.wrap(paragraph, max(width, 10), subsequent_indent=indent)
         lines.extend(wrapped or [""])
     return lines
@@ -325,7 +325,7 @@ class MainView:
         username = s.username
         role = s.role_label
 
-        left = f" TrueNAS {version} – {hostname} ({server})"
+        left = f" TrueNAS {version} - {hostname} ({server})"
         right = f"User: {username} [{role}] "
         gap = sw - len(left) - len(right)
         if gap < 1:
@@ -436,18 +436,18 @@ class MainView:
         if self._menu_mode:
             prompt = f" Enter an option from 1-{len(self.plugins)}: {self._typed}"
             if self._info_mode:
-                keys = "↑↓ Navigate   r Refresh   ^D Quit"
+                keys = "Up/Down Navigate   r Refresh   ^D Quit"
             else:
-                keys = "↑↓ Navigate   r Refresh   Esc Info   ^D Quit"
+                keys = "Up/Down Navigate   r Refresh   Esc Info   ^D Quit"
             gap = sw - len(prompt) - len(keys)
             if gap < 1:
                 gap = 1
             footer = f"{prompt}{' ' * gap}{keys} "
         else:
             if self._info_mode:
-                keys = " ↑↓/Enter Navigate/Select   r Refresh   s Settings   ^D/q Quit"
+                keys = " Up/Down/Enter Navigate/Select   r Refresh   s Settings   ^D/q Quit"
             else:
-                keys = " ↑↓ Navigate   Enter Select   r Refresh   s Settings   Esc Info   ^D/q Quit"
+                keys = " Up/Down Navigate   Enter Select   r Refresh   s Settings   Esc Info   ^D/q Quit"
             footer = keys.ljust(sw)
 
         put(self.stdscr, sh - 1, 0, footer[:sw], pair(colors.HEADER))

@@ -25,9 +25,9 @@ class NetworkPlugin(BasePlugin):
     LABEL = "Network"
     DESCRIPTION = (
         "Configure networking for this TrueNAS system.\n\n"
-        "  • Interface settings  – DHCP, IP aliases, MTU\n"
-        "  • Network settings    – Hostname, domain, gateways, DNS\n"
-        "  • Static routes       – Add and remove static routes\n\n"
+        "  - Interface settings: DHCP, IP aliases, MTU\n"
+        "  - Network settings: Hostname, domain, gateways, DNS\n"
+        "  - Static routes: Add and remove static routes\n\n"
         "Changes to interfaces require a commit step\n"
         "before they take effect."
     )

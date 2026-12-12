@@ -19,7 +19,7 @@ Layout (the interface form at 64x18, with the MTU field focused)::
     Leave empty to use the default MTU
       [ Save ]    [ Cancel ]
 
-    Tab/↑↓: navigate   Enter: confirm   Esc: cancel
+    Tab/Up/Down: navigate   Enter: confirm   Esc: cancel
 
 The last row shows the error of a failed Save.
 
@@ -59,6 +59,7 @@ from . import (
     HardExit,
     colors,
     edit_buffer,
+    hline,
     put,
     read_key,
     set_cursor,
@@ -290,7 +291,7 @@ class Form:
             if isinstance(f, SectionField):
                 put(stdscr, y, 2, f.label[: sw - 3], curses.A_BOLD)
                 if y + 1 < end_y:
-                    put(stdscr, y + 1, 2, "─" * max(0, sw - 4))
+                    hline(stdscr, y + 1, 2, sw - 4)
                 continue
 
             attr = pair(colors.MENU_SELECTED) if active else curses.A_NORMAL
@@ -345,7 +346,7 @@ class Form:
                 focus if cf == save_idx + 1 else curses.A_NORMAL,
             )
 
-        hint = "Tab/↑↓: navigate   Enter: confirm   Esc: cancel"
+        hint = "Tab/Up/Down: navigate   Enter: confirm   Esc: cancel"
         if sh > 2:
             put(stdscr, sh - 2, 2, hint[: sw - 3])
 
@@ -436,9 +437,9 @@ class Form:
                 elif not isinstance(val, int):
                     err = f'"{f.label}" must be a whole number'
                 elif f.min_val is not None and val < f.min_val:
-                    err = f'"{f.label}" must be ≥ {f.min_val}'
+                    err = f'"{f.label}" must be at least {f.min_val}'
                 elif f.max_val is not None and val > f.max_val:
-                    err = f'"{f.label}" must be ≤ {f.max_val}'
+                    err = f'"{f.label}" must be at most {f.max_val}'
                 else:
                     err = ""
                 if err:
