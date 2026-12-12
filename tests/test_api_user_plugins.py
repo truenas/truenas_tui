@@ -6,7 +6,7 @@ RecordingMockSession, with .override() where needed, checks the API calls.
 
 Key flow for PasswordPlugin:
   run() → user.has_local_administrator_set_up
-  True  → change_password() → privilege.local_administrators + user.update
+  True  → change_password() → user.query + user.update
   False → setup_administrator() → user.setup_local_administrator
 """
 
@@ -102,7 +102,8 @@ class TestPasswordPluginChangePassword:
         with password_flow(select=None, inputs=[]):
             PasswordPlugin().run(stdscr, recording_session)
 
-        assert recording_session.was_called("privilege.local_administrators")
+        (args, _) = recording_session.called_with("user.query")[0]
+        assert ["roles", "rin", "FULL_ADMIN"] in args[0]
 
     def test_successful_password_change_calls_user_update(
         self, recording_session, stdscr

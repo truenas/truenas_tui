@@ -12,6 +12,8 @@
   type. Use a tuple, a frozenset or a MappingProxyType.
 - Use the helpers in `truenas_tui/tui/__init__.py` and `truenas_tui/tui/dialogs.py`.
   Put a new helper that two modules use there.
+- Call only public middleware methods. A private method is not part of the API and
+  can change without notice. Middleware also logs a warning for each call to one.
 - Use only ASCII in the text that the menu shows, because a serial terminal that
   is not in UTF-8 mode cannot show other characters. Draw a line with `hline()`
   or with the curses `ACS_*` characters.
