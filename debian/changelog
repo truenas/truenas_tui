@@ -1,3 +1,9 @@
+truenas-tui (1.0.10-0~truenas+1) electriceel-truenas-unstable; urgency=medium
+
+  * Put the config example comments on their own lines.
+
+ -- caleb <yocalebo@gmail.com>  Sat, 12 Dec 2026 00:00:00 +0000
+
 truenas-tui (1.0.9-0~truenas+1) electriceel-truenas-unstable; urgency=medium
 
   * Say that the password item disables 2FA for all users.
