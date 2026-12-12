@@ -20,6 +20,7 @@ default mode is used (arrow keys + Enter, no number labels).
 """
 
 import argparse
+import contextlib
 import curses
 import os
 import signal
@@ -213,6 +214,10 @@ def connect(session: Session) -> None:
 
 def main(argv: list[str] | None = None) -> None:
     args = parse_args(argv)
+    # ps and top show the name of the script, such as cli. Middleware finds the menu
+    # by its command line, which does not change.
+    with contextlib.suppress(OSError), open("/proc/self/comm", "w") as f:
+        f.write("truenas_tui")
     if not (os.isatty(0) and os.isatty(1)):
         # sshd runs the login shell with no terminal for "ssh host command".
         sys.exit("The menu needs a terminal. Use ssh -t.")
