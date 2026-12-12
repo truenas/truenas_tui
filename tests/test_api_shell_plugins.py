@@ -4,9 +4,9 @@ Group 2 – Interface Mapping: LinuxShellPlugin.
 The plugin is LOCAL_ONLY and requires no API calls.  Tests verify:
   - Class attribute values (LOCAL_ONLY, REQUIRED_*_ROLES)
   - LinuxShell uses pw_shell when it is safe, and /usr/bin/zsh when it is not.
-  - LinuxShell calls clear, endwin, system and refresh in that order.
+  - LinuxShell calls clear, endwin, the shell and refresh in that order.
 
-All real system calls (os.system, curses.endwin, pwd.getpwuid, os.getuid) are patched to avoid side effects.
+All real system calls (subprocess.run, curses.endwin, pwd.getpwuid, os.getuid) are patched to avoid side effects.
 """
 
 from unittest.mock import MagicMock, patch
@@ -34,12 +34,12 @@ class TestLinuxShellPlugin:
             patch("pwd.getpwuid") as mock_pwd,
             patch("curses.endwin"),
             patch("os.chdir"),
-            patch("os.system") as mock_sys,
+            patch("subprocess.run") as mock_sys,
         ):
             mock_pwd.return_value = MagicMock(pw_shell=shell)
             LinuxShellPlugin().run(stdscr, local_session)
 
-        mock_sys.assert_called_once_with(shell)
+        mock_sys.assert_called_once_with([shell])
 
     @pytest.mark.parametrize(
         "unsafe",
@@ -58,12 +58,12 @@ class TestLinuxShellPlugin:
             patch("pwd.getpwuid") as mock_pwd,
             patch("curses.endwin"),
             patch("os.chdir"),
-            patch("os.system") as mock_sys,
+            patch("subprocess.run") as mock_sys,
         ):
             mock_pwd.return_value = MagicMock(pw_shell=unsafe)
             LinuxShellPlugin().run(stdscr, local_session)
 
-        mock_sys.assert_called_once_with("/usr/bin/zsh")
+        mock_sys.assert_called_once_with(["/usr/bin/zsh"])
 
     def test_getpwuid_exception_falls_back_to_zsh(self, local_session, stdscr):
         with (
@@ -71,11 +71,11 @@ class TestLinuxShellPlugin:
             patch("pwd.getpwuid", side_effect=KeyError("unknown uid")),
             patch("curses.endwin"),
             patch("os.chdir"),
-            patch("os.system") as mock_sys,
+            patch("subprocess.run") as mock_sys,
         ):
             LinuxShellPlugin().run(stdscr, local_session)
 
-        mock_sys.assert_called_once_with("/usr/bin/zsh")
+        mock_sys.assert_called_once_with(["/usr/bin/zsh"])
 
     @pytest.mark.parametrize("error", [None, FileNotFoundError()])
     def test_shell_starts_in_the_home_directory(self, error, local_session, stdscr):
@@ -85,12 +85,12 @@ class TestLinuxShellPlugin:
             patch("pwd.getpwuid", return_value=user),
             patch("curses.endwin"),
             patch("os.chdir", side_effect=error) as chdir,
-            patch("os.system") as mock_sys,
+            patch("subprocess.run") as mock_sys,
         ):
             LinuxShellPlugin().run(stdscr, local_session)
 
         chdir.assert_called_once_with("/root")
-        mock_sys.assert_called_once_with("/usr/bin/zsh")
+        mock_sys.assert_called_once_with(["/usr/bin/zsh"])
 
     def test_menu_cleared_before_the_shell(self, local_session, stdscr):
         order = []
@@ -101,19 +101,19 @@ class TestLinuxShellPlugin:
             patch("pwd.getpwuid") as mock_pwd,
             patch("curses.endwin", side_effect=lambda: order.append("endwin")),
             patch("os.chdir"),
-            patch("os.system", side_effect=lambda s: order.append("system")),
+            patch("subprocess.run", side_effect=lambda args: order.append("shell")),
         ):
             mock_pwd.return_value = MagicMock(pw_shell="/usr/bin/zsh")
             LinuxShellPlugin().run(stdscr, local_session)
 
-        assert order == ["clear", "refresh", "endwin", "system", "refresh"]
+        assert order == ["clear", "refresh", "endwin", "shell", "refresh"]
 
     def test_stdscr_refresh_called_at_least_once(self, local_session, stdscr):
         with (
             patch("os.getuid", return_value=0),
             patch("pwd.getpwuid") as mock_pwd,
             patch("curses.endwin"),
-            patch("os.system"),
+            patch("subprocess.run"),
         ):
             mock_pwd.return_value = MagicMock(pw_shell="/usr/bin/zsh")
             LinuxShellPlugin().run(stdscr, local_session)

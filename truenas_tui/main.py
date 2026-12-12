@@ -183,9 +183,10 @@ def tui_main(
 def prepare_terminal() -> None:
     """Set the signal handlers and the terminal type. The mock TUI of the tests also calls this."""
     # Middleware sends SIGUSR1 to /usr/bin/cli, and the default action stops the
-    # process. Ctrl+C sends SIGINT. A shell that the menu starts gets the default
-    # actions again, because exec() does not keep a handler.
-    for signum in (signal.SIGUSR1, signal.SIGINT):
+    # process. Ctrl+C sends SIGINT and Ctrl+\ sends SIGQUIT, also while the menu
+    # waits for a shell. A shell that the menu starts gets the default actions
+    # again, because exec() does not keep a handler.
+    for signum in (signal.SIGUSR1, signal.SIGINT, signal.SIGQUIT):
         set_signal_handler(signum, lambda signum, frame: None)
     try:
         curses.setupterm()
