@@ -42,26 +42,15 @@ MAX_RECORDS = 10000
 
 def ui_urls(session: Session) -> list[str]:
     """
-    Return the web UI URLs. Try failover.get_ips first. When that call
-    is denied or unavailable, construct https:// URLs from the active INET
-    interface addresses. When interface.query also fails, raise its error.
+    Return the web UI URLs, or an empty list when the web UI listens on no address of
+    the system. Raise the error of the call when it fails.
     """
-    urls: list[str] = []
     if session.config.server:
         # The address in the config is the address that reaches the server.
         return [f"https://{session.config.server}"]
-    try:
-        # failover.get_ips is the public form of the private method
-        # system.general.get_ui_urls. It also works on a system that is not HA.
-        urls = session.call("failover.get_ips") or []
-    except Exception:
-        pass
-    if not urls:
-        for iface in session.call("interface.query"):
-            for alias in (iface.get("state") or {}).get("aliases", []):
-                if alias.get("type") == "INET":
-                    urls.append(f"https://{alias['address']}")
-    return urls
+    # failover.get_ips is the public form of the private method
+    # system.general.get_ui_urls. It also works on a system that is not HA.
+    return session.call("failover.get_ips") or []
 
 
 def is_main_console() -> bool:

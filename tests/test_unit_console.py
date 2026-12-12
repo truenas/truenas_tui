@@ -200,24 +200,17 @@ def test_ui_urls_from_middleware():
     assert ui_urls(session) == ["https://10.0.0.5"]
 
 
-def test_ui_urls_from_interfaces_when_the_call_fails():
-    aliases = [
-        {"type": "INET", "address": "10.0.0.6"},
-        {"type": "INET6", "address": "fe80::1"},
-    ]
-    session = url_session(
-        None,
-        {
-            "failover.get_ips": ClientException("denied"),
-            "interface.query": [{"state": {"aliases": aliases}}],
-        },
-    )
-    assert ui_urls(session) == ["https://10.0.0.6"]
+def test_ui_urls_empty_when_the_web_ui_listens_on_no_address():
+    """
+    The web UI is bound to addresses that are not on an interface. The interface
+    addresses are not web UI URLs, so the main view says to check the network.
+    """
+    session = url_session(None, {"failover.get_ips": []})
+    assert ui_urls(session) == []
 
 
 def test_ui_urls_raise_when_middleware_does_not_respond():
-    error = ClientException("closed")
-    session = url_session(None, {"failover.get_ips": error, "interface.query": error})
+    session = url_session(None, {"failover.get_ips": ClientException("closed")})
     with pytest.raises(ClientException):
         ui_urls(session)
 
