@@ -73,7 +73,7 @@ def test_collect_int_field_invalid_string(stdscr):
     # Manually corrupt the buffer to an invalid value
     form._state[0] = list("abc")
     result = form.collect()
-    assert result["mtu"] == "abc"  # invalid; validate will catch it
+    assert result["mtu"] == "abc"  # validate() shows the error.
 
 
 def test_collect_int_field_empty_buffer(stdscr):

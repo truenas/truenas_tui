@@ -28,7 +28,7 @@ def local_session():
 
 @pytest.fixture
 def recording_session():
-    """RecordingMockSession in remote mode; records all session.call() calls."""
+    """A RecordingMockSession in remote mode, which records each session.call()."""
     return RecordingMockSession()
 
 

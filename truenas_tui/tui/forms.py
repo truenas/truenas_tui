@@ -25,15 +25,15 @@ The last row shows the error of a failed Save.
 
 Field types:
 
-  FormField   – plain text input
-  BoolField   – True/False toggle; run() returns bool
-  ChoiceField – dropdown; Left/Right cycle, Enter opens select_dialog;
-                run() returns the chosen string
-  IntField    – digits-only text; optional min/max; run() returns int, or
-                None when an optional field is empty
-  SectionField– non-editable bold header + separator line; skipped by Tab
-  ListField   – variable-length list; Enter opens sub-editor;
-                run() returns list[str]
+  FormField    – A text input.
+  BoolField    – A True or False toggle. run() returns a bool.
+  ChoiceField  – A choice of strings. Left and Right change the choice, and Enter
+                 opens select_dialog. run() returns the chosen string.
+  IntField     – A text input for an integer, with an optional minimum and maximum.
+                 run() returns an int, or None when an optional field is empty.
+  SectionField – A bold header with a line under it. Tab skips it.
+  ListField    – A list of strings. Enter opens an editor for the list.
+                 run() returns a list[str].
 
 Usage::
 
@@ -101,9 +101,9 @@ class BoolField(FormField):
 
 @dataclass(slots=True, kw_only=True, frozen=True)
 class ChoiceField(FormField):
-    """Pick one of N string options.
-    Left/Right cycle in-place; Enter opens select_dialog() for longer lists.
-    run() returns the chosen string from choices (not the index)."""
+    """Pick one of the strings in choices.
+    Left and Right change the choice. Enter opens select_dialog() for a long list.
+    run() returns the chosen string, not its index."""
 
     value: int = 0  # index into choices
     choices: Sequence[str] = ()
@@ -111,8 +111,8 @@ class ChoiceField(FormField):
 
 @dataclass(slots=True, kw_only=True, frozen=True)
 class IntField(FormField):
-    """Numeric text input; non-digit keystrokes are silently dropped.
-    Optional inclusive bounds validated on save.  run() returns int.
+    """A text input that accepts only digits and a leading minus sign.
+    Save checks the optional bounds, which are inclusive. run() returns an int.
     An empty optional field gives None, and an empty field that is not optional gives 0."""
 
     value: int | str = 0
@@ -345,12 +345,10 @@ class Form:
                 focus if cf == save_idx + 1 else curses.A_NORMAL,
             )
 
-        # Navigation hint
         hint = "Tab/↑↓: navigate   Enter: confirm   Esc: cancel"
         if sh > 2:
             put(stdscr, sh - 2, 2, hint[: sw - 3])
 
-        # Error message
         if self._error and sh > 1:
             put(
                 stdscr,
@@ -360,7 +358,6 @@ class Form:
                 pair(colors.ERROR) | curses.A_BOLD,
             )
 
-        # Show / hide hardware cursor
         if cursor_y >= 0:
             set_cursor(1)
             try:
@@ -394,7 +391,6 @@ class Form:
                 buf.insert(cursor, ch)
                 cursor += 1
 
-        # Update horizontal scroll
         scroll = self._scrolls[idx]
         if cursor - scroll >= field_w:
             scroll = cursor - field_w + 1
@@ -418,7 +414,7 @@ class Form:
                 try:
                     result[f.key] = int(s)
                 except ValueError:
-                    result[f.key] = s  # invalid; validate will catch it
+                    result[f.key] = s  # validate() shows the error.
             elif isinstance(f, BoolField):
                 result[f.key] = state
             elif isinstance(f, ListField):
@@ -429,7 +425,6 @@ class Form:
 
     def validate(self, data: dict[str, Any]) -> str:
         """Return first validation error string, or empty string if OK."""
-        # Clear per-field error highlighting before re-checking
         self._field_errors = [""] * len(self.fields)
         for i, f in enumerate(self.fields):
             if isinstance(f, SectionField):

@@ -172,7 +172,7 @@ class MainView:
                 # In --menu mode q does not quit, as in midcli. On the console, a quit
                 # gives a blank screen until getty starts the menu again.
                 break
-            elif key == 27:  # Esc – back to info view
+            elif key == 27:  # Esc
                 self._typed = ""
                 self._info_mode = True
                 self._info_next_refresh = time.monotonic() + INFO_REFRESH_SECS
@@ -424,7 +424,6 @@ class MainView:
                 break
             put(self.stdscr, row, col, line[:content_w])
 
-        # Privilege indicator at the bottom of the pane
         if plugin.can_write(self.session.roles):
             access_text = "Access: Read/Write"
             access_attr = pair(colors.SUCCESS) | curses.A_BOLD

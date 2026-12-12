@@ -10,7 +10,7 @@ Each test:
 Legacy mode (--menu) is used for tests that rely on number-key shortcuts.
 Default mode is used for PowerControlPlugin (reached via arrow keys).
 
-Legacy plugin map (remote, --menu; the shell items are hidden):
+Legacy plugin map with --menu in a remote session, which hides the shell items:
   1 – NetworkInterfacePlugin   (interface list)
   2 – NetworkSettingsPlugin    (form)
   3 – StaticRoutesPlugin       (route list)

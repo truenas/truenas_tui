@@ -36,7 +36,6 @@ class ResetConfigPlugin(BasePlugin):
     )
 
     def run(self, stdscr: curses.window, session: Session) -> None:
-        # First confirmation
         if not confirm_dialog(
             stdscr,
             "Reset Configuration",
@@ -47,7 +46,6 @@ class ResetConfigPlugin(BasePlugin):
         ):
             return
 
-        # Second confirmation – type "RESET" to proceed
         typed = input_dialog(
             stdscr,
             "Confirm Reset",

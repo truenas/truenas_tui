@@ -31,7 +31,7 @@ class TuiPreferences:
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> TuiPreferences:
-        """Deserialise, ignoring unknown keys; invalid values fall back to defaults."""
+        """Make preferences from d. A value that is not valid gives the default."""
         return cls(
             theme=pick(d.get("theme"), VALID_THEMES, "default"),
             startup_view=pick(d.get("startup_view"), VALID_STARTUP_VIEWS, "sysinfo"),

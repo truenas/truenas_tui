@@ -228,7 +228,7 @@ def test_tui_prefs_default_on_init():
 
 
 def test_fetch_metadata_existing_tui_prefs_deserialized():
-    """tui_preferences key present: from_dict used; auth.set_attribute NOT called."""
+    """Stored preferences go through from_dict, and auth.set_attribute is not called."""
     stored = {"theme": "dark", "startup_view": "menu"}
     session = Session(MockConfig())
     mock_client = MagicMock()
@@ -241,7 +241,6 @@ def test_fetch_metadata_existing_tui_prefs_deserialized():
 
     assert session.tui_prefs.theme == "dark"
     assert session.tui_prefs.startup_view == "menu"
-    # Only 2 calls: auth.me and system.info; no auth.set_attribute
     assert mock_client.call.call_count == 2
 
 

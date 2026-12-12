@@ -1,9 +1,9 @@
 """
 Group 2 – Interface Mapping: Reboot, Shutdown, ResetConfig plugins.
 
-Strategy: patch dialog helpers at their import binding sites inside each
-plugin module; use RecordingMockSession to assert the right API method was
-(or was not) called with the right arguments.
+The tests patch the dialog helpers where each plugin module imports them.
+RecordingMockSession shows which API methods the plugin called, and with which
+arguments.
 """
 
 from unittest.mock import patch

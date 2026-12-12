@@ -81,10 +81,9 @@ class Session:
         self.me = client.call("auth.me")
         self.system_info = client.call("system.info")
 
-        # Enforce minimum privilege: READONLY_ADMIN (or a superset thereof).
-        # FULL_ADMIN and SHARING_ADMIN both include all READ roles; any of the
-        # three is sufficient.  Users with only granular roles (e.g. a custom
-        # API key with a single write role) are not supported by this TUI.
+        # FULL_ADMIN and SHARING_ADMIN include all the READ roles of READONLY_ADMIN.
+        # The menu does not support a user with only granular roles, such as an API
+        # key with one write role.
         required = {"FULL_ADMIN", "SHARING_ADMIN", "READONLY_ADMIN"}
         roles = self.me.get("privilege", {}).get("roles", set())
         if not (roles & required):

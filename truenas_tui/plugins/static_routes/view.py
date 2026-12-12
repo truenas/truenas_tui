@@ -84,7 +84,6 @@ class StaticRoutesPlugin(BasePlugin):
         if not routes:
             put(stdscr, 2, 4, "No static routes configured.")
         else:
-            # Header row
             hdr = f"  {'Destination':<22}  {'Gateway':<20}  Description"
             put(stdscr, 1, 0, hdr[:sw], curses.A_BOLD)
             rows = max(1, sh - 4)

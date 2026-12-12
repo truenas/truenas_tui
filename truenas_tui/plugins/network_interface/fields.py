@@ -219,7 +219,7 @@ def build_edit_fields(
         ),
     ]
 
-    # DHCP / IPv6 auto: only when NOT HA-licensed (mirrors midcli)
+    # As in midcli, an HA-licensed system cannot use DHCP or IPv6 auto.
     if not failover_licensed:
         fields += [
             BoolField(
@@ -414,7 +414,6 @@ def collect_payload(
     if "description" in result:
         payload["description"] = result["description"]
 
-    # DHCP / IPv6 auto are forced off on HA systems
     if failover_licensed:
         payload["ipv4_dhcp"] = payload["ipv6_auto"] = False
     else:

@@ -1,3 +1,12 @@
+truenas-tui (1.0.6-0~truenas+1) electriceel-truenas-unstable; urgency=medium
+
+  * Use the shared list helpers in select_dialog and the list editor.
+  * Export colors from truenas_tui.tui.
+  * Do not patch curs_set and color_pair in the tests.
+  * Make the comments obey the AGENTS.md writing rules.
+
+ -- caleb <yocalebo@gmail.com>  Sat, 12 Dec 2026 00:00:00 +0000
+
 truenas-tui (1.0.5-0~truenas+1) electriceel-truenas-unstable; urgency=medium
 
   * Persist network changes only while their rollback waits.

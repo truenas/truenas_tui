@@ -120,7 +120,7 @@ class TestExitPaths:
             child.close(force=True)
 
     def test_ctrl_d_exits_cleanly(self):
-        """Covered by test_expect_compat.py; included here for completeness."""
+        """test_expect_compat.py also tests this."""
         child = spawn_mock(menu=True)
         try:
             boot_legacy(child)
@@ -185,7 +185,7 @@ class TestArrowKeyNavigation:
 
 class TestRefreshKey:
     def test_r_key_does_not_crash(self):
-        """'r' triggers a sysinfo refresh; TUI must stay alive afterwards."""
+        """The TUI stays alive after 'r' refreshes the system information."""
         child = spawn_mock(menu=True)
         try:
             boot_legacy(child)
@@ -198,7 +198,7 @@ class TestRefreshKey:
 
 class TestEscKey:
     def test_esc_from_plugin_returns_to_menu(self):
-        """Open a plugin that returns on 'q' (StaticRoutes); verify menu reappears."""
+        """The menu shows again after 'q' closes StaticRoutes."""
         child = spawn_mock(menu=True)
         try:
             boot_legacy(child)

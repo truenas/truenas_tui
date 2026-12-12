@@ -64,7 +64,7 @@ class TuiSettingsPlugin(BasePlugin):
             error_dialog(stdscr, e)
             return
 
-        # Session prefs and side effects only after successful persist
+        # Change the session only after middleware saved the preferences.
         session.tui_prefs = new_prefs
         if new_prefs.theme != p.theme:
             init_colors(new_prefs.theme)

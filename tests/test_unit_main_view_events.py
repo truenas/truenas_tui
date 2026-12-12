@@ -16,7 +16,7 @@ from truenas_tui.tui.main_view import MainView
 
 @pytest.fixture(autouse=True)
 def patch_curses_acs(monkeypatch):
-    """curses.ACS_* constants are only available after curses.initscr(); mock them."""
+    """Mock the curses.ACS_* constants, which exist only after curses.initscr()."""
     monkeypatch.setattr(curses, "ACS_VLINE", 0, raising=False)
 
 
