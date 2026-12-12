@@ -3,10 +3,13 @@ import curses
 import signal
 from types import FrameType
 
+from . import colors
+
 __all__ = (
     "CTRL_D",
     "ENTER_KEYS",
     "HardExit",
+    "colors",
     "edit_buffer",
     "format_error",
     "list_key",
