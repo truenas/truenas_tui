@@ -1,3 +1,9 @@
+truenas-tui (1.0.8-0~truenas+1) electriceel-truenas-unstable; urgency=medium
+
+  * Offer only the LAG protocols that middleware accepts.
+
+ -- caleb <yocalebo@gmail.com>  Sat, 12 Dec 2026 00:00:00 +0000
+
 truenas-tui (1.0.7-0~truenas+1) electriceel-truenas-unstable; urgency=medium
 
   * Show only ASCII text in the menu.
