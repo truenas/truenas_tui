@@ -1,3 +1,9 @@
+truenas-tui (1.0.18-0~truenas+1) electriceel-truenas-unstable; urgency=medium
+
+  * Show truenas_tui as the process name in ps and top.
+
+ -- caleb <yocalebo@gmail.com>  Sat, 12 Dec 2026 00:00:00 +0000
+
 truenas-tui (1.0.17-0~truenas+1) electriceel-truenas-unstable; urgency=medium
 
   * Do not send a call again after the connection is lost.
