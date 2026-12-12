@@ -136,6 +136,27 @@ class TestPasswordPluginChangePassword:
         (args, _) = recording_session.called_with("auth.twofactor.update")[0]
         assert args[0] == {"enabled": False}
 
+    def test_password_change_is_reported_when_twofactor_stays_on(
+        self, recording_session, stdscr
+    ):
+        """Middleware refuses to disable 2FA in STIG mode."""
+        call = recording_session.call
+
+        def refuse_twofactor(method, *args, **kwargs):
+            if method == "auth.twofactor.update":
+                raise ValueError("Two factor authentication may not be disabled")
+            return call(method, *args, **kwargs)
+
+        with (
+            password_flow(select=0, inputs=["s3cur3pass", "s3cur3pass"]),
+            patch.object(recording_session, "call", side_effect=refuse_twofactor),
+            patch(f"{PW}.error_dialog") as error_dialog,
+        ):
+            PasswordPlugin().run(stdscr, recording_session)
+
+        prefix = error_dialog.call_args.args[2]
+        assert prefix.startswith("Password for admin changed")
+
     def test_cancel_admin_select_no_update(self, recording_session, stdscr):
         with password_flow(select=None, inputs=[]):
             PasswordPlugin().run(stdscr, recording_session)
