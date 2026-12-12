@@ -5,6 +5,8 @@ Tests the Config class in truenas_tui.config without network or curses.
 All tests use tmp_path (pytest built-in) to create real temp config files.
 """
 
+from pathlib import Path
+
 from truenas_tui.config import Config
 
 
@@ -139,3 +141,11 @@ def test_get_api_key_strips_surrounding_whitespace(tmp_path):
     key_file.chmod(0o600)
     p = conf(tmp_path, f"[truenas]\napi_key_path = {key_file}\n")
     assert Config(p).get_api_key() == "secret-key"
+
+
+def test_readme_example_parses(tmp_path):
+    readme = (Path(__file__).parent.parent / "README.md").read_text()
+    example = readme.split("```ini\n")[1].split("```")[0]
+    c = Config(conf(tmp_path, example))
+    assert c.server == "truenas.example.com"
+    assert c.verify_ssl is True
