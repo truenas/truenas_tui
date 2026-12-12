@@ -6,6 +6,7 @@ import contextlib
 import os
 import pwd
 import signal
+import subprocess
 import sys
 
 from truenas_tui.session import Session
@@ -73,11 +74,15 @@ def spawn_shell() -> None:
             os.chdir(user.pw_dir)  # getty starts the menu in /.
     if shell not in SAFE_SHELLS:
         shell = "/usr/bin/zsh"
-    os.system(shell)
+    # Python ignores SIGPIPE, and exec keeps an ignored signal. subprocess gives
+    # the shell the default action again, so that a pipe into head does not fail.
+    subprocess.run([shell])
 
 
 def switch_to_login() -> None:
     """Replace this process with a login prompt on the same terminal."""
+    for signum in (signal.SIGPIPE, signal.SIGXFSZ):
+        signal.signal(signum, signal.SIG_DFL)
     try:
         terminal = os.path.relpath(os.ttyname(sys.stdout.fileno()), "/dev")
     except OSError:
