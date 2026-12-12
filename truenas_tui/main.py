@@ -239,9 +239,7 @@ def main(argv: list[str] | None = None) -> None:
                 sys.exit(1)  # Ctrl+D exits, as in midcli.
             console.spawn_shell()
             return
-        if not isinstance(e, FileNotFoundError):
-            print(f"Failed to connect to TrueNAS: {e}", file=sys.stderr)
-        elif config.server is None:
+        if isinstance(e, FileNotFoundError) and config.server is None:
             print(
                 "Error: cannot find the local TrueNAS middleware socket.\n"
                 "\n"
@@ -260,10 +258,7 @@ def main(argv: list[str] | None = None) -> None:
                 file=sys.stderr,
             )
         else:
-            print(
-                f"Failed to connect to {config.server}: connection refused.",
-                file=sys.stderr,
-            )
+            print(f"Failed to connect to TrueNAS: {e}", file=sys.stderr)
         sys.exit(1)
 
     if main_console:

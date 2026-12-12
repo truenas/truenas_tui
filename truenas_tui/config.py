@@ -53,8 +53,13 @@ class Config:
         if not path:
             return None
         self.check_key_permissions(path)
-        with open(path) as f:
-            return f.read().strip()
+        try:
+            with open(path) as f:
+                return f.read().strip()
+        except OSError as e:
+            raise ValueError(
+                f"Cannot read the API key file {path}: {e.strerror}"
+            ) from e
 
     @staticmethod
     def check_key_permissions(path: str) -> None:
@@ -62,7 +67,7 @@ class Config:
         try:
             mode = os.stat(path).st_mode
         except OSError:
-            return  # will surface as FileNotFoundError on open()
+            return  # get_api_key() reports the error.
         if mode & (stat.S_IRWXG | stat.S_IRWXO):
             print(
                 f"WARNING: API key file {path!r} has loose permissions "
