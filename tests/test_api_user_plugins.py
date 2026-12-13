@@ -69,20 +69,17 @@ class TestOnetimePasswordPlugin:
 
 
 @contextlib.contextmanager
-def password_flow(select, inputs, twofactor=True):
+def password_flow(select, inputs):
     """Patch the dialogs PasswordPlugin drives: selection, then password entry.
 
     Password prompts and their validation dialogs run inside
     dialogs.new_password_dialog, so they are patched in the dialogs module.
-    The answer to the two-factor question defaults to yes, which is the
-    behaviour these tests were written against.
     """
     with (
         patch(f"{PW}.select_dialog", return_value=select),
         patch(f"{DLG}.input_dialog", side_effect=inputs),
         patch(f"{DLG}.message_dialog"),
         patch(f"{PW}.message_dialog"),
-        patch(f"{PW}.confirm_dialog", return_value=twofactor),
     ):
         yield
 
@@ -269,48 +266,11 @@ class TestPasswordPluginSetupAdministrator:
 MA = "truenas_tui.plugins.my_account.view"
 
 
-class TestTwoFactorIsNotDisabledWithoutAnAnswer:
+class TestTwoFactorDescriptions:
     """
-    The password change turns two-factor authentication off for every user, and
-    the menu has no way to turn it on again.
+    The password change turns two-factor authentication off for every user, so
+    that an administrator who is locked out can log in again, as in midcli.
     """
-
-    def test_the_question_names_what_it_turns_off(self, recording_session, stdscr):
-        with password_flow(select=0, inputs=["Sup3rSecret!", "Sup3rSecret!"]):
-            with patch(f"{PW}.confirm_dialog", return_value=True) as confirm:
-                PasswordPlugin().change_password(stdscr, recording_session)
-        message = confirm.call_args[0][2]
-        assert "every user" in message
-        assert "cannot turn it on again" in message
-
-    def test_no_keeps_two_factor_authentication(self, recording_session, stdscr):
-        with password_flow(
-            select=0, inputs=["Sup3rSecret!", "Sup3rSecret!"], twofactor=False
-        ):
-            PasswordPlugin().change_password(stdscr, recording_session)
-        assert recording_session.was_called("user.update")
-        assert not recording_session.was_called("auth.twofactor.update")
-
-    def test_yes_turns_it_off(self, recording_session, stdscr):
-        with password_flow(
-            select=0, inputs=["Sup3rSecret!", "Sup3rSecret!"], twofactor=True
-        ):
-            PasswordPlugin().change_password(stdscr, recording_session)
-        (args, _) = recording_session.called_with("auth.twofactor.update")[0]
-        assert args[0] == {"enabled": False}
-
-    def test_the_password_change_is_reported_either_way(
-        self, recording_session, stdscr
-    ):
-        for answer, expected in ((False, "unchanged"), (True, "disabled for all")):
-            with password_flow(
-                select=0, inputs=["Sup3rSecret!", "Sup3rSecret!"], twofactor=answer
-            ):
-                with patch(f"{PW}.message_dialog") as said:
-                    PasswordPlugin().change_password(stdscr, recording_session)
-            body = said.call_args[0][2]
-            assert "changed" in body
-            assert expected in body
 
     def test_setting_up_the_first_administrator_says_it_leaves_2fa_alone(self):
         """That path calls user.setup_local_administrator, which does not touch it."""
