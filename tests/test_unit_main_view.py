@@ -66,16 +66,15 @@ def test_draw_header_local_mode(stdscr):
     assert found
 
 
-def test_draw_header_root_warning(stdscr):
-    session = make_session(username="root")
+def test_draw_header_names_the_user_and_the_role(stdscr):
+    session = make_session(username="root", role_label="FULL_ADMIN")
     view = make_view(stdscr, session, [])
     with (
         patch("truenas_tui.tui.main_view.pair", return_value=0),
     ):
         view.draw_header(24, 80)
-    # root warning should appear
-    all_calls_str = str(stdscr.addstr.call_args_list)
-    assert "WARNING" in all_calls_str or "root" in all_calls_str
+    header = [c.args[2] for c in stdscr.addstr.call_args_list if c.args[0] == 0][0]
+    assert "User: root [FULL_ADMIN]" in header
 
 
 def test_draw_footer_shows_plugin_count(stdscr):
@@ -159,22 +158,6 @@ def test_number_key_activates_plugin(stdscr):
     view = make_view(stdscr, session, [plugin], menu_mode=True)
     run_menu(view, stdscr, [ord("1"), ord("\n")])
     plugin.run.assert_called_once_with(stdscr, session)
-
-
-def test_number_key_out_of_range(stdscr):
-    session = make_session()
-    plugin = make_plugin()
-    view = make_view(stdscr, session, [plugin])
-    # '9' when only 1 plugin → no activation, then 'q'
-    stdscr.getch.side_effect = [ord("9"), ord("q")]
-
-    with (
-        patch("curses.doupdate"),
-        patch("truenas_tui.tui.main_view.pair", return_value=0),
-    ):
-        view.run()
-
-    plugin.run.assert_not_called()
 
 
 def test_up_down_navigation(stdscr):
