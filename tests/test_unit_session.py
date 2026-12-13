@@ -170,6 +170,19 @@ def test_connect_remote_creates_client():
     mock_client.login_with_api_key.assert_called_once_with("admin", "test-api-key")
 
 
+def test_connect_closes_the_client_when_the_metadata_fails():
+    """main.connect() tries again five times, and each attempt opens a client."""
+    session = Session(LocalConfig())
+    client = MagicMock()
+    client.call.side_effect = TimeoutError("middleware is still starting")
+    with patch("truenas_tui.session.Client", return_value=client):
+        with pytest.raises(TimeoutError):
+            session.connect()
+
+    client.__exit__.assert_called_once_with(None, None, None)
+    assert session._client is None
+
+
 def test_connect_local_creates_client():
     cfg = LocalConfig()
     session = Session(cfg)
