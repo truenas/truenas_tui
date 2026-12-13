@@ -3,6 +3,7 @@ The system information table in the right pane of the main view.
 """
 
 import curses
+import textwrap
 from typing import Any
 
 from . import colors, put
@@ -63,6 +64,7 @@ def draw_system_info(
 
     label_w = max(len(label) for label, _ in rows) + 1
 
+    value_w = max(1, content_w - label_w - 1)
     row_y = top + 1
     for label, value in rows:
         if row_y > bottom:
@@ -71,8 +73,13 @@ def draw_system_info(
             row_y += 1
             continue
         put(stdscr, row_y, col, f"{label:<{label_w}}", curses.A_BOLD)
-        put(stdscr, row_y, col + label_w + 1, value[: content_w - label_w - 1])
-        row_y += 1
+        # A value that does not fit goes on the rows below it, because the core
+        # counts and a long serial number are off the end of a narrow pane.
+        for part in textwrap.wrap(value, value_w) or [""]:
+            if row_y > bottom:
+                break
+            put(stdscr, row_y, col + label_w + 1, part)
+            row_y += 1
 
     hint = f"Refreshes every {INFO_REFRESH_SECS}s"
     if row_y + 1 <= bottom:

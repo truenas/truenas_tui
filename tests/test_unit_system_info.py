@@ -44,3 +44,26 @@ def test_fmt_load_empty():
     # Should not raise with empty list (slices to empty)
     result = fmt_load([])
     assert result == ""
+
+
+def test_the_core_counts_show_in_the_narrow_pane_of_the_legacy_menu():
+    """The legacy divider leaves 23 columns, and the CPU row promises the counts."""
+    stdscr = MagicMock()
+    si = {
+        "model": "Intel(R) Xeon(R) E-2136",
+        "physical_cores": 6,
+        "cores": 12,
+    }
+    with patch("truenas_tui.tui.system_info.pair", return_value=0):
+        draw_system_info(stdscr, si, 2, 22, 41, 80)
+    shown = "".join(c.args[2] for c in stdscr.addstr.call_args_list)
+    assert "6 cores" in shown
+    assert "12 threads" in shown
+
+
+def test_a_value_that_does_not_fit_stays_inside_the_pane():
+    stdscr = MagicMock()
+    with patch("truenas_tui.tui.system_info.pair", return_value=0):
+        draw_system_info(stdscr, {"timezone": "A" * 200}, 2, 22, 41, 80)
+    widths = [len(c.args[2]) for c in stdscr.addstr.call_args_list]
+    assert max(widths) <= 80 - 41 - 2
