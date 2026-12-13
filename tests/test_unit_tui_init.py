@@ -1,11 +1,18 @@
 """Unit tests for truenas_tui/tui/__init__.py — format_error() and HardExit."""
 
+import curses
 import errno
 
 import pytest
 from truenas_api_client.exc import ValidationErrors
 
-from truenas_tui.tui import HardExit, format_error, scroll_top, set_cursor
+from truenas_tui.tui import (
+    HardExit,
+    edit_buffer,
+    format_error,
+    scroll_top,
+    set_cursor,
+)
 
 
 def test_format_error_single_line():
@@ -98,3 +105,11 @@ def test_scroll_top_keeps_the_selection_on_the_screen():
     assert scroll_top(0, 25, 10) == 16  # Down past the last row
     assert scroll_top(16, 20, 10) == 16  # Up inside the screen
     assert scroll_top(16, 3, 10) == 3  # Up past the first row
+
+
+def test_edit_buffer_takes_both_backspace_bytes():
+    """A serial terminal sends 8 or 127 for Backspace, and vt220 sends 127."""
+    for key in (8, 127, curses.KEY_BACKSPACE):
+        buf = list("abc")
+        assert edit_buffer(buf, 3, key) == 2
+        assert buf == list("ab")

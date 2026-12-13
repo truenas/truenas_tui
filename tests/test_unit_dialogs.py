@@ -406,3 +406,15 @@ def test_dialog_button_follows_theme(stdscr, mock_win, monkeypatch):
             button_calls.append(c)
     assert len(button_calls) == 1
     assert button_calls[0].args[3] & curses.A_REVERSE
+
+
+def test_input_dialog_hides_a_secret_as_it_is_typed(stdscr, mock_win):
+    """A password typed on a console must not reach the screen in clear."""
+    mock_win.get_wch.side_effect = ["h", "u", "n", ord("\n")]
+    with patch("curses.newwin", return_value=mock_win):
+        result = input_dialog(stdscr, "Password", "New password:", secret=True)
+
+    assert result == "hun"
+    texts = [c.args[2] for c in mock_win.addstr.call_args_list if len(c.args) > 2]
+    assert any(t.startswith("***") for t in texts)
+    assert not any("hun" in t for t in texts)
