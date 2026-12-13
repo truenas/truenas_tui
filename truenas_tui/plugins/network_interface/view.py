@@ -16,6 +16,8 @@ API:
   interface.checkin                        → persist applied changes permanently
   interface.checkin_waiting                → seconds left before rollback (or None)
   interface.has_pending_changes            → bool
+  interface.network_config_to_be_removed   → the fields a commit takes away
+  network.configuration.config             → the live values of those fields
   interface.bridge_members_choices <name>  → dict of valid bridge member names
   interface.lag_ports_choices <name>       → dict of valid LAG port names
   interface.vlan_parent_interface_choices  → dict of valid VLAN parent names
@@ -170,7 +172,42 @@ class NetworkInterfacePlugin(BasePlugin):
         stdscr.refresh()
         return top
 
+    def confirm_loss(self, stdscr: curses.window, session: Session) -> bool:
+        """
+        Ask about the settings that applying the changes takes away.
+
+        A system that still runs DHCP holds a default route and nameservers that
+        the database does not, and interface.commit removes them. The web UI asks
+        this question with the same call, and the check is advisory, so a failure
+        to make it does not stop the commit.
+        """
+        try:
+            if not session.call("interface.has_pending_changes"):
+                return True
+            fields = session.call("interface.network_config_to_be_removed")
+        except Exception:
+            return True
+        if not fields:
+            return True
+        try:
+            state = session.call("network.configuration.config").get("state", {})
+        except Exception:
+            state = {}
+        lines = ["Applying the changes takes these away:", ""]
+        for field in fields:
+            lines.append(f"  {field}  {state.get(field) or ''}")
+        lines += ["", "Set them again in Network settings afterwards."]
+        return confirm_dialog(
+            stdscr,
+            "Settings will be removed",
+            "\n".join(lines),
+            yes_label="Apply",
+            no_label="Cancel",
+        )
+
     def apply_changes(self, stdscr: curses.window, session: Session) -> None:
+        if not self.confirm_loss(stdscr, session):
+            return
         try:
             session.call("interface.commit")
             message_dialog(
@@ -285,17 +322,23 @@ class NetworkInterfacePlugin(BasePlugin):
         if fields is None:
             return
 
+        created = {"name": iface_name}
+
         def save(result: dict[str, Any]) -> None:
+            name = result["name"].strip()
+            if not name:
+                raise ValueError("Interface name is required.")
             payload = collect_payload(result, new_iface, failover_licensed)
             payload["type"] = iface_type
-            payload["name"] = iface_name
+            payload["name"] = name
             session.call("interface.create", payload)
+            created["name"] = name
 
         if run_until_saved(Form(stdscr, "New Interface - Step 2", fields), save):
             message_dialog(
                 stdscr,
                 "Created",
                 "Interface {name} created.\nUse [a] from the list to apply changes.".format(
-                    name=iface_name
+                    name=created["name"]
                 ),
             )

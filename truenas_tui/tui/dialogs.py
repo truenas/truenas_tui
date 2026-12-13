@@ -7,7 +7,9 @@ They save/restore the underlying screen content automatically.
 
 from collections.abc import Sequence
 import curses
+import math
 import textwrap
+import time
 
 from . import (
     CTRL_D,
@@ -110,8 +112,12 @@ def message_dialog(
 
     set_cursor(0)
     win.timeout(1000 if timeout_secs else -1)  # tick once a second for the countdown
-    remaining = timeout_secs
+    # A key that is not a dismiss key ends the wait of getch(), so the time that is
+    # left comes from the clock rather than from the number of ticks. Without that,
+    # a key that repeats faster than once a second keeps the dialog on the screen.
+    end = time.monotonic() + timeout_secs
     while True:
+        remaining = max(0, math.ceil(end - time.monotonic()))
         button = f"[ OK ({remaining}s) ]" if timeout_secs else "[ OK ]"
         put(win, height - 2, 1, " " * inner_w)
         put(
@@ -128,10 +134,8 @@ def message_dialog(
             raise HardExit()
         if key in DISMISS_KEYS:
             break
-        if key == -1:  # timeout tick
-            remaining -= 1
-            if remaining <= 0:
-                break
+        if timeout_secs and time.monotonic() >= end:
+            break
 
     restore_screen(stdscr)
     set_cursor(1)
@@ -153,12 +157,22 @@ def confirm_dialog(
     Show a Yes/No confirmation dialog.
     Returns True if user chose Yes, False otherwise.
     Left, Right, y and n change the selection. Enter confirms it.
+
+    No is selected first, because the answer a caller acts on is the dangerous
+    one and Enter takes the selection. Left picks Yes and Right picks No, which
+    is the side each button is drawn on.
     """
-    lines = message.splitlines()
+    sh, sw = stdscr.getmaxyx()
+    # Wrap the long lines, as message_dialog does. A reason that the operator
+    # types has no length limit, and the tail of it is where the detail is.
+    lines: list[str] = []
+    for line in message.splitlines():
+        lines.extend(textwrap.wrap(line, max(1, sw - 4)) or [""])
+    del lines[max(1, sh - 5) :]
     btn_row = f"[ {yes_label} ]   [ {no_label} ]"
     longest = max(map(len, lines), default=0)
     width = max(len(btn_row) + 4, longest + 4, len(title) + 4)
-    width = min(width, stdscr.getmaxyx()[1] - 2)
+    width = min(width, sw - 2)
     height = len(lines) + 5
 
     win = center_win(stdscr, height, width)
@@ -168,7 +182,7 @@ def confirm_dialog(
     for i, line in enumerate(lines):
         put(win, 1 + i, 1, line[:inner_w])
 
-    choice = 0  # 0 = Yes, 1 = No
+    choice = 1  # 0 = Yes, 1 = No
     set_cursor(0)
 
     while True:
@@ -185,7 +199,14 @@ def confirm_dialog(
         key = win.getch()
         if key == CTRL_D:
             raise HardExit()
-        if key in (curses.KEY_LEFT, curses.KEY_RIGHT, ord("\t")):
+        # Yes is drawn to the left of No, so each arrow picks the button on its
+        # own side rather than moving to the other one. A toggle would make a
+        # stray or repeated arrow answer by the parity of the presses.
+        if key == curses.KEY_LEFT:
+            choice = 0
+        elif key == curses.KEY_RIGHT:
+            choice = 1
+        elif key == ord("\t"):
             choice = 1 - choice
         elif key in (ord("y"), ord("Y")):
             choice = 0

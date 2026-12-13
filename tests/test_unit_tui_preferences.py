@@ -67,3 +67,9 @@ def test_from_dict_ignores_unknown_keys():
 
 def test_from_dict_empty_dict():
     assert TuiPreferences.from_dict({}) == TuiPreferences()
+
+
+def test_from_dict_takes_a_value_that_is_not_a_dict():
+    """auth.set_attribute takes any JSON, so the stored value can be anything."""
+    for value in ("dark", ["dark"], 7, True):
+        assert TuiPreferences.from_dict(value) == TuiPreferences()

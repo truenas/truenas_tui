@@ -50,9 +50,26 @@ class NetworkSettingsPlugin(BasePlugin):
             error_dialog(stdscr, e)
             return
 
+        # The database holds nothing for a gateway or a nameserver that DHCP set,
+        # and middleware reports what is in use under "state", so an empty row
+        # says nothing without it.
+        state = cfg.get("state") or {}
         fields = []
         for key, label in FIELDS:
-            fields.append(FormField(key=key, label=label, value=cfg.get(key, "")))
+            value = cfg.get(key, "")
+            live = state.get(key, "")
+            fields.append(
+                FormField(
+                    key=key,
+                    label=label,
+                    value=value,
+                    help_text=(
+                        f"Now {live}, which DHCP set and the database does not hold"
+                        if live and not value
+                        else ""
+                    ),
+                )
+            )
 
         form = Form(stdscr, "Network Configuration", fields)
         if run_until_saved(

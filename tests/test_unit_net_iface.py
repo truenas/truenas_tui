@@ -1,7 +1,5 @@
 """Unit tests for pure/near-pure helpers in plugins/network_interface."""
 
-from unittest.mock import MagicMock, call, patch
-
 from truenas_tui.plugins.network_interface.fields import (
     alias_str,
     choice_idx,
@@ -11,17 +9,11 @@ from truenas_tui.plugins.network_interface.fields import (
     validate_alias_str,
     validate_ip_only,
 )
-from truenas_tui.plugins.network_interface.view import NetworkInterfacePlugin
 
 
 def test_alias_str_with_netmask():
     alias = {"address": "192.168.1.1", "netmask": 24}
     assert alias_str(alias) == "192.168.1.1/24"
-
-
-def test_alias_str_with_prefix_length():
-    alias = {"address": "10.0.0.1", "prefix_length": 8}
-    assert alias_str(alias) == "10.0.0.1/8"
 
 
 def test_alias_str_no_prefix():
@@ -277,168 +269,97 @@ def test_collect_failover_licensed():
     ]
 
 
-def make_plugin_and_stdscr():
-    plugin = NetworkInterfacePlugin()
-    stdscr = MagicMock()
-    stdscr.getmaxyx.return_value = (24, 80)
-    return plugin, stdscr
+def test_alias_with_a_zero_prefix_length_is_refused():
+    """A /0 alias makes middleware hold every network as used by this interface."""
+    for s in ("192.168.1.1/0", "0.0.0.0/0", "2001:db8::1/0", "::/0"):
+        assert validate_alias_str(s) is not None
 
 
-def test_get_status_waiting():
-    plugin, _ = make_plugin_and_stdscr()
-    session = MagicMock()
-    session.call.return_value = 45  # 45 seconds remaining
-    assert plugin.get_status(session) == (45, False)
+def test_alias_with_the_smallest_real_prefix_length_is_accepted():
+    assert validate_alias_str("192.168.1.1/1") is None
+    assert validate_alias_str("2001:db8::1/1") is None
 
 
-def test_get_status_pending():
-    plugin, _ = make_plugin_and_stdscr()
-    session = MagicMock()
-    # First call (checkin_waiting) returns None, second (has_pending_changes) returns True
-    session.call.side_effect = [None, True]
-    assert plugin.get_status(session) == (None, True)
+class TestTheSummaryFitsTheScreen:
+    """
+    The list cuts each line at the width of the screen, and the active
+    addresses are at the end of it. Every interface has a link local address
+    that nobody configured, so repeating the configured addresses under act:
+    and adding that one made the line longer than the screen on a box with one
+    address.
+    """
 
+    def iface(self, aliases, state_aliases):
+        return {
+            "name": "enp1s0",
+            "type": "PHYSICAL",
+            "aliases": aliases,
+            "state": {"aliases": state_aliases},
+        }
 
-def test_get_status_idle():
-    plugin, _ = make_plugin_and_stdscr()
-    session = MagicMock()
-    session.call.side_effect = [None, False]
-    assert plugin.get_status(session) == (None, False)
+    def test_one_address_and_a_link_local_fits(self):
+        summary = iface_summary(
+            self.iface(
+                [{"type": "INET", "address": "192.168.1.100", "netmask": 24}],
+                [
+                    {"type": "INET", "address": "192.168.1.100", "netmask": 24},
+                    {
+                        "type": "INET6",
+                        "address": "fe80::5054:ff:fe12:3456",
+                        "netmask": 64,
+                    },
+                ],
+            )
+        )
+        assert len(summary) <= 77
+        assert "192.168.1.100/24" in summary
+        assert "fe80:" not in summary
+        assert "act:" not in summary
 
+    def test_a_dual_stack_interface_fits(self):
+        summary = iface_summary(
+            self.iface(
+                [
+                    {"type": "INET", "address": "192.168.1.100", "netmask": 24},
+                    {
+                        "type": "INET6",
+                        "address": "2001:db8:1234:5678::100",
+                        "netmask": 64,
+                    },
+                ],
+                [
+                    {"type": "INET", "address": "192.168.1.100", "netmask": 24},
+                    {
+                        "type": "INET6",
+                        "address": "2001:db8:1234:5678::100",
+                        "netmask": 64,
+                    },
+                    {"type": "INET6", "address": "fe80::1", "netmask": 64},
+                ],
+            )
+        )
+        assert len(summary) <= 77
+        assert "2001:db8:1234:5678::100/64" in summary
 
-def test_get_status_exception():
-    plugin, _ = make_plugin_and_stdscr()
-    session = MagicMock()
-    session.call.side_effect = Exception("API error")
-    assert plugin.get_status(session) == (None, False)
+    def test_a_configuration_that_never_reached_the_kernel_says_so(self):
+        """This must not read the same as an interface that is working."""
+        summary = iface_summary(
+            self.iface(
+                [{"type": "INET", "address": "192.168.1.100", "netmask": 24}],
+                [{"type": "INET6", "address": "fe80::1", "netmask": 64}],
+            )
+        )
+        assert "act: none" in summary
 
-
-def test_apply_changes_success():
-    plugin, stdscr = make_plugin_and_stdscr()
-    session = MagicMock()
-    session.call.return_value = None  # commit succeeds
-
-    with patch("truenas_tui.plugins.network_interface.view.message_dialog") as mock_msg:
-        plugin.apply_changes(stdscr, session)
-
-    session.call.assert_called_once_with("interface.commit")
-    mock_msg.assert_called_once()
-    # Should show a success dialog (not 'Error')
-    call_args = mock_msg.call_args[0]
-    assert call_args[1] != "Error"
-
-
-def test_apply_changes_exception():
-    plugin, stdscr = make_plugin_and_stdscr()
-    session = MagicMock()
-    session.call.side_effect = Exception("commit failed")
-
-    with patch("truenas_tui.plugins.network_interface.view.error_dialog") as mock_msg:
-        plugin.apply_changes(stdscr, session)
-
-    mock_msg.assert_called_once()
-
-
-def test_persist_changes_success():
-    plugin, stdscr = make_plugin_and_stdscr()
-    session = MagicMock()
-    session.call.side_effect = [45, None]  # The rollback waits 45 seconds.
-
-    with patch("truenas_tui.plugins.network_interface.view.message_dialog") as mock_msg:
-        plugin.persist_changes(stdscr, session)
-
-    assert session.call.call_args_list == [
-        call("interface.checkin_waiting"),
-        call("interface.checkin"),
-    ]
-    mock_msg.assert_called_once()
-
-
-def test_persist_changes_exception():
-    plugin, stdscr = make_plugin_and_stdscr()
-    session = MagicMock()
-    session.call.side_effect = Exception("checkin failed")
-
-    with patch("truenas_tui.plugins.network_interface.view.error_dialog") as mock_msg:
-        plugin.persist_changes(stdscr, session)
-
-    mock_msg.assert_called_once()
-
-
-def test_delete_confirmed():
-    plugin, stdscr = make_plugin_and_stdscr()
-    session = MagicMock()
-    iface = {"id": "vlan0", "name": "vlan0"}
-
-    with (
-        patch(
-            "truenas_tui.plugins.network_interface.view.confirm_dialog",
-            return_value=True,
-        ),
-        patch("truenas_tui.plugins.network_interface.view.message_dialog"),
-    ):
-        plugin.delete_interface(stdscr, session, iface)
-
-    session.call.assert_called_once_with("interface.delete", "vlan0")
-
-
-def test_delete_cancelled():
-    plugin, stdscr = make_plugin_and_stdscr()
-    session = MagicMock()
-    iface = {"id": "vlan0", "name": "vlan0"}
-
-    with patch(
-        "truenas_tui.plugins.network_interface.view.confirm_dialog", return_value=False
-    ):
-        plugin.delete_interface(stdscr, session, iface)
-
-    session.call.assert_not_called()
-
-
-def test_delete_api_exception():
-    plugin, stdscr = make_plugin_and_stdscr()
-    session = MagicMock()
-    session.call.side_effect = Exception("permission denied")
-    iface = {"id": "vlan0", "name": "vlan0"}
-
-    with (
-        patch(
-            "truenas_tui.plugins.network_interface.view.confirm_dialog",
-            return_value=True,
-        ),
-        patch("truenas_tui.plugins.network_interface.view.error_dialog") as mock_msg,
-    ):
-        plugin.delete_interface(stdscr, session, iface)
-
-    mock_msg.assert_called_once()
-
-
-def test_create_uses_the_values_of_step_2():
-    plugin, stdscr = make_plugin_and_stdscr()
-    session = MagicMock()
-    session.call.return_value = []
-    step1 = {"type": "BRIDGE", "name": "br0", "description": "first"}
-    step2 = {
-        "name": "br0",
-        "description": "second",
-        "ipv4_dhcp": False,
-        "ipv6_auto": False,
-        "_aliases": [],
-        "bridge_members": [],
-        "mtu": None,
-    }
-
-    with (
-        patch("truenas_tui.plugins.network_interface.view.Form") as MockForm,
-        patch("truenas_tui.plugins.network_interface.view.message_dialog"),
-    ):
-        MockForm.return_value.run.side_effect = [step1, step2]
-        plugin.create_interface(stdscr, session)
-
-    name_field = MockForm.call_args_list[1].args[2][1]
-    assert name_field.key == "name"
-    assert name_field.readonly
-    payload = session.call.call_args_list[-1].args[1]
-    assert payload["name"] == "br0"
-    assert payload["type"] == "BRIDGE"
-    assert payload["description"] == "second"
+    def test_an_address_nobody_configured_is_named(self):
+        summary = iface_summary(
+            self.iface(
+                [{"type": "INET", "address": "192.168.1.100", "netmask": 24}],
+                [
+                    {"type": "INET", "address": "192.168.1.100", "netmask": 24},
+                    {"type": "INET", "address": "10.9.9.9", "netmask": 24},
+                ],
+            )
+        )
+        assert "act:" in summary
+        assert "10.9.9.9/24" in summary

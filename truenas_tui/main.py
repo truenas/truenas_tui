@@ -5,7 +5,7 @@ Usage::
 
     truenas-tui [--config /path/to/config.conf] [--menu]
 
-The package also installs the midcli command names. `cli` is the same as
+The package also installs the `cli` and `cli_console` commands. `cli` is the same as
 `truenas-tui`. `cli_console` always starts in --menu mode.
 
 If --config is not specified the default path is used:
@@ -14,7 +14,7 @@ If --config is not specified the default path is used:
 If that file does not exist (or the [truenas] section has no 'server' key)
 the client will attempt a local AF_UNIX connection to the middleware socket.
 
---menu enables the legacy midcli-compatible numbered menu mode (type a number
+--menu enables the legacy numbered menu mode (type a number
 and Enter, footer "Enter an option from 1-N:").  Without --menu the cleaner
 default mode is used (arrow keys + Enter, no number labels).
 """
@@ -30,7 +30,7 @@ import time
 from truenas_api_client.exc import ClientException
 
 from . import console
-from .config import Config
+from .config import Config, ConfigError
 from .plugins.base import BasePlugin
 from .plugins.legacy_linux_shell.view import LinuxShellPlugin
 from .plugins.legacy_password.view import PasswordPlugin, SetupAdministratorPlugin
@@ -64,9 +64,9 @@ __all__ = (
 )
 
 
-# In --menu mode, the number of an item is its position in LEGACY_MENU, which has
-# the order of midcli --menu. TuiSettingsPlugin is in neither menu. In the default
-# mode, the 's' key opens it.
+# In --menu mode, the number of an item is its position in LEGACY_MENU, so do not
+# change the order. TuiSettingsPlugin is in neither menu. In the default mode, the
+# 's' key opens it.
 DEFAULT_MENU: tuple[type[BasePlugin], ...] = (
     NetworkPlugin,
     MyAccountPlugin,
@@ -90,7 +90,7 @@ def menu_plugins(session: Session, menu_mode: bool) -> list[BasePlugin]:
     Instantiate the menu for this mode, hiding LOCAL_ONLY items on remote sessions.
 
     When there is no local administrator, the legacy menu offers to set one up and
-    hides the one-time password, as midcli does.
+    hides the one-time password.
     """
     menu = LEGACY_MENU if menu_mode else DEFAULT_MENU
     if menu_mode and not has_local_administrator(session):
@@ -156,8 +156,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help="Legacy midcli-compatible numbered menu mode",
     )
-    # midcli flags. The tty1 getty service sends --pager. sshd calls a login shell
-    # with -c and the command.
+    # The tty1 getty service sends --pager, and sshd calls a login shell with -c and
+    # the command. The menu accepts both.
     parser.add_argument("--pager", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("-c", "--command", help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
@@ -198,7 +198,7 @@ def prepare_terminal() -> None:
 
 
 def connect(session: Session) -> None:
-    """Connect. While middleware starts, try again 5 times, 2 seconds apart, as midcli does."""
+    """Connect. While middleware starts, try again 5 times, 2 seconds apart."""
     for _ in range(5):
         try:
             session.connect()
@@ -223,17 +223,20 @@ def main(argv: list[str] | None = None) -> None:
         sys.exit("The menu needs a terminal. Use ssh -t.")
     prepare_terminal()
     main_console = console.is_main_console()
-    config = Config(args.config)
-    session = Session(config)
+    config: Config | None = None
 
     try:
+        config = Config(args.config)
+        session = Session(config)
         connect(session)
     except Exception as e:
         if main_console:
             # When middleware does not work, this shell is the only way in from the
             # console. When the shell exits, getty starts us again.
-            if isinstance(e, (FileNotFoundError, ConnectionRefusedError)):
-                reason = "middleware is not running"  # The words of midcli.
+            if isinstance(e, ConfigError):
+                reason = str(e)
+            elif isinstance(e, (FileNotFoundError, ConnectionRefusedError)):
+                reason = "middleware is not running"
             elif isinstance(e, TimeoutError):
                 reason = "middleware is not responding"
             else:
@@ -242,10 +245,16 @@ def main(argv: list[str] | None = None) -> None:
             try:
                 input()
             except EOFError:
-                sys.exit(1)  # Ctrl+D exits, as in midcli.
+                sys.exit(1)  # Ctrl+D exits.
             console.spawn_shell()
             return
-        if isinstance(e, FileNotFoundError) and config.server is None:
+        if isinstance(e, ConfigError):
+            print(str(e), file=sys.stderr)
+        elif (
+            isinstance(e, FileNotFoundError)
+            and config is not None
+            and config.server is None
+        ):
             print(
                 "Error: cannot find the local TrueNAS middleware socket.\n"
                 "\n"
@@ -292,7 +301,7 @@ def main_console() -> None:
     """
     Entry point for `cli_console`, which users can select as their login shell.
 
-    It always starts in --menu mode and ignores its arguments, as midcli does. When a
+    It always starts in --menu mode and ignores its arguments. When a
     user runs `ssh host command`, sshd calls the shell with `-c command`.
     """
     main(["--menu"])

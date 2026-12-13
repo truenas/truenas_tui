@@ -63,12 +63,16 @@ TYPE_KEYS = MappingProxyType(
 
 
 def alias_str(alias: dict[str, Any]) -> str:
-    """Format an alias dict into a human-readable CIDR string."""
+    """
+    Format an alias dict into a human-readable CIDR string.
+
+    The netmask is absent from the aliases of the interface state, where the API
+    declares it as not required.
+    """
     addr: str = alias.get("address", "")
     netmask = alias.get("netmask")
-    plen = netmask if netmask is not None else alias.get("prefix_length")
-    if plen is not None:
-        return f"{addr}/{plen}"
+    if netmask is not None:
+        return f"{addr}/{netmask}"
     return addr
 
 
@@ -85,16 +89,24 @@ def iface_summary(iface: dict[str, Any]) -> str:
             configured.append(alias_str(a))
     active = []
     for a in state_aliases:
-        if a.get("type") in ("INET", "INET6"):
-            active.append(alias_str(a))
+        if a.get("type") not in ("INET", "INET6"):
+            continue
+        # Every interface has a link local address that nobody configured, so
+        # naming it here would push the rest of the line off the screen.
+        if str(a.get("address", "")).lower().startswith("fe80:"):
+            continue
+        active.append(alias_str(a))
 
     parts = []
     if itype and itype not in ("PHYSICAL",):
         parts.append(f"[{itype}]")
     if configured:
         parts.append("cfg: " + ", ".join(configured))
-    if active:
-        parts.append("act: " + ", ".join(active))
+    # The active addresses are worth a column of their own only where they
+    # differ from the configured ones, which is the case the reader looks for.
+    # Repeating them is what made this line longer than the screen.
+    if sorted(active) != sorted(configured):
+        parts.append("act: " + (", ".join(active) if active else "none"))
     suffix = "  ".join(parts) if parts else "(no addresses)"
     return f"{name:<12}  {suffix}"
 
@@ -103,10 +115,17 @@ def validate_alias_str(s: str) -> str | None:
     """Return an error when s is not an address and a prefix length.  Used as ListField item_validator."""
     if "/" in s:
         try:
-            ipaddress.ip_interface(s)
-            return None
+            alias = ipaddress.ip_interface(s)
         except ValueError:
             pass
+        else:
+            if alias.network.prefixlen == 0:
+                # Middleware then holds the whole address space as used by this
+                # interface, and refuses every other address on every interface.
+                return "The prefix length of an alias must be 1 or more: {s}".format(
+                    s=s
+                )
+            return None
     return "Alias must be an address and a prefix length, such as 192.168.1.1/24: {s}".format(
         s=s
     )
@@ -212,7 +231,11 @@ def build_edit_fields(
             key="name",
             label="Name",
             value=iface.get("name", ""),
-            readonly=True,
+            # The menu does not offer a rename, although interface.update
+            # takes a new name. A new interface has no id yet and its name must
+            # stay editable, because middleware refuses a name that does not
+            # match the type and the form that opens again is this one.
+            readonly="id" in iface,
         ),
         FormField(
             key="description",
@@ -221,7 +244,7 @@ def build_edit_fields(
         ),
     ]
 
-    # As in midcli, an HA-licensed system cannot use DHCP or IPv6 auto.
+    # Middleware refuses DHCP and IPv6 auto on an HA-licensed system.
     if not failover_licensed:
         fields += [
             BoolField(
@@ -320,9 +343,11 @@ def build_edit_fields(
             IntField(
                 key="vlan_pcp",
                 label="Priority (PCP)",
-                value=iface.get("vlan_pcp") or 0,
+                value="" if iface.get("vlan_pcp") is None else iface["vlan_pcp"],
                 min_val=0,
                 max_val=7,
+                optional=True,
+                help_text="Leave empty for no priority",
             ),
         ]
 

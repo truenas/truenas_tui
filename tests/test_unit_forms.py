@@ -328,3 +328,46 @@ def test_cancel_after_a_failed_save():
 
     with patch("truenas_tui.tui.forms.error_dialog"):
         assert run_until_saved(form, save) is False
+
+
+def drawn_text(stdscr):
+    """Every string the form wrote, in the order it wrote them."""
+    return [c.args[2] for c in stdscr.addstr.call_args_list if len(c.args) > 2]
+
+
+def test_form_hides_a_secret_value():
+    """The TUI runs on a console that other people can read."""
+    stdscr = make_stdscr()
+    fields = [FormField(key="pw", label="Password", value="hunter2", secret=True)]
+    form = Form(stdscr, "Test", fields)
+    form.draw()
+
+    texts = drawn_text(stdscr)
+    assert any("*******" in t for t in texts)
+    assert not any("hunter2" in t for t in texts)
+
+
+def test_form_hides_a_secret_value_as_it_is_typed():
+    stdscr = make_stdscr()
+    fields = [FormField(key="pw", label="Password", value="", secret=True)]
+    form = Form(stdscr, "Test", fields)
+    stdscr.get_wch.side_effect = ["s", "e", "c", 27]
+    form.run()
+
+    texts = drawn_text(stdscr)
+    assert any("***" in t for t in texts)
+    assert not any("sec" in t for t in texts)
+
+
+def test_form_keeps_a_readonly_field_as_it_was():
+    stdscr = make_stdscr()
+    fields = [
+        FormField(key="name", label="Name", value="eno1", readonly=True),
+        FormField(key="other", label="Other", value=""),
+    ]
+    form = Form(stdscr, "Test", fields)
+    # Type over the readonly field, then move on and save.
+    stdscr.get_wch.side_effect = ["x", "y", curses.KEY_DOWN, curses.KEY_DOWN, "\n"]
+    result = form.run()
+
+    assert result == {"name": "eno1", "other": ""}

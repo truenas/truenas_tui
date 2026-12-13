@@ -1,7 +1,7 @@
 """
 Group 1 – Internal Logic: command line arguments.
 
-Tests the midcli flags that truenas_tui accepts as the cli command.
+Tests the flags that truenas_tui accepts as the cli command.
 """
 
 import pytest

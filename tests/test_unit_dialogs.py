@@ -6,6 +6,7 @@ fixture controls input via getch.side_effect.
 """
 
 import curses
+import itertools
 from unittest.mock import patch
 
 import pytest
@@ -128,23 +129,37 @@ def test_message_dialog_timeout_key_dismiss(stdscr, mock_win):
         message_dialog(stdscr, "Title", "Message", timeout_secs=5)
 
 
-def test_confirm_dialog_yes_default_enter(stdscr, mock_win):
+def test_message_dialog_timeout_ends_while_a_key_repeats(stdscr, mock_win):
+    """A key that is not a dismiss key must not hold a one-time password open."""
+    clock = itertools.count(0, 0.6)
+    mock_win.getch.side_effect = [ord("x")] * 40
+    with (
+        patch("curses.newwin", return_value=mock_win),
+        patch("truenas_tui.tui.dialogs.time.monotonic", lambda: next(clock)),
+    ):
+        message_dialog(stdscr, "One-Time Password", "secret", timeout_secs=5)
+
+    assert mock_win.getch.call_count < 40
+
+
+def test_confirm_dialog_no_is_the_default(stdscr, mock_win):
+    """Every caller asks before something that cannot be undone."""
     mock_win.getch.side_effect = [ord("\n")]
     with (
         patch("curses.newwin", return_value=mock_win),
     ):
         result = confirm_dialog(stdscr, "Confirm", "Are you sure?")
-    assert result is True
+    assert result is False
 
 
 def test_confirm_dialog_tab_then_enter(stdscr, mock_win):
-    """Tab switches to No, Enter confirms No."""
+    """Tab switches to Yes, Enter confirms Yes."""
     mock_win.getch.side_effect = [ord("\t"), ord("\n")]
     with (
         patch("curses.newwin", return_value=mock_win),
     ):
         result = confirm_dialog(stdscr, "Confirm", "Are you sure?")
-    assert result is False
+    assert result is True
 
 
 def test_confirm_dialog_y_key(stdscr, mock_win):
@@ -174,14 +189,38 @@ def test_confirm_dialog_esc(stdscr, mock_win):
     assert result is False
 
 
-def test_confirm_dialog_left_right_toggle(stdscr, mock_win):
-    """Left/Right toggles, two toggles returns to Yes."""
-    mock_win.getch.side_effect = [curses.KEY_LEFT, curses.KEY_RIGHT, ord("\n")]
-    with (
-        patch("curses.newwin", return_value=mock_win),
+def test_message_dialog_without_a_timeout_waits_for_a_dismiss_key(stdscr, mock_win):
+    """
+    The deadline of a dialog with no timeout is already past, so only the test
+    of timeout_secs keeps such a dialog on the screen.
+    """
+    mock_win.getch.side_effect = [curses.KEY_DOWN, ord("x"), ord("\n")]
+    with patch("curses.newwin", return_value=mock_win):
+        message_dialog(stdscr, "Note", "Press Enter to continue")
+    assert mock_win.getch.call_count == 3
+    mock_win.timeout.assert_called_once_with(-1)
+
+
+def test_confirm_dialog_each_arrow_picks_its_own_side(stdscr, mock_win):
+    """Yes is drawn on the left, so Left means Yes however often it is pressed."""
+    for keys, answer in (
+        ([curses.KEY_LEFT], True),
+        ([curses.KEY_LEFT, curses.KEY_LEFT], True),
+        ([curses.KEY_RIGHT], False),
+        ([curses.KEY_RIGHT, curses.KEY_RIGHT], False),
+        ([curses.KEY_RIGHT, curses.KEY_LEFT], True),
+        ([curses.KEY_LEFT, curses.KEY_RIGHT], False),
     ):
-        result = confirm_dialog(stdscr, "Confirm", "Toggle back?")
-    assert result is True
+        mock_win.getch.side_effect = [*keys, ord("\n")]
+        with patch("curses.newwin", return_value=mock_win):
+            assert confirm_dialog(stdscr, "Confirm", "Delete?") is answer, keys
+
+
+def test_confirm_dialog_a_stray_arrow_cannot_answer_yes(stdscr, mock_win):
+    """Right is the direction away from Yes, so it must never reach it."""
+    mock_win.getch.side_effect = [curses.KEY_RIGHT] * 5 + [ord("\n")]
+    with patch("curses.newwin", return_value=mock_win):
+        assert confirm_dialog(stdscr, "Confirm", "Reboot?") is False
 
 
 def test_confirm_dialog_ctrl_d(stdscr, mock_win):
@@ -379,3 +418,32 @@ def test_dialog_button_follows_theme(stdscr, mock_win, monkeypatch):
             button_calls.append(c)
     assert len(button_calls) == 1
     assert button_calls[0].args[3] & curses.A_REVERSE
+
+
+def test_input_dialog_hides_a_secret_as_it_is_typed(stdscr, mock_win):
+    """A password typed on a console must not reach the screen in clear."""
+    mock_win.get_wch.side_effect = ["h", "u", "n", ord("\n")]
+    with patch("curses.newwin", return_value=mock_win):
+        result = input_dialog(stdscr, "Password", "New password:", secret=True)
+
+    assert result == "hun"
+    texts = [c.args[2] for c in mock_win.addstr.call_args_list if len(c.args) > 2]
+    assert any(t.startswith("***") for t in texts)
+    assert not any("hun" in t for t in texts)
+
+
+def test_confirm_dialog_wraps_a_long_line(stdscr, mock_win):
+    """
+    The reason for a reboot has no length limit, and the operator confirms the
+    reason the system is given.
+    """
+    reason = (
+        "Replacing the failed NVMe in bay 7 and reseating the HBA cable "
+        "before the maintenance window closes at 02:00"
+    )
+    mock_win.getch.side_effect = [ord("\n")]
+    with patch("curses.newwin", return_value=mock_win):
+        confirm_dialog(stdscr, "Rebooting", f"Reboot the system?\n\nReason: {reason}")
+    drawn = [c.args[2] for c in mock_win.addstr.call_args_list if len(c.args) > 2]
+    assert any("02:00" in line for line in drawn)
+    assert all(len(line) <= 80 for line in drawn)

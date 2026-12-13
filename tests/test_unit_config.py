@@ -5,9 +5,12 @@ Tests the Config class in truenas_tui.config without network or curses.
 All tests use tmp_path (pytest built-in) to create real temp config files.
 """
 
+import os
 from pathlib import Path
 
-from truenas_tui.config import Config
+import pytest
+
+from truenas_tui.config import Config, ConfigError
 
 
 def conf(tmp_path, body: str) -> str:
@@ -149,3 +152,72 @@ def test_readme_example_parses(tmp_path):
     c = Config(conf(tmp_path, example))
     assert c.server == "truenas.example.com"
     assert c.verify_ssl is True
+
+
+def test_file_with_no_section_header_is_reported(tmp_path):
+    p = conf(tmp_path, "server = 1.2.3.4\n")
+    with pytest.raises(ConfigError):
+        Config(p)
+
+
+def test_file_with_a_duplicate_option_is_reported(tmp_path):
+    p = conf(tmp_path, "[truenas]\nserver = a\nserver = b\n")
+    with pytest.raises(ConfigError):
+        Config(p)
+
+
+def test_file_that_is_not_text_is_reported(tmp_path):
+    p = tmp_path / "truenas_tui.conf"
+    p.write_bytes(b"\x00\x01\xff[truenas]\n")
+    with pytest.raises(ConfigError):
+        Config(str(p))
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root reads a file whatever its mode")
+def test_file_that_cannot_be_read_is_reported(tmp_path):
+    p = tmp_path / "truenas_tui.conf"
+    p.write_text("[truenas]\nserver = a\n")
+    p.chmod(0o000)
+    try:
+        with pytest.raises(ConfigError):
+            Config(str(p))
+    finally:
+        p.chmod(0o600)
+
+
+def test_a_per_cent_sign_in_a_value_is_kept(tmp_path):
+    p = conf(tmp_path, "[truenas]\napi_key_path = /keys/50%off/api.key\n")
+    assert Config(p).api_key_path == "/keys/50%off/api.key"
+
+
+class TestTheMessageOfAConfigFileThatIsNotValid:
+    """
+    The point of the message is that it is one line, because the console shows
+    it in the middle of a sentence before curses starts.
+    """
+
+    def write(self, tmp_path, text):
+        path = tmp_path / "truenas_tui.conf"
+        path.write_text(text)
+        return path
+
+    def test_no_section_header(self, tmp_path):
+        path = self.write(tmp_path, "server = 1.2.3.4\n")
+        with pytest.raises(ConfigError) as caught:
+            Config(str(path))
+        message = str(caught.value)
+        assert "\n" not in message
+        assert message.count(str(path)) == 1
+        assert "line 1" in message
+        assert "no section headers" in message
+
+    def test_a_duplicate_option_names_its_line(self, tmp_path):
+        path = self.write(tmp_path, "[truenas]\nserver = a\nserver = b\n")
+        with pytest.raises(ConfigError) as caught:
+            Config(str(path))
+        message = str(caught.value)
+        assert "\n" not in message
+        # The parser prefixes this one with the file and the line of its own.
+        assert message.count(str(path)) == 1
+        assert "line 3" in message
+        assert "already exists" in message

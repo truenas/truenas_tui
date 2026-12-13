@@ -144,3 +144,29 @@ def test_list_editor_uppercase_d(stdscr):
     ):
         result = run_list_editor(stdscr, field, field.value)
     assert result == []
+
+
+def test_list_editor_edit_cancelled(stdscr):
+    """The twin of the add that is cancelled. Esc must leave the item alone."""
+    field = ListField(key="items", label="Items", value=["10.0.0.1/24"])
+
+    stdscr.getch.side_effect = [ord("\n"), 27]
+    with patch("truenas_tui.tui.list_editor.input_dialog", return_value=None):
+        result = run_list_editor(stdscr, field, list(field.value))
+    assert result == ["10.0.0.1/24"]
+
+
+def test_list_editor_delete_keeps_the_selection_in_the_list(stdscr):
+    """
+    Deleting the last item leaves the selection past the end, and the next key
+    that reads items[current] would raise.
+    """
+    field = ListField(key="items", label="Items", value=["a", "b"])
+
+    stdscr.getch.side_effect = [curses.KEY_DOWN, ord("d"), ord("d"), 27]
+    with (
+        patch("truenas_tui.tui.list_editor.confirm_dialog", return_value=True),
+        patch("truenas_tui.tui.list_editor.input_dialog", return_value=None),
+    ):
+        result = run_list_editor(stdscr, field, list(field.value))
+    assert result == []

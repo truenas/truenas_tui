@@ -20,8 +20,6 @@ API:
 """
 
 import curses
-import shutil
-import subprocess
 import textwrap
 from typing import Any
 from urllib.parse import parse_qs, urlparse
@@ -39,38 +37,11 @@ from truenas_tui.tui.dialogs import (
     new_password_dialog,
 )
 
-__all__ = ("MyAccountPlugin", "extract_secret", "find_qr_tool", "render_qr")
+# The role that auth.generate_onetime_password and user.unset_2fa_secret ask
+# for. The other two methods this screen calls need none.
+ACCOUNT_WRITE = "ACCOUNT_WRITE"
 
-
-def find_qr_tool() -> str | None:
-    """Return path to a terminal QR code tool, or None if unavailable."""
-    for name in ("qr", "qrcode-terminal"):
-        path = shutil.which(name)
-        if path:
-            return path
-    return None
-
-
-def render_qr(uri: str, tool_path: str) -> str | None:
-    """Run QR tool and return its stdout, or None on failure.
-
-    The URI is passed via stdin (not as a command-line argument) to avoid
-    exposing the TOTP secret in ps/proc output.  Both ``qr`` and
-    ``qrcode-terminal`` read from stdin when invoked with no positional arg.
-    """
-    try:
-        result = subprocess.run(
-            [tool_path],
-            input=uri,
-            capture_output=True,
-            text=True,
-            timeout=5,
-        )
-        if result.returncode == 0 and result.stdout.strip():
-            return result.stdout
-    except Exception:
-        pass
-    return None
+__all__ = ("ACCOUNT_WRITE", "MyAccountPlugin", "extract_secret")
 
 
 def extract_secret(uri: str) -> str:
@@ -107,7 +78,7 @@ class MyAccountPlugin(BasePlugin):
                 username, is_local, two_fa_configured, info_rows, actions = (
                     self.account(me, session.username)
                 )
-                selected = min(selected, len(actions) - 1)
+                selected = min(selected, max(0, len(actions) - 1))
 
             self.draw(stdscr, username, info_rows, actions, selected)
             key = stdscr.getch()
@@ -116,21 +87,24 @@ class MyAccountPlugin(BasePlugin):
             if key in (27, ord("q"), ord("Q")):  # Esc
                 break
             elif key in ENTER_KEYS:
-                if selected == 0:
+                # The actions a session may not use are left out, so the
+                # position of one is not its name.
+                chosen = actions[selected][0]
+                if chosen == "password":
                     self.change_password(stdscr, session, username, is_local)
-                elif selected == 1:
+                elif chosen == "onetime":
                     show_onetime_password(stdscr, session, username)
-                elif selected == 2:
+                elif chosen == "setup_2fa":
                     self.setup_2fa(stdscr, session, username, two_fa_configured)
                     me = None  # Read the 2FA status and the actions again.
-                elif selected == 3:
+                elif chosen == "disable_2fa":
                     self.disable_2fa(stdscr, session, username)
                     me = None
                 stdscr.clear()
 
     def account(
         self, me: dict[str, Any], default_username: str
-    ) -> tuple[str, bool, bool, list[tuple[str, str]], list[str]]:
+    ) -> tuple[str, bool, bool, list[tuple[str, str]], list[tuple[str, str]]]:
         """Return the username, local, 2FA configured, info rows and actions of me."""
         username = me.get("pw_name", default_username)
         full_name = (me.get("pw_gecos") or "").strip()
@@ -147,9 +121,11 @@ class MyAccountPlugin(BasePlugin):
             two_fa_status = "Unknown"
         else:
             two_fa_status = "Enabled" if two_fa_configured else "Disabled"
-        roles = sorted(me.get("privilege", {}).get("roles", []))
-        # auth.me gives every role that the privileges include. FULL_ADMIN includes
-        # all the roles. The list of all the roles does not fit on the screen.
+        all_roles = set(me.get("privilege", {}).get("roles", []))
+        roles = sorted(all_roles)
+        # auth.me gives the roles each privilege grants, without the roles those
+        # include. FULL_ADMIN is the whole set, and the names it stands for do
+        # not fit on the screen.
         if "FULL_ADMIN" in roles:
             roles = ["FULL_ADMIN"]
         # READONLY_ADMIN includes every *_READ role. Do not show them.
@@ -173,12 +149,20 @@ class MyAccountPlugin(BasePlugin):
             ]
         )
 
-        actions = ["Change password", "Generate one-time password"]
+        # Changing your own password and renewing your own secret need no role,
+        # because middleware declares them authorization_required=False and
+        # gates them on the user being you. The other two call methods that
+        # ask for ACCOUNT_WRITE, so a session without it is not offered them.
+        may_write = ACCOUNT_WRITE in all_roles or "FULL_ADMIN" in all_roles
+        actions = [("password", "Change password")]
+        if may_write:
+            actions.append(("onetime", "Generate one-time password"))
         if not two_fa_configured:
-            actions.append("Set up two-factor authentication")
+            actions.append(("setup_2fa", "Set up two-factor authentication"))
         else:
-            actions.append("Renew two-factor secret")
-            actions.append("Disable two-factor authentication")
+            actions.append(("setup_2fa", "Renew two-factor secret"))
+            if may_write:
+                actions.append(("disable_2fa", "Disable two-factor authentication"))
         return username, is_local, two_fa_configured, info_rows, actions
 
     def draw(
@@ -186,7 +170,7 @@ class MyAccountPlugin(BasePlugin):
         stdscr: curses.window,
         username: str,
         info_rows: list[tuple[str, str]],
-        actions: list[str],
+        actions: list[tuple[str, str]],
         selected: int,
     ) -> None:
         try:
@@ -221,14 +205,14 @@ class MyAccountPlugin(BasePlugin):
                 put(stdscr, row, 2, "Actions:", curses.A_BOLD)
                 row += 1
 
-            for i, action in enumerate(actions):
+            for i, (_, label) in enumerate(actions):
                 if row >= sh - 2:
                     break
                 if i == selected:
                     attr = pair(colors.MENU_SELECTED)
                 else:
                     attr = pair(colors.MENU_NORMAL)
-                put(stdscr, row, 2, ("  " + action)[: sw - 3], attr)
+                put(stdscr, row, 2, ("  " + label)[: sw - 3], attr)
                 if i == selected:
                     put(stdscr, row, 2, ">", attr)
                 row += 1
@@ -348,12 +332,13 @@ class MyAccountPlugin(BasePlugin):
 
     def show_2fa_setup(self, stdscr: curses.window, uri: str) -> None:
         """
-        Full-screen 2FA provisioning display. Blocks until user presses Enter. Without
-        a QR code tool it shows the URI and the secret key.
+        Full-screen 2FA provisioning display. Blocks until user presses Enter. It
+        shows the URI and the secret key.
+
+        It shows no QR code. The qr tool of TrueNAS draws one with characters that
+        are not ASCII, and the code is taller than a console of 24 rows.
         """
         secret = extract_secret(uri)
-        qr_tool = find_qr_tool()
-        qr_output = render_qr(uri, qr_tool) if qr_tool else None
 
         try:
             sh, sw = stdscr.getmaxyx()
@@ -374,16 +359,13 @@ class MyAccountPlugin(BasePlugin):
 
             row += 1
 
-            if qr_output:
-                for line in qr_output.splitlines():
-                    if row >= sh - 3:
-                        break
-                    put(stdscr, row, 1, line[: sw - 2])
-                    row += 1
-            else:
-                if row < sh - 3:
-                    put(stdscr, row, 1, uri[: sw - 2])
-                    row += 1
+            # The URI is longer than the screen, and the user reads it to enter
+            # the account by hand.
+            for line in textwrap.wrap(uri, max(sw - 2, 20), break_on_hyphens=False):
+                if row >= sh - 3:
+                    break
+                put(stdscr, row, 1, line)
+                row += 1
 
             row += 1
 

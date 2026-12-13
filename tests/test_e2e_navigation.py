@@ -109,7 +109,7 @@ class TestFooterOptionCount:
 
 class TestExitPaths:
     def test_q_does_not_quit_in_menu_mode(self):
-        """As in midcli, q does not quit. The menu still opens an item after it."""
+        """In menu mode q does not quit. The menu still opens an item after it."""
         child = spawn_mock(menu=True)
         try:
             boot_legacy(child)

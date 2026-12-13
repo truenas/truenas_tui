@@ -170,6 +170,19 @@ def test_connect_remote_creates_client():
     mock_client.login_with_api_key.assert_called_once_with("admin", "test-api-key")
 
 
+def test_connect_closes_the_client_when_the_metadata_fails():
+    """main.connect() tries again five times, and each attempt opens a client."""
+    session = Session(LocalConfig())
+    client = MagicMock()
+    client.call.side_effect = TimeoutError("middleware is still starting")
+    with patch("truenas_tui.session.Client", return_value=client):
+        with pytest.raises(TimeoutError):
+            session.connect()
+
+    client.__exit__.assert_called_once_with(None, None, None)
+    assert session._client is None
+
+
 def test_connect_local_creates_client():
     cfg = LocalConfig()
     session = Session(cfg)
@@ -307,3 +320,32 @@ def test_connect_remote_keeps_no_client_when_the_login_fails():
 
     assert session._client is None
     mock_client.__exit__.assert_called_once_with(None, None, None)
+
+
+def test_fetch_metadata_takes_preferences_that_are_not_a_dict():
+    """A stored attribute of the wrong type must not stop the connection."""
+    session = Session(MockConfig())
+    mock_client = MagicMock()
+    me = make_me(roles={"FULL_ADMIN"})
+    me["attributes"] = {TUI_PREFERENCES_KEY: "dark"}
+    mock_client.call.side_effect = [me, make_sysinfo()]
+    session._client = mock_client
+
+    session.fetch_metadata()
+
+    assert session.tui_prefs == TuiPreferences()
+
+
+def test_role_label_names_the_role_that_can_do_the_most():
+    """
+    auth.me reports the roles a privilege grants, without expanding what each
+    one includes, but a user in two groups gets the union of both privileges.
+    So one session can hold two of these names, and the label is the first that
+    the loop finds.
+    """
+    session = Session(MockConfig())
+    session.me = make_me(roles={"SHARING_ADMIN", "READONLY_ADMIN"})
+    assert session.role_label == "SHARING_ADMIN"
+
+    session.me = make_me(roles={"READONLY_ADMIN", "FULL_ADMIN"})
+    assert session.role_label == "FULL_ADMIN"

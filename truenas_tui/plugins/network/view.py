@@ -22,6 +22,13 @@ __all__ = ("NetworkPlugin",)
 
 
 class NetworkPlugin(BasePlugin):
+    # Every item of the sub-menu needs one of these roles, so a user who has
+    # neither can change nothing here.
+    REQUIRED_WRITE_ROLES = frozenset(
+        NetworkInterfacePlugin.REQUIRED_WRITE_ROLES
+        | NetworkSettingsPlugin.REQUIRED_WRITE_ROLES
+        | StaticRoutesPlugin.REQUIRED_WRITE_ROLES
+    )
     LABEL = "Network"
     DESCRIPTION = (
         "Configure networking for this TrueNAS system.\n\n"

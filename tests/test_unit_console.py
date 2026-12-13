@@ -58,6 +58,25 @@ def test_connect_tries_again_while_middleware_starts():
     assert sleep.call_count == 2
 
 
+@pytest.mark.parametrize("error", [FileNotFoundError(), ConnectionRefusedError()])
+def test_connect_stops_at_once_when_middleware_is_not_running(error):
+    """The recovery shell opens at once for these, because waiting does not help."""
+    session = MagicMock()
+    session.connect.side_effect = error
+    with patch("time.sleep") as sleep, pytest.raises(type(error)):
+        connect(session)
+    assert session.connect.call_count == 1
+    sleep.assert_not_called()
+
+
+def test_connect_stops_on_an_error_that_waiting_cannot_mend():
+    session = MagicMock()
+    session.connect.side_effect = PermissionError()
+    with patch("time.sleep"), pytest.raises(PermissionError):
+        connect(session)
+    assert session.connect.call_count == 1
+
+
 def test_connect_stops_on_other_errors():
     session = MagicMock()
     session.connect.side_effect = ClientException("Not authenticated")
@@ -217,3 +236,40 @@ def test_ui_urls_raise_when_middleware_does_not_respond():
 
 def test_ui_urls_for_a_remote_session():
     assert ui_urls(url_session("nas.example", {})) == ["https://nas.example"]
+
+
+def test_kernel_messages_never_block_the_draw_loop():
+    """
+    drain() runs on the single thread that draws and reads keys, and it stops
+    only on BlockingIOError. A blocking fd would hold that thread until the
+    kernel writes the next record.
+
+    The helper above builds the object without __init__, so only this test sees
+    the flags.
+    """
+    with (
+        patch("os.open", return_value=99) as opened,
+        patch("os.lseek"),
+        patch("builtins.open", mock_open(read_data="4 4 1 7")),
+    ):
+        KernelMessages()
+    (path, flags) = opened.call_args[0]
+    assert path == "/dev/kmsg"
+    assert flags & os.O_NONBLOCK
+
+
+def test_the_signal_asks_systemd_to_stop_writing_on_the_console():
+    """
+    SIGRTMIN+21 turns the status messages off and SIGRTMIN+20 turns them on, so
+    the offset is the whole of the behaviour.
+    """
+    with (
+        patch("sys.platform", "linux"),
+        patch("sys.stdout"),
+        patch("os.ttyname", return_value="/dev/tty1"),
+        patch("signal.SIGRTMIN", 34, create=True),
+        patch("os.kill") as kill,
+        patch("truenas_tui.console.KernelMessages"),
+    ):
+        watch_kernel_messages()
+    kill.assert_called_once_with(1, 55)

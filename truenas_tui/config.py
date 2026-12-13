@@ -3,10 +3,14 @@ import os
 import stat
 import sys
 
-__all__ = ("DEFAULT_CONFIG_PATH", "Config")
+__all__ = ("DEFAULT_CONFIG_PATH", "Config", "ConfigError")
 
 
 DEFAULT_CONFIG_PATH = os.path.expanduser("~/.config/truenas_tui.conf")
+
+
+class ConfigError(ValueError):
+    """The config file has a syntax error, or a value in it cannot be used."""
 
 
 class Config:
@@ -26,8 +30,28 @@ class Config:
 
     def __init__(self, path: str | None = None) -> None:
         self.path = path or DEFAULT_CONFIG_PATH
-        self._parser = configparser.ConfigParser()
-        self._parser.read(self.path)
+        # A value can hold a per cent sign, such as a path, and the file has no
+        # use for the interpolation that would then fail when we read the value.
+        self._parser = configparser.ConfigParser(interpolation=None)
+        try:
+            read = self._parser.read(self.path)
+        except (configparser.Error, OSError, UnicodeDecodeError) as e:
+            # The parser puts the file, the line and the text on three lines, and
+            # the console shows the whole of it in the middle of a sentence.
+            detail = str(e).splitlines()[0].rstrip(".")
+            # The parser prefixes some of its messages with the file and the line,
+            # which this sentence gives already.
+            if "]: " in detail:
+                detail = detail.partition("]: ")[2]
+            line = getattr(e, "lineno", None)
+            where = f" at line {line}" if line else ""
+            raise ConfigError(
+                f"The config file {self.path} is not valid{where}: {detail}"
+            ) from e
+        # read() leaves out a file it cannot open, and a file that is not there
+        # means a local connection.
+        if not read and os.path.exists(self.path):
+            raise ConfigError(f"The config file {self.path} cannot be read")
 
     @property
     def server(self) -> str | None:
@@ -57,7 +81,7 @@ class Config:
             with open(path) as f:
                 return f.read().strip()
         except OSError as e:
-            raise ValueError(
+            raise ConfigError(
                 f"Cannot read the API key file {path}: {e.strerror}"
             ) from e
 

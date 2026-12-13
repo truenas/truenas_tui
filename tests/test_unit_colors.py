@@ -31,3 +31,29 @@ def test_terminal_without_colours_uses_reverse_video(monkeypatch):
         assert colors.pair(colors.MENU_SELECTED) == curses.A_REVERSE
         assert colors.pair(colors.TITLE) == 0
     init_pair.assert_not_called()
+
+
+def test_terminal_with_colours_initialises_every_pair():
+    """
+    The test above asserts that init_pair is not called on a terminal without
+    colours, which passes just as well if it is never called at all.
+    """
+    was = (colors.has_colors, colors.active_theme)
+    try:
+        with (
+            patch("curses.start_color"),
+            patch("curses.use_default_colors"),
+            patch("curses.init_pair") as init_pair,
+            patch("curses.has_colors", return_value=True),
+        ):
+            colors.init_colors("default")
+    finally:
+        # init_colors writes module state that the other tests read.
+        (colors.has_colors, colors.active_theme) = was
+    pairs = {c.args[0] for c in init_pair.call_args_list}
+    assert pairs == set(range(colors.HEADER, colors.TITLE + 1))
+    assert init_pair.call_args_list[0].args == (
+        colors.HEADER,
+        curses.COLOR_BLACK,
+        curses.COLOR_CYAN,
+    )

@@ -11,6 +11,7 @@ API:
 """
 
 import curses
+import ipaddress
 from typing import Any
 
 from truenas_tui.plugins.base import BasePlugin
@@ -20,7 +21,32 @@ from truenas_tui.tui.colors import pair
 from truenas_tui.tui.dialogs import confirm_dialog, error_dialog
 from truenas_tui.tui.forms import Form, FormField, run_until_saved
 
-__all__ = ("StaticRoutesPlugin",)
+__all__ = ("StaticRoutesPlugin", "is_default_route", "short_address")
+
+
+def is_default_route(destination: str) -> bool:
+    """Say whether a destination covers every address."""
+    try:
+        return ipaddress.ip_network(destination, strict=False).prefixlen == 0
+    except ValueError:
+        return False
+
+
+def short_address(value: str) -> str:
+    """
+    Return the short form of an address or a network.
+
+    Middleware stores both in the long form, which takes 39 characters for an
+    IPv6 address and leaves no room for the prefix length in the list.
+    """
+    try:
+        return ipaddress.ip_address(value).compressed
+    except ValueError:
+        pass
+    try:
+        return ipaddress.ip_network(value, strict=False).compressed
+    except ValueError:
+        return value
 
 
 class StaticRoutesPlugin(BasePlugin):
@@ -50,6 +76,8 @@ class StaticRoutesPlugin(BasePlugin):
                 except Exception as e:
                     error_dialog(stdscr, e)
                     return
+                # Another client can remove routes while this list is open.
+                selected = min(selected, max(0, len(routes) - 1))
 
             top = self.draw_list(stdscr, routes, selected, top)
             key = stdscr.getch()
@@ -65,7 +93,6 @@ class StaticRoutesPlugin(BasePlugin):
                 routes = None
             elif key == ord("d") and routes:
                 self.delete_route(stdscr, session, routes[selected])
-                selected = max(0, selected - 1)
                 routes = None
 
     def draw_list(
@@ -84,15 +111,23 @@ class StaticRoutesPlugin(BasePlugin):
         if not routes:
             put(stdscr, 2, 4, "No static routes configured.")
         else:
-            hdr = f"  {'Destination':<22}  {'Gateway':<20}  Description"
+            # The address and the prefix length are the identity of the row, and
+            # a cut address reads as a different address rather than as a cut
+            # one, so the two columns take the width they need and the
+            # description takes what is left.
+            dests = [short_address(r.get("destination") or "") for r in routes]
+            gws = [short_address(r.get("gateway") or "") for r in routes]
+            dest_w = max([22, *(len(d) for d in dests)])
+            gw_w = max([20, *(len(g) for g in gws)])
+            hdr = f"  {'Destination':<{dest_w}}  {'Gateway':<{gw_w}}  Description"
             put(stdscr, 1, 0, hdr[:sw], curses.A_BOLD)
             rows = max(1, sh - 4)
             top = scroll_top(top, selected, rows)
             for i, route in enumerate(routes[top : top + rows]):
-                dest = (route.get("destination") or "")[:22]
-                gw = (route.get("gateway") or "")[:20]
+                dest = dests[top + i]
+                gw = gws[top + i]
                 desc = route.get("description") or ""
-                line = f"  {dest:<22}  {gw:<20}  {desc}"
+                line = f"  {dest:<{dest_w}}  {gw:<{gw_w}}  {desc}"
                 attr = (
                     pair(colors.MENU_SELECTED)
                     if top + i == selected
@@ -143,11 +178,19 @@ class StaticRoutesPlugin(BasePlugin):
         self, stdscr: curses.window, session: Session, route: dict[str, Any]
     ) -> None:
         dest = route.get("destination", "?")
-        if confirm_dialog(
-            stdscr,
-            "Delete Route",
-            "Delete static route {dest}?".format(dest=dest),
-        ):
+        message = "Delete static route {dest}?".format(dest=dest)
+        if is_default_route(dest):
+            # Middleware deletes this one from the kernel without a sync, so a
+            # row that the kernel never installed still takes the real default
+            # route away.
+            message = (
+                "Static route {dest} is the default route.\n"
+                "Deleting it can take the default route of the system away.\n"
+                "Set the gateway again in Network settings after you delete it.\n"
+                "\n"
+                "Delete static route {dest}?".format(dest=dest)
+            )
+        if confirm_dialog(stdscr, "Delete Route", message):
             try:
                 session.call("staticroute.delete", route["id"])
             except Exception as e:

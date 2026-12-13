@@ -12,6 +12,13 @@ jobs:
   test:
     runs-on: ubuntu-latest
 
+    strategy:
+      fail-fast: false
+      matrix:
+        # AGENTS.md asks for a run with the terminal of a serial console as
+        # well. vt220 is in ncurses-base, so the runner has it.
+        term: [xterm, vt220]
+
     steps:
       - uses: actions/checkout@v4
 
@@ -27,4 +34,6 @@ jobs:
           pip install "git+https://github.com/truenas/api_client.git" pytest pexpect
 
       - name: Run tests
+        env:
+          TEST_TERM: ${{ matrix.term }}
         run: python -m pytest tests -v

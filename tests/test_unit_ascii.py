@@ -4,6 +4,7 @@ import ast
 from pathlib import Path
 
 import truenas_tui
+from truenas_tui.plugins.network_settings.view import NetworkSettingsPlugin
 
 
 def test_menu_text_is_ascii():
@@ -25,3 +26,58 @@ def test_menu_text_is_ascii():
             ):
                 found.append(f"{path.name}:{node.lineno} {node.value!r}")
     assert found == []
+
+
+def test_the_screen_mock_ups_of_the_readme_are_ascii():
+    """
+    The menu draws ASCII only, so a mock-up of a screen may not hold a
+    character the menu cannot draw. The divider is the one exception, because
+    the code draws it with ACS_VLINE.
+    """
+    readme = Path(__file__).resolve().parent.parent / "README.md"
+    offenders = []
+    for block in readme.read_text().split("```")[1::2]:
+        # A block that holds the header row is a picture of the screen. The
+        # others are file trees and commands, where an arrow is prose.
+        if "TrueNAS 25.10.0" not in block:
+            continue
+        for line in block.splitlines():
+            for char in line:
+                if ord(char) > 127 and char != "│":
+                    offenders.append((char, line))
+    assert offenders == []
+
+
+def test_the_description_in_the_readme_is_the_one_the_plugin_holds():
+    readme = Path(__file__).resolve().parent.parent / "README.md"
+    text = readme.read_text()
+    for line in NetworkSettingsPlugin.DESCRIPTION.splitlines():
+        if line.strip().startswith("- "):
+            assert line.strip() in text, line
+
+
+def test_the_information_pane_of_the_readme_wraps_where_the_code_wraps():
+    """
+    The mock-up shows a value that needs two rows, and the row it breaks on is
+    the thing a reader checks it against.
+    """
+    from unittest.mock import MagicMock, patch
+
+    from truenas_tui.tui.system_info import draw_system_info
+
+    stdscr = MagicMock()
+    si = {
+        "model": "Intel(R) Xeon(R) E-2136",
+        "physical_cores": 6,
+        "cores": 12,
+        "physmem": 64 * 1024**3,
+        "ecc_memory": True,
+    }
+    with patch("truenas_tui.tui.system_info.pair", return_value=0):
+        # The divider of the mock-up's own default mode screen.
+        draw_system_info(stdscr, si, 2, 22, 26, 79)
+    drawn = [c.args[2] for c in stdscr.addstr.call_args_list if len(c.args) > 2]
+    readme = (Path(__file__).resolve().parent.parent / "README.md").read_text()
+    for row in drawn:
+        if "Xeon" in row or "threads" in row:
+            assert row.strip() in readme, row

@@ -55,7 +55,7 @@ def ui_urls(session: Session) -> list[str]:
 
 
 def is_main_console() -> bool:
-    """Return True for the copy that systemd starts on a console getty, as midcli does."""
+    """Return True for the copy that systemd starts on a console getty."""
     return os.getppid() == 1 or os.environ.get("_IS_MAIN_CLI") == "1"
 
 

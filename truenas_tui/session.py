@@ -39,7 +39,11 @@ class Session:
     def connect(self) -> None:
         """Open the client connection, authenticate, and fetch metadata."""
         self.open_client()
-        self.fetch_metadata()
+        try:
+            self.fetch_metadata()
+        except Exception:
+            self.close()
+            raise
 
     def open_client(self) -> None:
         if self.config.server:

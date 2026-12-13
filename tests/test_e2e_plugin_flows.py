@@ -152,14 +152,17 @@ class TestResetConfigPlugin:
     def test_opens_and_shows_confirm_dialog(self):
         child = open_plugin("6")
         try:
-            child.expect("(?i)reset|erase|confirm", timeout=TIMEOUT)
+            # Only the dialog says this. The menu label says "Reset
+            # configuration to defaults", which any pattern of those words
+            # matches with no plugin running at all.
+            child.expect("ERASE all configuration", timeout=TIMEOUT)
         finally:
             child.close(force=True)
 
     def test_cancel_returns_to_menu(self):
         child = open_plugin("6")
         try:
-            child.expect("(?i)reset|erase|confirm", timeout=TIMEOUT)
+            child.expect("ERASE all configuration", timeout=TIMEOUT)
             child.send("n")  # choose "No" / "Cancel"
             child.expect("Enter an option from 1-", timeout=TIMEOUT)
         finally:
@@ -170,6 +173,8 @@ class TestResetConfigPlugin:
         child = open_plugin("6")
         try:
             child.expect("absolutely sure", timeout=TIMEOUT)
+            # Right picks No and Left picks Yes, and neither closes the dialog,
+            # so the Enter after both reaches the second gate.
             child.send(terminal_key("kcuf1") + terminal_key("kcub1") + b"\r")
             child.expect("RESET to confirm", timeout=TIMEOUT)
         finally:
@@ -180,18 +185,41 @@ class TestRebootPlugin:
     def test_opens_and_shows_reason_prompt(self):
         child = open_plugin("7")
         try:
-            child.expect("(?i)reboot|reason", timeout=TIMEOUT)
+            # Only the prompt says this, where "7. Reboot" is already on screen.
+            child.expect("leave blank to cancel", timeout=TIMEOUT)
         finally:
             child.close(force=True)
 
     def test_empty_reason_cancels_and_returns(self):
         child = open_plugin("7")
         try:
-            child.expect("(?i)reboot|reason", timeout=TIMEOUT)
+            child.expect("leave blank to cancel", timeout=TIMEOUT)
             child.send("\n")  # send empty reason
             child.expect("Enter an option from 1-", timeout=TIMEOUT)
         finally:
             child.close(force=True)
+
+
+# The plugin clears the screen before it leaves curses, so this is the first
+# output that only the shell item makes. vt220 clears with ESC [ J and xterm
+# with ESC [ 2 J.
+CLEAR_SCREEN = r"\x1b\[H\x1b\[2?J"
+
+
+def open_shell(child):
+    """
+    Open the Linux shell item and wait until the shell runs a command.
+
+    A prompt is not a safe thing to wait for, because curses writes ESC > when
+    it gives the terminal back, and the menu itself draws a > in front of the
+    selected item. Both match the characters that a prompt ends with, so a test
+    that waits for one of them passes with no shell at all. The shell must
+    answer a command to prove that it reads the terminal.
+    """
+    child.send("7\r")
+    child.expect(CLEAR_SCREEN, timeout=TIMEOUT)
+    child.sendline("echo shell-is-$((20+2))")
+    child.expect("shell-is-22", timeout=TIMEOUT)
 
 
 class TestLinuxShellPlugin:
@@ -208,8 +236,7 @@ class TestLinuxShellPlugin:
         child = spawn_mock(local=True, menu=True)
         try:
             child.expect(r"Enter an option from 1-9:", timeout=TIMEOUT)
-            child.send("7\r")
-            child.expect(r"[$#%>]", timeout=TIMEOUT)
+            open_shell(child)
             child.sendline("exit")
             child.expect(r"Enter an option from 1-9:", timeout=TIMEOUT)
         finally:
@@ -224,8 +251,7 @@ class TestLinuxShellPlugin:
         child = spawn_mock(local=True, menu=True)
         try:
             child.expect(r"Enter an option from 1-9:", timeout=TIMEOUT)
-            child.send("7\r")
-            child.expect(r"[$#%>]", timeout=TIMEOUT)
+            open_shell(child)
             child.send(CTRL_D)  # EOF to shell
             child.expect(r"Enter an option from 1-9:", timeout=TIMEOUT)
         finally:
