@@ -54,3 +54,30 @@ def test_the_description_in_the_readme_is_the_one_the_plugin_holds():
     for line in NetworkSettingsPlugin.DESCRIPTION.splitlines():
         if line.strip().startswith("- "):
             assert line.strip() in text, line
+
+
+def test_the_information_pane_of_the_readme_wraps_where_the_code_wraps():
+    """
+    The mock-up shows a value that needs two rows, and the row it breaks on is
+    the thing a reader checks it against.
+    """
+    from unittest.mock import MagicMock, patch
+
+    from truenas_tui.tui.system_info import draw_system_info
+
+    stdscr = MagicMock()
+    si = {
+        "model": "Intel(R) Xeon(R) E-2136",
+        "physical_cores": 6,
+        "cores": 12,
+        "physmem": 64 * 1024**3,
+        "ecc_memory": True,
+    }
+    with patch("truenas_tui.tui.system_info.pair", return_value=0):
+        # The divider of the mock-up's own default mode screen.
+        draw_system_info(stdscr, si, 2, 22, 26, 79)
+    drawn = [c.args[2] for c in stdscr.addstr.call_args_list if len(c.args) > 2]
+    readme = (Path(__file__).resolve().parent.parent / "README.md").read_text()
+    for row in drawn:
+        if "Xeon" in row or "threads" in row:
+            assert row.strip() in readme, row
