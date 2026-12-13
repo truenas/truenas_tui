@@ -56,7 +56,7 @@ def test_apply_changes_success():
     with patch("truenas_tui.plugins.network_interface.view.message_dialog") as mock_msg:
         plugin.apply_changes(stdscr, session)
 
-    session.call.assert_called_once_with("interface.commit")
+    assert call("interface.commit") in session.call.call_args_list
     mock_msg.assert_called_once()
     # Should show a success dialog (not 'Error')
     call_args = mock_msg.call_args[0]
@@ -280,3 +280,95 @@ def test_a_vlan_priority_of_zero_is_shown_as_zero():
     fields = build_edit_fields(stdscr, session, vlan, False)
     pcp = [f for f in fields if f.key == "vlan_pcp"][0]
     assert pcp.value == 0
+
+
+NI = "truenas_tui.plugins.network_interface.view"
+
+
+def apply_with(answers, confirm=True):
+    """Run apply_changes with middleware answering from a dict of methods."""
+    plugin, stdscr = make_plugin_and_stdscr()
+    session = MagicMock()
+    session.call.side_effect = lambda m, *a, **k: answers.get(m)
+    with (
+        patch(f"{NI}.confirm_dialog", return_value=confirm) as ask,
+        patch(f"{NI}.message_dialog"),
+        patch(f"{NI}.error_dialog"),
+    ):
+        plugin.apply_changes(stdscr, session)
+    methods = [c.args[0] for c in session.call.call_args_list]
+    return ask, methods
+
+
+def test_apply_warns_about_the_settings_a_commit_takes_away():
+    """A system on DHCP holds a gateway and nameservers the database does not."""
+    ask, methods = apply_with(
+        {
+            "interface.has_pending_changes": True,
+            "interface.network_config_to_be_removed": ["ipv4gateway", "nameserver1"],
+            "network.configuration.config": {
+                "state": {"ipv4gateway": "192.168.1.1", "nameserver1": "8.8.8.8"}
+            },
+        }
+    )
+    assert ask.called
+    shown = ask.call_args.args[2]
+    assert "ipv4gateway" in shown and "192.168.1.1" in shown
+    assert "nameserver1" in shown and "8.8.8.8" in shown
+    assert "interface.commit" in methods
+
+
+def test_apply_does_not_commit_when_the_warning_is_declined():
+    ask, methods = apply_with(
+        {
+            "interface.has_pending_changes": True,
+            "interface.network_config_to_be_removed": ["ipv4gateway"],
+            "network.configuration.config": {"state": {"ipv4gateway": "192.168.1.1"}},
+        },
+        confirm=False,
+    )
+    assert ask.called
+    assert "interface.commit" not in methods
+
+
+def test_apply_asks_nothing_when_a_commit_takes_nothing_away():
+    ask, methods = apply_with(
+        {
+            "interface.has_pending_changes": True,
+            "interface.network_config_to_be_removed": [],
+        }
+    )
+    assert not ask.called
+    assert "interface.commit" in methods
+
+
+def test_apply_asks_nothing_when_no_change_is_waiting():
+    ask, methods = apply_with({"interface.has_pending_changes": False})
+    assert not ask.called
+    assert "interface.network_config_to_be_removed" not in methods
+    assert "interface.commit" in methods
+
+
+def test_a_check_that_fails_does_not_stop_the_commit():
+    """The check is advisory, and the commit still has its rollback."""
+    plugin, stdscr = make_plugin_and_stdscr()
+    session = MagicMock()
+
+    def call(method, *args, **kwargs):
+        if method == "interface.has_pending_changes":
+            raise OSError("middleware is busy")
+        return None
+
+    session.call.side_effect = call
+    with (
+        patch(f"{NI}.confirm_dialog") as ask,
+        patch(f"{NI}.message_dialog"),
+    ):
+        plugin.apply_changes(stdscr, session)
+
+    assert not ask.called
+    assert call_names(session) == ["interface.has_pending_changes", "interface.commit"]
+
+
+def call_names(session):
+    return [c.args[0] for c in session.call.call_args_list]
