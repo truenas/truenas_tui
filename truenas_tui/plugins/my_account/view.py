@@ -20,9 +20,6 @@ API:
 """
 
 import curses
-import os.path
-import shutil
-import subprocess
 import textwrap
 from typing import Any
 from urllib.parse import parse_qs, urlparse
@@ -44,62 +41,7 @@ from truenas_tui.tui.dialogs import (
 # for. The other two methods this screen calls need none.
 ACCOUNT_WRITE = "ACCOUNT_WRITE"
 
-__all__ = (
-    "MyAccountPlugin",
-    "extract_secret",
-    "find_qr_tool",
-    "qr_argv",
-    "render_qr",
-)
-
-
-def find_qr_tool() -> str | None:
-    """Return path to a terminal QR code tool, or None if unavailable."""
-    for name in ("qr", "qrcode-terminal"):
-        path = shutil.which(name)
-        if path:
-            return path
-    return None
-
-
-def qr_argv(tool_path: str) -> list[str]:
-    """
-    Return the command for a QR code tool.
-
-    `qr` writes a PNG to stdout and needs --ascii to write text. The other tool
-    writes text already and has no such option, which makes it refuse one.
-    """
-    if os.path.basename(tool_path) == "qr":
-        return [tool_path, "--ascii"]
-    return [tool_path]
-
-
-def render_qr(uri: str, tool_path: str) -> str | None:
-    """
-    Run the QR tool and return the code it draws, or None when it draws nothing
-    the menu may show.
-
-    The URI goes in on stdin rather than on the command line, so that the TOTP
-    secret stays out of the process table. The menu shows only ASCII, and the
-    half block characters that python3-qrcode draws even with --ascii are not
-    ASCII, so the code is usually refused here and the caller shows the URI and
-    the secret instead.
-    """
-    try:
-        result = subprocess.run(
-            qr_argv(tool_path),
-            input=uri,
-            capture_output=True,
-            text=True,
-            timeout=5,
-        )
-    except Exception:
-        return None
-    if result.returncode != 0 or not result.stdout.strip():
-        return None
-    if not result.stdout.isascii():
-        return None
-    return result.stdout
+__all__ = ("ACCOUNT_WRITE", "MyAccountPlugin", "extract_secret")
 
 
 def extract_secret(uri: str) -> str:
@@ -390,12 +332,13 @@ class MyAccountPlugin(BasePlugin):
 
     def show_2fa_setup(self, stdscr: curses.window, uri: str) -> None:
         """
-        Full-screen 2FA provisioning display. Blocks until user presses Enter. Without
-        a QR code tool it shows the URI and the secret key.
+        Full-screen 2FA provisioning display. Blocks until user presses Enter. It
+        shows the URI and the secret key.
+
+        It shows no QR code. The qr tool of TrueNAS draws one with characters that
+        are not ASCII, and the code is taller than a console of 24 rows.
         """
         secret = extract_secret(uri)
-        qr_tool = find_qr_tool()
-        qr_output = render_qr(uri, qr_tool) if qr_tool else None
 
         try:
             sh, sw = stdscr.getmaxyx()
@@ -416,23 +359,13 @@ class MyAccountPlugin(BasePlugin):
 
             row += 1
 
-            if qr_output:
-                for line in qr_output.splitlines():
-                    if row >= sh - 3:
-                        break
-                    put(stdscr, row, 1, line[: sw - 2])
-                    row += 1
-            else:
-                # The URI is longer than the screen, and the user reads it to
-                # enter the account by hand.
-                lines_of_uri = textwrap.wrap(
-                    uri, max(sw - 2, 20), break_on_hyphens=False
-                )
-                for line in lines_of_uri:
-                    if row >= sh - 3:
-                        break
-                    put(stdscr, row, 1, line)
-                    row += 1
+            # The URI is longer than the screen, and the user reads it to enter
+            # the account by hand.
+            for line in textwrap.wrap(uri, max(sw - 2, 20), break_on_hyphens=False):
+                if row >= sh - 3:
+                    break
+                put(stdscr, row, 1, line)
+                row += 1
 
             row += 1
 
