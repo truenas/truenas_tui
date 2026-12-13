@@ -16,6 +16,7 @@ import curses
 from truenas_tui.plugins.base import BasePlugin
 from truenas_tui.session import Session
 from truenas_tui.tui.dialogs import (
+    confirm_dialog,
     error_dialog,
     message_dialog,
     new_password_dialog,
@@ -88,6 +89,23 @@ class PasswordPlugin(BasePlugin):
             error_dialog(stdscr, e)
             return
 
+        # The password is changed by now, so every answer below reports that.
+        if not confirm_dialog(
+            stdscr,
+            "Disable Two-Factor Authentication",
+            f"Password for {username} changed.\n"
+            "\n"
+            "Also turn two-factor authentication off for every user?\n"
+            "The menu cannot turn it on again.",
+        ):
+            message_dialog(
+                stdscr,
+                "Success",
+                f"Password for {username} changed successfully.\n"
+                "Two-factor authentication is unchanged.",
+            )
+            return
+
         # Middleware refuses this in STIG mode, or without SYSTEM_SECURITY_WRITE.
         try:
             session.call("auth.twofactor.update", {"enabled": False})
@@ -136,3 +154,11 @@ class SetupAdministratorPlugin(PasswordPlugin):
     """The menu item that midcli shows when there is no local administrator."""
 
     LABEL = "Set up local administrator"
+    DESCRIPTION = (
+        "Set the password of the first local administrator account.\n"
+        "\n"
+        "Choose admin for the account that the web interface uses,\n"
+        "or root for the account that the console uses.\n"
+        "\n"
+        "This option leaves two-factor authentication alone."
+    )
