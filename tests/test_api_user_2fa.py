@@ -4,7 +4,7 @@ Account, and the QR code tool it runs.
 """
 
 import curses
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -271,3 +271,55 @@ class TestMyAccountPlugin2FA:
         assert recording_session.was_called("user.renew_2fa_secret")
         texts = [c.args[2] for c in stdscr.addstr.call_args_list]
         assert any(t.startswith("Secret key: ") for t in texts)
+
+
+class TestTheActionsASessionMayUse:
+    """
+    Two of the four methods this screen calls ask for ACCOUNT_WRITE, and
+    middleware refuses them without it, so a session without it is not offered
+    them.
+    """
+
+    def me(self, roles):
+        return {
+            "pw_name": "admin",
+            "pw_uid": 950,
+            "local": True,
+            "privilege": {"roles": set(roles)},
+            "two_factor_config": {"secret_configured": True},
+        }
+
+    def actions(self, roles):
+        (_, _, _, _, actions) = MyAccountPlugin().account(self.me(roles), "admin")
+        return actions
+
+    def test_a_read_only_admin_is_offered_only_what_it_may_do(self):
+        keys = [key for key, _ in self.actions({"READONLY_ADMIN"})]
+        assert keys == ["password", "setup_2fa"]
+
+    def test_an_account_write_session_is_offered_all_of_them(self):
+        keys = [key for key, _ in self.actions({"ACCOUNT_WRITE"})]
+        assert keys == ["password", "onetime", "setup_2fa", "disable_2fa"]
+
+    def test_full_admin_is_offered_all_of_them(self):
+        keys = [key for key, _ in self.actions({"FULL_ADMIN"})]
+        assert keys == ["password", "onetime", "setup_2fa", "disable_2fa"]
+
+    def test_the_position_of_an_action_is_not_its_name(self, stdscr):
+        """
+        The second row is the one-time password for one session and the
+        two-factor setup for another, so the choice goes by name.
+        """
+        plugin = MyAccountPlugin()
+        session = MagicMock()
+        session.call.return_value = self.me({"READONLY_ADMIN"})
+        session.username = "admin"
+        stdscr.getch.side_effect = [curses.KEY_DOWN, ord("\n"), ord("q")]
+        with (
+            patch(f"{MA}.show_onetime_password") as onetime,
+            patch.object(plugin, "setup_2fa") as setup,
+            patch(f"{MA}.pair", return_value=0),
+        ):
+            plugin.run(stdscr, session)
+        onetime.assert_not_called()
+        setup.assert_called_once()
