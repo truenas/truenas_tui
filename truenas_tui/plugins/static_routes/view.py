@@ -11,6 +11,7 @@ API:
 """
 
 import curses
+import ipaddress
 from typing import Any
 
 from truenas_tui.plugins.base import BasePlugin
@@ -20,7 +21,24 @@ from truenas_tui.tui.colors import pair
 from truenas_tui.tui.dialogs import confirm_dialog, error_dialog
 from truenas_tui.tui.forms import Form, FormField, run_until_saved
 
-__all__ = ("StaticRoutesPlugin",)
+__all__ = ("StaticRoutesPlugin", "short_address")
+
+
+def short_address(value: str) -> str:
+    """
+    Return the short form of an address or a network.
+
+    Middleware stores both in the long form, which takes 39 characters for an
+    IPv6 address and leaves no room for the prefix length in the list.
+    """
+    try:
+        return ipaddress.ip_address(value).compressed
+    except ValueError:
+        pass
+    try:
+        return ipaddress.ip_network(value, strict=False).compressed
+    except ValueError:
+        return value
 
 
 class StaticRoutesPlugin(BasePlugin):
@@ -90,8 +108,8 @@ class StaticRoutesPlugin(BasePlugin):
             rows = max(1, sh - 4)
             top = scroll_top(top, selected, rows)
             for i, route in enumerate(routes[top : top + rows]):
-                dest = (route.get("destination") or "")[:22]
-                gw = (route.get("gateway") or "")[:20]
+                dest = short_address(route.get("destination") or "")[:22]
+                gw = short_address(route.get("gateway") or "")[:20]
                 desc = route.get("description") or ""
                 line = f"  {dest:<22}  {gw:<20}  {desc}"
                 attr = (

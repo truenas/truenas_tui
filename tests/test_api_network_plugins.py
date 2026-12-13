@@ -14,7 +14,7 @@ from unittest.mock import MagicMock, patch
 
 from truenas_tui.plugins.network.view import NetworkPlugin
 from truenas_tui.plugins.network_settings.view import NetworkSettingsPlugin
-from truenas_tui.plugins.static_routes.view import StaticRoutesPlugin
+from truenas_tui.plugins.static_routes.view import StaticRoutesPlugin, short_address
 
 NS = "truenas_tui.plugins.network_settings.view"
 SR = "truenas_tui.plugins.static_routes.view"
@@ -349,3 +349,38 @@ class TestNetworkSubMenu:
 
     def test_cancelling_the_sub_menu_opens_nothing(self, recording_session, stdscr):
         assert self.run_choices(recording_session, stdscr, []) == []
+
+
+class TestRouteListShortensAddresses:
+    """Middleware stores the long form, which does not fit the two columns."""
+
+    def test_two_v6_networks_that_differ_only_in_the_prefix_look_different(
+        self, stdscr
+    ):
+        from mock_session import RecordingMockSession
+
+        routes = [
+            {
+                "id": 1,
+                "destination": "2001:0db8:0000:0000:0000:0000:0000:0000/32",
+                "gateway": "2001:0db8:0000:0000:0000:0000:0000:0001",
+                "description": "site A",
+            },
+            {
+                "id": 2,
+                "destination": "2001:0db8:0000:0000:0000:0000:0000:0000/48",
+                "gateway": "2001:0db8:0000:0000:0000:0000:0000:0001",
+                "description": "site B",
+            },
+        ]
+        session = RecordingMockSession().override("staticroute.query", routes)
+        run_static_routes(StaticRoutesPlugin(), stdscr, session, keys=[ord("q")])
+        drawn = [c.args[2] for c in stdscr.addstr.call_args_list]
+        shown = [d for d in drawn if "2001" in d]
+        assert any("/32" in d for d in shown)
+        assert any("/48" in d for d in shown)
+
+    def test_short_address_leaves_what_it_cannot_parse(self):
+        assert short_address("nonsense") == "nonsense"
+        assert short_address("") == ""
+        assert short_address("10.0.0.0/8") == "10.0.0.0/8"
