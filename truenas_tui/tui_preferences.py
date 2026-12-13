@@ -30,8 +30,15 @@ class TuiPreferences:
     startup_view: str = "sysinfo"
 
     @classmethod
-    def from_dict(cls, d: dict[str, Any]) -> TuiPreferences:
-        """Make preferences from d. A value that is not valid gives the default."""
+    def from_dict(cls, d: Any) -> TuiPreferences:
+        """
+        Make preferences from d. A value that is not valid gives the default.
+
+        auth.set_attribute takes any JSON, so d is whatever was last written under
+        the key and does not have to be a dictionary at all.
+        """
+        if not isinstance(d, dict):
+            d = {}
         return cls(
             theme=pick(d.get("theme"), VALID_THEMES, "default"),
             startup_view=pick(d.get("startup_view"), VALID_STARTUP_VIEWS, "sysinfo"),

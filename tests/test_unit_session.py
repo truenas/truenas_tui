@@ -320,3 +320,17 @@ def test_connect_remote_keeps_no_client_when_the_login_fails():
 
     assert session._client is None
     mock_client.__exit__.assert_called_once_with(None, None, None)
+
+
+def test_fetch_metadata_takes_preferences_that_are_not_a_dict():
+    """A stored attribute of the wrong type must not stop the connection."""
+    session = Session(MockConfig())
+    mock_client = MagicMock()
+    me = make_me(roles={"FULL_ADMIN"})
+    me["attributes"] = {TUI_PREFERENCES_KEY: "dark"}
+    mock_client.call.side_effect = [me, make_sysinfo()]
+    session._client = mock_client
+
+    session.fetch_metadata()
+
+    assert session.tui_prefs == TuiPreferences()
