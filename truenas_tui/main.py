@@ -30,7 +30,7 @@ import time
 from truenas_api_client.exc import ClientException
 
 from . import console
-from .config import Config
+from .config import Config, ConfigError
 from .plugins.base import BasePlugin
 from .plugins.legacy_linux_shell.view import LinuxShellPlugin
 from .plugins.legacy_password.view import PasswordPlugin, SetupAdministratorPlugin
@@ -223,16 +223,19 @@ def main(argv: list[str] | None = None) -> None:
         sys.exit("The menu needs a terminal. Use ssh -t.")
     prepare_terminal()
     main_console = console.is_main_console()
-    config = Config(args.config)
-    session = Session(config)
+    config: Config | None = None
 
     try:
+        config = Config(args.config)
+        session = Session(config)
         connect(session)
     except Exception as e:
         if main_console:
             # When middleware does not work, this shell is the only way in from the
             # console. When the shell exits, getty starts us again.
-            if isinstance(e, (FileNotFoundError, ConnectionRefusedError)):
+            if isinstance(e, ConfigError):
+                reason = str(e)
+            elif isinstance(e, (FileNotFoundError, ConnectionRefusedError)):
                 reason = "middleware is not running"  # The words of midcli.
             elif isinstance(e, TimeoutError):
                 reason = "middleware is not responding"
@@ -245,7 +248,13 @@ def main(argv: list[str] | None = None) -> None:
                 sys.exit(1)  # Ctrl+D exits, as in midcli.
             console.spawn_shell()
             return
-        if isinstance(e, FileNotFoundError) and config.server is None:
+        if isinstance(e, ConfigError):
+            print(str(e), file=sys.stderr)
+        elif (
+            isinstance(e, FileNotFoundError)
+            and config is not None
+            and config.server is None
+        ):
             print(
                 "Error: cannot find the local TrueNAS middleware socket.\n"
                 "\n"
