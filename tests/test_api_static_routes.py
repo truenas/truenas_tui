@@ -359,3 +359,57 @@ class TestDeletingTheDefaultRoute:
     )
     def test_is_default_route(self, destination, expected):
         assert is_default_route(destination) is expected
+
+
+class TestTheListShowsTheWholeOfAnAddress:
+    """
+    A cut address reads as a different address, not as a cut one. 2001:db8::/64
+    cut to 22 columns is 2001:db8:1234:5678::/6, which is a valid prefix.
+    """
+
+    def routes(self):
+        return [
+            {
+                "id": 1,
+                "destination": "2001:0db8:1234:5678:0000:0000:0000:0000/64",
+                "gateway": "2001:0db8:1234:5678:0000:0000:0000:0001",
+                "description": "the prefix",
+            },
+            {
+                "id": 2,
+                "destination": "2001:0db8:1234:5678:0000:0000:0000:0100/128",
+                "gateway": "2001:0db8:1234:5678:0000:0000:0000:0001",
+                "description": "a host route",
+            },
+        ]
+
+    def drawn(self, stdscr):
+        return [c.args[2] for c in stdscr.addstr.call_args_list if len(c.args) > 2]
+
+    def test_the_prefix_length_and_the_gateway_survive(self, stdscr):
+        plugin = StaticRoutesPlugin()
+        session = MagicMock()
+        session.call.return_value = self.routes()
+        stdscr.getch.side_effect = [ord("q")]
+        with patch(f"{SR}.pair", return_value=0):
+            plugin.run(stdscr, session)
+        shown = "\n".join(self.drawn(stdscr))
+        assert "2001:db8:1234:5678::/64" in shown
+        assert "2001:db8:1234:5678::100/128" in shown
+        assert "2001:db8:1234:5678::1 " in shown or shown.endswith(
+            "2001:db8:1234:5678::1"
+        )
+        # The cut that used to happen produced a valid shorter prefix.
+        assert "2001:db8:1234:5678::/6 " not in shown
+
+    def test_a_short_list_keeps_the_old_column_widths(self, stdscr):
+        plugin = StaticRoutesPlugin()
+        session = MagicMock()
+        session.call.return_value = [
+            {"id": 1, "destination": "10.0.0.0/8", "gateway": "10.0.0.1"}
+        ]
+        stdscr.getch.side_effect = [ord("q")]
+        with patch(f"{SR}.pair", return_value=0):
+            plugin.run(stdscr, session)
+        header = next(d for d in self.drawn(stdscr) if "Destination" in d)
+        assert header.startswith("  Destination" + " " * 11 + "  Gateway")

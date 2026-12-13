@@ -132,15 +132,23 @@ class StaticRoutesPlugin(BasePlugin):
         if not routes:
             put(stdscr, 2, 4, "No static routes configured.")
         else:
-            hdr = f"  {'Destination':<22}  {'Gateway':<20}  Description"
+            # The address and the prefix length are the identity of the row, and
+            # a cut address reads as a different address rather than as a cut
+            # one, so the two columns take the width they need and the
+            # description takes what is left.
+            dests = [short_address(r.get("destination") or "") for r in routes]
+            gws = [short_address(r.get("gateway") or "") for r in routes]
+            dest_w = max([22, *(len(d) for d in dests)])
+            gw_w = max([20, *(len(g) for g in gws)])
+            hdr = f"  {'Destination':<{dest_w}}  {'Gateway':<{gw_w}}  Description"
             put(stdscr, 1, 0, hdr[:sw], curses.A_BOLD)
             rows = max(1, sh - 4)
             top = scroll_top(top, selected, rows)
             for i, route in enumerate(routes[top : top + rows]):
-                dest = short_address(route.get("destination") or "")[:22]
-                gw = short_address(route.get("gateway") or "")[:20]
+                dest = dests[top + i]
+                gw = gws[top + i]
                 desc = route.get("description") or ""
-                line = f"  {dest:<22}  {gw:<20}  {desc}"
+                line = f"  {dest:<{dest_w}}  {gw:<{gw_w}}  {desc}"
                 attr = (
                     pair(colors.MENU_SELECTED)
                     if top + i == selected
