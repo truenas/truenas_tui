@@ -128,23 +128,24 @@ def test_message_dialog_timeout_key_dismiss(stdscr, mock_win):
         message_dialog(stdscr, "Title", "Message", timeout_secs=5)
 
 
-def test_confirm_dialog_yes_default_enter(stdscr, mock_win):
+def test_confirm_dialog_no_is_the_default(stdscr, mock_win):
+    """Every caller asks before something that cannot be undone."""
     mock_win.getch.side_effect = [ord("\n")]
     with (
         patch("curses.newwin", return_value=mock_win),
     ):
         result = confirm_dialog(stdscr, "Confirm", "Are you sure?")
-    assert result is True
+    assert result is False
 
 
 def test_confirm_dialog_tab_then_enter(stdscr, mock_win):
-    """Tab switches to No, Enter confirms No."""
+    """Tab switches to Yes, Enter confirms Yes."""
     mock_win.getch.side_effect = [ord("\t"), ord("\n")]
     with (
         patch("curses.newwin", return_value=mock_win),
     ):
         result = confirm_dialog(stdscr, "Confirm", "Are you sure?")
-    assert result is False
+    assert result is True
 
 
 def test_confirm_dialog_y_key(stdscr, mock_win):
@@ -174,14 +175,26 @@ def test_confirm_dialog_esc(stdscr, mock_win):
     assert result is False
 
 
-def test_confirm_dialog_left_right_toggle(stdscr, mock_win):
-    """Left/Right toggles, two toggles returns to Yes."""
-    mock_win.getch.side_effect = [curses.KEY_LEFT, curses.KEY_RIGHT, ord("\n")]
-    with (
-        patch("curses.newwin", return_value=mock_win),
+def test_confirm_dialog_each_arrow_picks_its_own_side(stdscr, mock_win):
+    """Yes is drawn on the left, so Left means Yes however often it is pressed."""
+    for keys, answer in (
+        ([curses.KEY_LEFT], True),
+        ([curses.KEY_LEFT, curses.KEY_LEFT], True),
+        ([curses.KEY_RIGHT], False),
+        ([curses.KEY_RIGHT, curses.KEY_RIGHT], False),
+        ([curses.KEY_RIGHT, curses.KEY_LEFT], True),
+        ([curses.KEY_LEFT, curses.KEY_RIGHT], False),
     ):
-        result = confirm_dialog(stdscr, "Confirm", "Toggle back?")
-    assert result is True
+        mock_win.getch.side_effect = [*keys, ord("\n")]
+        with patch("curses.newwin", return_value=mock_win):
+            assert confirm_dialog(stdscr, "Confirm", "Delete?") is answer, keys
+
+
+def test_confirm_dialog_a_stray_arrow_cannot_answer_yes(stdscr, mock_win):
+    """Right is the direction away from Yes, so it must never reach it."""
+    mock_win.getch.side_effect = [curses.KEY_RIGHT] * 5 + [ord("\n")]
+    with patch("curses.newwin", return_value=mock_win):
+        assert confirm_dialog(stdscr, "Confirm", "Reboot?") is False
 
 
 def test_confirm_dialog_ctrl_d(stdscr, mock_win):

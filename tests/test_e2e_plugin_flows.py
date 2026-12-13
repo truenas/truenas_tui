@@ -170,6 +170,8 @@ class TestResetConfigPlugin:
         child = open_plugin("6")
         try:
             child.expect("absolutely sure", timeout=TIMEOUT)
+            # Right picks No and Left picks Yes, and neither closes the dialog,
+            # so the Enter after both reaches the second gate.
             child.send(terminal_key("kcuf1") + terminal_key("kcub1") + b"\r")
             child.expect("RESET to confirm", timeout=TIMEOUT)
         finally:

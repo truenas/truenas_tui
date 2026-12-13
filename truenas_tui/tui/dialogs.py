@@ -153,6 +153,10 @@ def confirm_dialog(
     Show a Yes/No confirmation dialog.
     Returns True if user chose Yes, False otherwise.
     Left, Right, y and n change the selection. Enter confirms it.
+
+    No is selected first, because the answer a caller acts on is the dangerous
+    one and Enter takes the selection. Left picks Yes and Right picks No, which
+    is the side each button is drawn on.
     """
     lines = message.splitlines()
     btn_row = f"[ {yes_label} ]   [ {no_label} ]"
@@ -168,7 +172,7 @@ def confirm_dialog(
     for i, line in enumerate(lines):
         put(win, 1 + i, 1, line[:inner_w])
 
-    choice = 0  # 0 = Yes, 1 = No
+    choice = 1  # 0 = Yes, 1 = No
     set_cursor(0)
 
     while True:
@@ -185,7 +189,14 @@ def confirm_dialog(
         key = win.getch()
         if key == CTRL_D:
             raise HardExit()
-        if key in (curses.KEY_LEFT, curses.KEY_RIGHT, ord("\t")):
+        # Yes is drawn to the left of No, so each arrow picks the button on its
+        # own side rather than moving to the other one. A toggle would make a
+        # stray or repeated arrow answer by the parity of the presses.
+        if key == curses.KEY_LEFT:
+            choice = 0
+        elif key == curses.KEY_RIGHT:
+            choice = 1
+        elif key == ord("\t"):
             choice = 1 - choice
         elif key in (ord("y"), ord("Y")):
             choice = 0
