@@ -9,6 +9,10 @@ Tests menu_plugins() over DEFAULT_MENU and LEGACY_MENU, verifying:
 
 from truenas_tui.main import DEFAULT_MENU, LEGACY_MENU, menu_plugins
 from truenas_tui.plugins.legacy_linux_shell.view import LinuxShellPlugin
+from truenas_tui.plugins.network.view import NetworkPlugin
+from truenas_tui.plugins.network_interface.view import NetworkInterfacePlugin
+from truenas_tui.plugins.network_settings.view import NetworkSettingsPlugin
+from truenas_tui.plugins.static_routes.view import StaticRoutesPlugin
 
 
 def session(server, has_admin=True):
@@ -126,3 +130,25 @@ def test_all_plugins_have_required_attributes():
         assert hasattr(instance, "DESCRIPTION")
         assert hasattr(instance, "REQUIRED_WRITE_ROLES")
         assert hasattr(instance, "LOCAL_ONLY")
+
+
+class TestAccessHint:
+    """The right pane shows Read/Write from REQUIRED_WRITE_ROLES."""
+
+    READ_ONLY = frozenset(
+        {"READONLY_ADMIN", "NETWORK_INTERFACE_READ", "NETWORK_GENERAL_READ"}
+    )
+
+    def test_a_read_only_admin_cannot_write_in_the_network_sub_menu(self):
+        assert NetworkPlugin().can_write(set(self.READ_ONLY)) is False
+
+    def test_either_network_write_role_opens_the_sub_menu_for_writing(self):
+        for role in ("NETWORK_INTERFACE_WRITE", "NETWORK_GENERAL_WRITE"):
+            assert NetworkPlugin().can_write({role}) is True
+
+    def test_the_sub_menu_asks_for_what_its_items_ask_for(self):
+        items = (NetworkInterfacePlugin, NetworkSettingsPlugin, StaticRoutesPlugin)
+        wanted = set()
+        for cls in items:
+            wanted |= cls.REQUIRED_WRITE_ROLES
+        assert NetworkPlugin.REQUIRED_WRITE_ROLES == wanted
