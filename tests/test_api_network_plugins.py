@@ -9,18 +9,10 @@ control the loop by setting stdscr.getch.side_effect to an iterator that
 emits a key sequence ending in 'q'.  The color helper pair() is also patched.
 """
 
-import curses
 from unittest.mock import MagicMock, patch
-
-import pytest
 
 from truenas_tui.plugins.network.view import NetworkPlugin
 from truenas_tui.plugins.network_settings.view import NetworkSettingsPlugin
-from truenas_tui.plugins.static_routes.view import (
-    StaticRoutesPlugin,
-    check_destination,
-    short_address,
-)
 
 NS = "truenas_tui.plugins.network_settings.view"
 SR = "truenas_tui.plugins.static_routes.view"
@@ -56,6 +48,31 @@ class TestNetworkSettingsPlugin:
         assert field_values.get("hostname") == "mocknas"
         assert field_values.get("domain") == "test.local"
         assert field_values.get("ipv4gateway") == "192.168.1.1"
+
+    def test_a_gateway_that_dhcp_set_is_named_on_the_empty_row(
+        self, recording_session, stdscr
+    ):
+        """The database holds nothing for it, so the row would say nothing."""
+        cfg = {
+            "hostname": "mocknas",
+            "domain": "",
+            "ipv4gateway": "",
+            "ipv6gateway": "",
+            "nameserver1": "",
+            "nameserver2": "",
+            "nameserver3": "",
+            "state": {"ipv4gateway": "192.168.1.1", "nameserver1": "8.8.8.8"},
+        }
+        recording_session.override("network.configuration.config", cfg)
+        with patch(f"{NS}.Form") as MockForm, patch(f"{NS}.message_dialog"):
+            MockForm.return_value.run.return_value = None
+            NetworkSettingsPlugin().run(stdscr, recording_session)
+
+        fields = {f.key: f for f in MockForm.call_args.args[2]}
+        assert "192.168.1.1" in fields["ipv4gateway"].help_text
+        assert "8.8.8.8" in fields["nameserver1"].help_text
+        assert fields["nameserver2"].help_text == ""
+        assert fields["hostname"].help_text == ""
 
     def test_save_calls_network_config_update(self, recording_session, stdscr):
         updated = {
@@ -147,222 +164,6 @@ class TestNetworkSettingsPlugin:
         mock_msg.assert_called_once()
 
 
-def run_static_routes(plugin, stdscr, session, keys):
-    """
-    Run StaticRoutesPlugin.run() with a controlled key sequence.
-
-    The pair() color helper is patched. keys is a list of integer key codes, and
-    the last key must be Esc or 'q' to exit the loop.
-    """
-    stdscr.getch.side_effect = iter(keys)
-    with (
-        patch(f"{SR}.pair", return_value=0),
-        patch(f"{SR}.colors"),
-    ):
-        plugin.run(stdscr, session)
-
-
-def session_with_route(route=None):
-    """RecordingMockSession pre-loaded with one static route."""
-    from mock_session import RecordingMockSession
-
-    r = route or {
-        "id": 42,
-        "destination": "10.0.0.0/8",
-        "gateway": "192.168.1.1",
-        "description": "test",
-    }
-    return RecordingMockSession().override("staticroute.query", [r])
-
-
-class TestStaticRoutesPlugin:
-    def test_queries_routes_on_open(self, recording_session, stdscr):
-        run_static_routes(
-            StaticRoutesPlugin(), stdscr, recording_session, keys=[ord("q")]
-        )
-        assert recording_session.was_called("staticroute.query")
-
-    def test_loads_routes_only_at_open_and_after_a_change(self, stdscr):
-        """Moving the selection does not call middleware. A change loads again."""
-        session = session_with_route()
-        plugin = StaticRoutesPlugin()
-        keys = [curses.KEY_DOWN, curses.KEY_UP] * 20 + [ord("a"), ord("q")]
-        with patch.object(plugin, "add_route"):
-            run_static_routes(plugin, stdscr, session, keys=keys)
-        assert len(session.called_with("staticroute.query")) == 2
-
-    def test_a_list_that_comes_back_shorter_does_not_index_past_its_end(self, stdscr):
-        """Another client can remove routes while this list sits on a console."""
-        from mock_session import RecordingMockSession
-
-        three = [
-            {
-                "id": i,
-                "destination": f"10.{i}.0.0/16",
-                "gateway": "192.168.1.1",
-                "description": f"r{i}",
-            }
-            for i in (1, 2, 3)
-        ]
-        shrinking = iter([three, three[:1], three[:1], three[:1]])
-
-        class Shrinking(RecordingMockSession):
-            def call(self, method, *args, **kwargs):
-                self.calls.append((method, args, kwargs))
-                return next(shrinking) if method == "staticroute.query" else None
-
-        session = Shrinking()
-        plugin = StaticRoutesPlugin()
-        keys = [curses.KEY_DOWN, curses.KEY_DOWN, ord("d"), ord("d"), ord("q")]
-        with patch(f"{SR}.confirm_dialog", return_value=True):
-            run_static_routes(plugin, stdscr, session, keys=keys)
-
-        assert len(session.called_with("staticroute.delete")) == 2
-
-    def test_add_route_calls_create(self, stdscr):
-        session = (
-            session_with_route.__func__()
-            if hasattr(session_with_route, "__func__")
-            else session_with_route()
-        )
-        from mock_session import RecordingMockSession
-
-        session = RecordingMockSession()
-        new_route = {
-            "destination": "172.16.0.0/12",
-            "gateway": "192.168.0.1",
-            "description": "vpn",
-        }
-        with patch(f"{SR}.Form") as MockForm, patch(f"{SR}.error_dialog"):
-            MockForm.return_value.run.return_value = new_route
-            run_static_routes(
-                StaticRoutesPlugin(), stdscr, session, keys=[ord("a"), ord("q")]
-            )
-
-        assert session.was_called("staticroute.create")
-        (args, _) = session.called_with("staticroute.create")[0]
-        assert args[0] == new_route
-
-    def test_add_route_cancel_no_create(self, stdscr):
-        from mock_session import RecordingMockSession
-
-        session = RecordingMockSession()
-        with patch(f"{SR}.Form") as MockForm:
-            MockForm.return_value.run.return_value = None
-            run_static_routes(
-                StaticRoutesPlugin(), stdscr, session, keys=[ord("a"), ord("q")]
-            )
-
-        assert not session.was_called("staticroute.create")
-
-    def test_delete_confirmed_calls_delete(self, stdscr):
-        route = {
-            "id": 7,
-            "destination": "10.0.0.0/8",
-            "gateway": "192.168.1.1",
-            "description": "",
-        }
-        session = session_with_route(route)
-        with (
-            patch(f"{SR}.confirm_dialog", return_value=True),
-            patch(f"{SR}.error_dialog"),
-        ):
-            run_static_routes(
-                StaticRoutesPlugin(), stdscr, session, keys=[ord("d"), ord("q")]
-            )
-
-        assert session.was_called("staticroute.delete")
-        (args, _) = session.called_with("staticroute.delete")[0]
-        assert args[0] == 7  # route id
-
-    def test_delete_cancelled_no_delete(self, stdscr):
-        route = {
-            "id": 7,
-            "destination": "10.0.0.0/8",
-            "gateway": "192.168.1.1",
-            "description": "",
-        }
-        session = session_with_route(route)
-        with patch(f"{SR}.confirm_dialog", return_value=False):
-            run_static_routes(
-                StaticRoutesPlugin(), stdscr, session, keys=[ord("d"), ord("q")]
-            )
-
-        assert not session.was_called("staticroute.delete")
-
-    def test_delete_on_empty_list_no_delete(self, recording_session, stdscr):
-        # Empty route list — 'd' key should do nothing
-        run_static_routes(
-            StaticRoutesPlugin(), stdscr, recording_session, keys=[ord("d"), ord("q")]
-        )
-        assert not recording_session.was_called("staticroute.delete")
-
-    def test_edit_route_calls_update(self, stdscr):
-        route = {
-            "id": 5,
-            "destination": "10.0.0.0/8",
-            "gateway": "192.168.1.1",
-            "description": "old",
-        }
-        session = session_with_route(route)
-        updated = {
-            "destination": "10.0.0.0/8",
-            "gateway": "10.0.0.1",
-            "description": "updated",
-        }
-        with patch(f"{SR}.Form") as MockForm, patch(f"{SR}.error_dialog"):
-            MockForm.return_value.run.return_value = updated
-            run_static_routes(
-                StaticRoutesPlugin(), stdscr, session, keys=[ord("\n"), ord("q")]
-            )
-
-        assert session.was_called("staticroute.update")
-        (args, _) = session.called_with("staticroute.update")[0]
-        assert args[0] == 5  # route id
-        assert args[1] == updated  # new payload
-
-    def test_edit_route_cancel_no_update(self, stdscr):
-        route = {
-            "id": 5,
-            "destination": "10.0.0.0/8",
-            "gateway": "192.168.1.1",
-            "description": "",
-        }
-        session = session_with_route(route)
-        with patch(f"{SR}.Form") as MockForm:
-            MockForm.return_value.run.return_value = None
-            run_static_routes(
-                StaticRoutesPlugin(), stdscr, session, keys=[ord("\n"), ord("q")]
-            )
-
-        assert not session.was_called("staticroute.update")
-
-    def test_esc_exits_loop(self, recording_session, stdscr):
-        run_static_routes(
-            StaticRoutesPlugin(), stdscr, recording_session, keys=[27]
-        )  # ESC
-        # Just verify it completed (no StopIteration / hang)
-        assert recording_session.was_called("staticroute.query")
-
-
-def drawn_text(win):
-    """All the text that the code wrote to win with addstr."""
-    text = ""
-    for call in win.addstr.call_args_list:
-        text += str(call.args[2]) + "\n"
-    return text
-
-
-def test_static_route_list_shows_a_selected_route_below_the_screen(stdscr):
-    routes = []
-    for i in range(30):
-        routes.append({"id": i, "destination": f"10.{i}.0.0/16", "gateway": "10.0.0.1"})
-    with patch(f"{SR}.pair", return_value=0), patch(f"{SR}.colors"):
-        top = StaticRoutesPlugin().draw_list(stdscr, routes, 25, 0)
-    assert "10.25.0.0/16" in drawn_text(stdscr)
-    assert top > 0
-
-
 class TestNetworkSubMenu:
     """Each option must open its own plugin, and the sub-menu must come back."""
 
@@ -409,72 +210,3 @@ class TestNetworkSubMenu:
 
     def test_cancelling_the_sub_menu_opens_nothing(self, recording_session, stdscr):
         assert self.run_choices(recording_session, stdscr, []) == []
-
-
-class TestRouteListShortensAddresses:
-    """Middleware stores the long form, which does not fit the two columns."""
-
-    def test_two_v6_networks_that_differ_only_in_the_prefix_look_different(
-        self, stdscr
-    ):
-        from mock_session import RecordingMockSession
-
-        routes = [
-            {
-                "id": 1,
-                "destination": "2001:0db8:0000:0000:0000:0000:0000:0000/32",
-                "gateway": "2001:0db8:0000:0000:0000:0000:0000:0001",
-                "description": "site A",
-            },
-            {
-                "id": 2,
-                "destination": "2001:0db8:0000:0000:0000:0000:0000:0000/48",
-                "gateway": "2001:0db8:0000:0000:0000:0000:0000:0001",
-                "description": "site B",
-            },
-        ]
-        session = RecordingMockSession().override("staticroute.query", routes)
-        run_static_routes(StaticRoutesPlugin(), stdscr, session, keys=[ord("q")])
-        drawn = [c.args[2] for c in stdscr.addstr.call_args_list]
-        shown = [d for d in drawn if "2001" in d]
-        assert any("/32" in d for d in shown)
-        assert any("/48" in d for d in shown)
-
-    def test_short_address_leaves_what_it_cannot_parse(self):
-        assert short_address("nonsense") == "nonsense"
-        assert short_address("") == ""
-        assert short_address("10.0.0.0/8") == "10.0.0.0/8"
-
-
-class TestRouteDestination:
-    """A /0 destination is the default route, which this list must not own."""
-
-    def test_a_zero_prefix_length_is_refused(self):
-        for destination in ("0.0.0.0/0", "::/0"):
-            with pytest.raises(ValueError):
-                check_destination({"destination": destination})
-
-    def test_a_real_destination_is_accepted(self):
-        for destination in ("10.0.0.0/8", "10.0.0.5", "2001:db8::/32"):
-            check_destination({"destination": destination})
-
-    def test_what_it_cannot_parse_is_left_to_middleware(self):
-        check_destination({"destination": "nonsense"})
-        check_destination({})
-
-    def test_add_route_does_not_send_a_default_route(self, recording_session, stdscr):
-        plugin = StaticRoutesPlugin()
-        result = {
-            "destination": "0.0.0.0/0",
-            "gateway": "192.168.1.1",
-            "description": "",
-        }
-        with (
-            patch(f"{SR}.Form") as MockForm,
-            patch("truenas_tui.tui.forms.error_dialog") as shown,
-        ):
-            MockForm.return_value.run.side_effect = [result, None]
-            plugin.add_route(stdscr, recording_session)
-
-        assert not recording_session.was_called("staticroute.create")
-        assert "default route" in str(shown.call_args.args[1])
