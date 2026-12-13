@@ -21,6 +21,7 @@ from truenas_tui.plugins.my_account.view import (
     MyAccountPlugin,
     extract_secret,
     find_qr_tool,
+    render_qr,
 )
 from truenas_tui.plugins.onetime_password.view import OnetimePasswordPlugin
 
@@ -437,6 +438,40 @@ class TestMyAccountPlugin2FA:
         """find_qr_tool returns None when neither qr nor qrcode-terminal is on PATH."""
         with patch("shutil.which", return_value=None):
             assert find_qr_tool() is None
+
+    def test_render_qr_refuses_a_code_that_is_not_ascii(self, tmp_path):
+        """The menu shows only ASCII, and python3-qrcode draws half blocks."""
+        tool = tmp_path / "blockqr"
+        tool.write_text("#!/bin/sh\ncat >/dev/null\nprintf '\\342\\226\\200\\n'\n")
+        tool.chmod(0o755)
+        assert render_qr("otpauth://totp/x?secret=A", str(tool)) is None
+
+    def test_render_qr_takes_a_code_that_is_ascii(self, tmp_path):
+        tool = tmp_path / "asciiqr"
+        tool.write_text("#!/bin/sh\ncat >/dev/null\nprintf '##  ##\\n'\n")
+        tool.chmod(0o755)
+        assert render_qr("otpauth://totp/x?secret=A", str(tool)) == "##  ##\n"
+
+    def test_setup_2fa_shows_the_whole_uri_over_several_rows(
+        self, recording_session, stdscr
+    ):
+        """The URI is longer than the screen, and the user reads it to enrol."""
+        stdscr.getch.side_effect = [
+            curses.KEY_DOWN,
+            curses.KEY_DOWN,
+            ord("\n"),
+            ord("\n"),
+            ord("q"),
+        ]
+        with patch(f"{MA}.find_qr_tool", return_value=None):
+            MyAccountPlugin().run(stdscr, recording_session)
+
+        texts = [c.args[2] for c in stdscr.addstr.call_args_list]
+        start = next(i for i, t in enumerate(texts) if t.startswith("otpauth://"))
+        shown = "".join(texts[start : start + 4])
+        # The mock URI is 100 characters, so the last field is past an 80 column row.
+        assert shown.startswith("otpauth://totp/admin-mocknas%40TrueNAS")
+        assert "&digits=6&period=30" in shown
 
     def test_setup_2fa_without_qr_tool(self, recording_session, stdscr):
         """Without a QR code tool, 2FA setup still works and shows the secret key."""

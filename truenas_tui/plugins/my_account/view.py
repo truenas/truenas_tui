@@ -52,25 +52,32 @@ def find_qr_tool() -> str | None:
 
 
 def render_qr(uri: str, tool_path: str) -> str | None:
-    """Run QR tool and return its stdout, or None on failure.
+    """
+    Run the QR tool and return the code it draws, or None when it draws nothing
+    the menu may show.
 
-    The URI is passed via stdin (not as a command-line argument) to avoid
-    exposing the TOTP secret in ps/proc output.  Both ``qr`` and
-    ``qrcode-terminal`` read from stdin when invoked with no positional arg.
+    The URI goes in on stdin rather than on the command line, so that the TOTP
+    secret stays out of the process table. The tool needs --ascii, because `qr`
+    writes a PNG to stdout with no option. The menu shows only ASCII, and the
+    half block characters that python3-qrcode draws even with --ascii are not
+    ASCII, so the code is usually refused here and the caller shows the URI and
+    the secret instead.
     """
     try:
         result = subprocess.run(
-            [tool_path],
+            [tool_path, "--ascii"],
             input=uri,
             capture_output=True,
             text=True,
             timeout=5,
         )
-        if result.returncode == 0 and result.stdout.strip():
-            return result.stdout
     except Exception:
-        pass
-    return None
+        return None
+    if result.returncode != 0 or not result.stdout.strip():
+        return None
+    if not result.stdout.isascii():
+        return None
+    return result.stdout
 
 
 def extract_secret(uri: str) -> str:
@@ -381,8 +388,15 @@ class MyAccountPlugin(BasePlugin):
                     put(stdscr, row, 1, line[: sw - 2])
                     row += 1
             else:
-                if row < sh - 3:
-                    put(stdscr, row, 1, uri[: sw - 2])
+                # The URI is longer than the screen, and the user reads it to
+                # enter the account by hand.
+                lines_of_uri = textwrap.wrap(
+                    uri, max(sw - 2, 20), break_on_hyphens=False
+                )
+                for line in lines_of_uri:
+                    if row >= sh - 3:
+                        break
+                    put(stdscr, row, 1, line)
                     row += 1
 
             row += 1
