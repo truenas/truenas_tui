@@ -334,3 +334,18 @@ def test_fetch_metadata_takes_preferences_that_are_not_a_dict():
     session.fetch_metadata()
 
     assert session.tui_prefs == TuiPreferences()
+
+
+def test_role_label_names_the_role_that_can_do_the_most():
+    """
+    auth.me reports the roles a privilege grants, without expanding what each
+    one includes, but a user in two groups gets the union of both privileges.
+    So one session can hold two of these names, and the label is the first that
+    the loop finds.
+    """
+    session = Session(MockConfig())
+    session.me = make_me(roles={"SHARING_ADMIN", "READONLY_ADMIN"})
+    assert session.role_label == "SHARING_ADMIN"
+
+    session.me = make_me(roles={"READONLY_ADMIN", "FULL_ADMIN"})
+    assert session.role_label == "FULL_ADMIN"

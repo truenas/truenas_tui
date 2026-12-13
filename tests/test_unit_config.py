@@ -188,3 +188,36 @@ def test_file_that_cannot_be_read_is_reported(tmp_path):
 def test_a_per_cent_sign_in_a_value_is_kept(tmp_path):
     p = conf(tmp_path, "[truenas]\napi_key_path = /keys/50%off/api.key\n")
     assert Config(p).api_key_path == "/keys/50%off/api.key"
+
+
+class TestTheMessageOfAConfigFileThatIsNotValid:
+    """
+    The point of the message is that it is one line, because the console shows
+    it in the middle of a sentence before curses starts.
+    """
+
+    def write(self, tmp_path, text):
+        path = tmp_path / "truenas_tui.conf"
+        path.write_text(text)
+        return path
+
+    def test_no_section_header(self, tmp_path):
+        path = self.write(tmp_path, "server = 1.2.3.4\n")
+        with pytest.raises(ConfigError) as caught:
+            Config(str(path))
+        message = str(caught.value)
+        assert "\n" not in message
+        assert message.count(str(path)) == 1
+        assert "line 1" in message
+        assert "no section headers" in message
+
+    def test_a_duplicate_option_names_its_line(self, tmp_path):
+        path = self.write(tmp_path, "[truenas]\nserver = a\nserver = b\n")
+        with pytest.raises(ConfigError) as caught:
+            Config(str(path))
+        message = str(caught.value)
+        assert "\n" not in message
+        # The parser prefixes this one with the file and the line of its own.
+        assert message.count(str(path)) == 1
+        assert "line 3" in message
+        assert "already exists" in message

@@ -67,3 +67,15 @@ def test_a_value_that_does_not_fit_stays_inside_the_pane():
         draw_system_info(stdscr, {"timezone": "A" * 200}, 2, 22, 41, 80)
     widths = [len(c.args[2]) for c in stdscr.addstr.call_args_list]
     assert max(widths) <= 80 - 41 - 2
+
+
+def test_the_memory_row_says_ECC_only_for_memory_that_is_ECC():
+    """A machine without ECC memory must not be told that it has it."""
+    for ecc, expected in ((False, False), (True, True)):
+        stdscr = MagicMock()
+        si = {"physmem": 64 * 1024**3, "ecc_memory": ecc}
+        with patch("truenas_tui.tui.system_info.pair", return_value=0):
+            draw_system_info(stdscr, si, 2, 22, 0, 80)
+        shown = "".join(c.args[2] for c in stdscr.addstr.call_args_list)
+        assert ("ECC" in shown) is expected
+        assert "64.0 GiB" in shown
