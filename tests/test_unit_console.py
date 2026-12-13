@@ -58,21 +58,15 @@ def test_connect_tries_again_while_middleware_starts():
     assert sleep.call_count == 2
 
 
-@pytest.mark.parametrize(
-    "error",
-    [
-        FileNotFoundError(),  # The socket file is missing until middleware binds.
-        ConnectionRefusedError(),  # A bound socket refuses until it listens.
-    ],
-)
-def test_connect_waits_for_the_socket_of_a_middleware_that_starts(error):
-    """The console menu starts before middleware, which takes the time it takes."""
+@pytest.mark.parametrize("error", [FileNotFoundError(), ConnectionRefusedError()])
+def test_connect_stops_at_once_when_middleware_is_not_running(error):
+    """midcli opens the recovery shell at once for these, and so does the menu."""
     session = MagicMock()
-    session.connect.side_effect = [error, error, None]
-    with patch("time.sleep") as sleep:
+    session.connect.side_effect = error
+    with patch("time.sleep") as sleep, pytest.raises(type(error)):
         connect(session)
-    assert session.connect.call_count == 3
-    assert sleep.call_count == 2
+    assert session.connect.call_count == 1
+    sleep.assert_not_called()
 
 
 def test_connect_stops_on_an_error_that_waiting_cannot_mend():

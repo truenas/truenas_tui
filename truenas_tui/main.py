@@ -203,10 +203,7 @@ def connect(session: Session) -> None:
         try:
             session.connect()
             return
-        except (TimeoutError, FileNotFoundError, ConnectionRefusedError):
-            # A middleware that has not finished starting gives one of these.
-            # The socket file is missing until it binds, and a bound socket
-            # refuses a connection until it listens.
+        except TimeoutError:
             pass
         except ClientException as e:
             if e.error != "Failed connection handshake":
