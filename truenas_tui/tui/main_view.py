@@ -331,9 +331,12 @@ class MainView:
 
         left = f" TrueNAS {version} - {hostname} ({server})"
         right = f"User: {username} [{role}] "
-        gap = sw - len(left) - len(right)
-        if gap < 1:
-            gap = 1
+        if len(left) + len(right) + 1 > sw:
+            # The role tells a user who cannot make changes what they can do, so
+            # take the room out of the host name, which the pane also shows.
+            room = sw - (len(left) - len(hostname)) - len(right) - 1
+            left = f" TrueNAS {version} - {hostname[: max(0, room)]} ({server})"
+        gap = max(1, sw - len(left) - len(right))
         header = f"{left}{' ' * gap}{right}"
 
         put(self.stdscr, 0, 0, header[:sw], pair(colors.HEADER))

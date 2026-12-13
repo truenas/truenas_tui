@@ -415,6 +415,17 @@ def test_access_line_says_read_only_for_a_user_who_cannot_write(stdscr):
     assert at_bottom == ["Access: Read-only"]
 
 
+def test_a_long_host_name_does_not_take_the_role_off_the_header(stdscr):
+    """The role is what tells a user who cannot make changes what they can do."""
+    session = make_session(hostname="h" * 40, role_label="READONLY_ADMIN")
+    view = make_view(stdscr, session, [make_plugin()])
+    with patch("truenas_tui.tui.main_view.pair", return_value=0):
+        view.draw_header(24, 80)
+    header = [c.args[2] for c in stdscr.addstr.call_args_list if c.args[0] == 0][0]
+    assert "[READONLY_ADMIN]" in header
+    assert len(header) <= 80
+
+
 def test_wrap_description_joins_the_lines_of_a_paragraph():
     text = "Erase all settings and reset to factory\ndefaults.\n\n  - One\n  - Two"
     assert wrap_description(text, 80) == [
