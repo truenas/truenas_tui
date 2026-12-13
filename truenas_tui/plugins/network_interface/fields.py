@@ -103,10 +103,17 @@ def validate_alias_str(s: str) -> str | None:
     """Return an error when s is not an address and a prefix length.  Used as ListField item_validator."""
     if "/" in s:
         try:
-            ipaddress.ip_interface(s)
-            return None
+            alias = ipaddress.ip_interface(s)
         except ValueError:
             pass
+        else:
+            if alias.network.prefixlen == 0:
+                # Middleware then holds the whole address space as used by this
+                # interface, and refuses every other address on every interface.
+                return "The prefix length of an alias must be 1 or more: {s}".format(
+                    s=s
+                )
+            return None
     return "Alias must be an address and a prefix length, such as 192.168.1.1/24: {s}".format(
         s=s
     )

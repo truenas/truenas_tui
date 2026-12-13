@@ -414,6 +414,17 @@ def test_delete_api_exception():
     mock_msg.assert_called_once()
 
 
+def test_alias_with_a_zero_prefix_length_is_refused():
+    """A /0 alias makes middleware hold every network as used by this interface."""
+    for s in ("192.168.1.1/0", "0.0.0.0/0", "2001:db8::1/0", "::/0"):
+        assert validate_alias_str(s) is not None
+
+
+def test_alias_with_the_smallest_real_prefix_length_is_accepted():
+    assert validate_alias_str("192.168.1.1/1") is None
+    assert validate_alias_str("2001:db8::1/1") is None
+
+
 def test_create_uses_the_values_of_step_2():
     plugin, stdscr = make_plugin_and_stdscr()
     session = MagicMock()
