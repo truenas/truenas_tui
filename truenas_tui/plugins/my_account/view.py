@@ -20,6 +20,7 @@ API:
 """
 
 import curses
+import os.path
 import shutil
 import subprocess
 import textwrap
@@ -39,7 +40,13 @@ from truenas_tui.tui.dialogs import (
     new_password_dialog,
 )
 
-__all__ = ("MyAccountPlugin", "extract_secret", "find_qr_tool", "render_qr")
+__all__ = (
+    "MyAccountPlugin",
+    "extract_secret",
+    "find_qr_tool",
+    "qr_argv",
+    "render_qr",
+)
 
 
 def find_qr_tool() -> str | None:
@@ -51,21 +58,32 @@ def find_qr_tool() -> str | None:
     return None
 
 
+def qr_argv(tool_path: str) -> list[str]:
+    """
+    Return the command for a QR code tool.
+
+    `qr` writes a PNG to stdout and needs --ascii to write text. The other tool
+    writes text already and has no such option, which makes it refuse one.
+    """
+    if os.path.basename(tool_path) == "qr":
+        return [tool_path, "--ascii"]
+    return [tool_path]
+
+
 def render_qr(uri: str, tool_path: str) -> str | None:
     """
     Run the QR tool and return the code it draws, or None when it draws nothing
     the menu may show.
 
     The URI goes in on stdin rather than on the command line, so that the TOTP
-    secret stays out of the process table. The tool needs --ascii, because `qr`
-    writes a PNG to stdout with no option. The menu shows only ASCII, and the
+    secret stays out of the process table. The menu shows only ASCII, and the
     half block characters that python3-qrcode draws even with --ascii are not
     ASCII, so the code is usually refused here and the caller shows the URI and
     the secret instead.
     """
     try:
         result = subprocess.run(
-            [tool_path, "--ascii"],
+            qr_argv(tool_path),
             input=uri,
             capture_output=True,
             text=True,

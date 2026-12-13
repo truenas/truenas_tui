@@ -12,6 +12,7 @@ from truenas_tui.plugins.my_account.view import (
     MyAccountPlugin,
     extract_secret,
     find_qr_tool,
+    qr_argv,
     render_qr,
 )
 
@@ -207,6 +208,30 @@ class TestMyAccountPlugin2FA:
     def test_render_qr_takes_a_code_that_is_ascii(self, tmp_path):
         tool = tmp_path / "asciiqr"
         tool.write_text("#!/bin/sh\ncat >/dev/null\nprintf '##  ##\\n'\n")
+        tool.chmod(0o755)
+        assert render_qr("otpauth://totp/x?secret=A", str(tool)) == "##  ##\n"
+
+    def test_qr_argv_asks_only_the_tool_that_takes_the_option(self):
+        assert qr_argv("/usr/bin/qr") == ["/usr/bin/qr", "--ascii"]
+        assert qr_argv("/usr/bin/qrcode-terminal") == ["/usr/bin/qrcode-terminal"]
+
+    def test_render_qr_asks_qr_for_text(self, tmp_path):
+        """Without the option this tool writes bytes that are not text at all."""
+        tool = tmp_path / "qr"
+        tool.write_text(
+            "#!/bin/sh\ncat >/dev/null\n"
+            'if [ "$1" = "--ascii" ]; then printf \'##  ##\\n\'; '
+            "else printf '\\211PNG\\r\\n'; fi\n"
+        )
+        tool.chmod(0o755)
+        assert render_qr("otpauth://totp/x?secret=A", str(tool)) == "##  ##\n"
+
+    def test_render_qr_gives_the_other_tool_no_option(self, tmp_path):
+        """qrcode-terminal exits with an error when it gets one."""
+        tool = tmp_path / "qrcode-terminal"
+        tool.write_text(
+            "#!/bin/sh\ncat >/dev/null\n[ $# -eq 0 ] || exit 2\nprintf '##  ##\\n'\n"
+        )
         tool.chmod(0o755)
         assert render_qr("otpauth://totp/x?secret=A", str(tool)) == "##  ##\n"
 
