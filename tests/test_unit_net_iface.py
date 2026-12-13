@@ -16,11 +16,6 @@ def test_alias_str_with_netmask():
     assert alias_str(alias) == "192.168.1.1/24"
 
 
-def test_alias_str_with_prefix_length():
-    alias = {"address": "10.0.0.1", "prefix_length": 8}
-    assert alias_str(alias) == "10.0.0.1/8"
-
-
 def test_alias_str_no_prefix():
     alias = {"address": "192.168.1.1"}
     assert alias_str(alias) == "192.168.1.1"

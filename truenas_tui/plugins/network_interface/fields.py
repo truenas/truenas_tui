@@ -63,12 +63,16 @@ TYPE_KEYS = MappingProxyType(
 
 
 def alias_str(alias: dict[str, Any]) -> str:
-    """Format an alias dict into a human-readable CIDR string."""
+    """
+    Format an alias dict into a human-readable CIDR string.
+
+    The netmask is absent from the aliases of the interface state, where the API
+    declares it as not required.
+    """
     addr: str = alias.get("address", "")
     netmask = alias.get("netmask")
-    plen = netmask if netmask is not None else alias.get("prefix_length")
-    if plen is not None:
-        return f"{addr}/{plen}"
+    if netmask is not None:
+        return f"{addr}/{netmask}"
     return addr
 
 

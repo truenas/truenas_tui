@@ -31,11 +31,6 @@ class TestAliasStr:
         alias = {"type": "INET", "address": "10.0.0.1", "netmask": None}
         assert alias_str(alias) == "10.0.0.1"
 
-    def test_prefix_length_key_used_as_fallback(self):
-        # Some API responses use 'prefix_length' instead of 'netmask'
-        alias = {"type": "INET", "address": "10.0.0.1", "prefix_length": 16}
-        assert alias_str(alias) == "10.0.0.1/16"
-
     def test_empty_dict(self):
         # Gracefully handles missing keys
         result = alias_str({})
