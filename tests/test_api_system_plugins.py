@@ -13,6 +13,7 @@ import pytest
 from truenas_tui.plugins.legacy_reboot.view import RebootPlugin
 from truenas_tui.plugins.legacy_reset_config.view import ResetConfigPlugin
 from truenas_tui.plugins.legacy_shutdown.view import ShutdownPlugin
+from truenas_tui.plugins.power_control.view import PowerControlPlugin
 
 
 class TestRebootPlugin:
@@ -272,3 +273,40 @@ class TestResetConfigPlugin:
             ResetConfigPlugin().run(stdscr, recording_session)
 
         mock_msg.assert_called_once()
+
+
+class TestPowerControlPlugin:
+    """The sub-menu must not send one choice to the other plugin."""
+
+    def run_choice(self, recording_session, stdscr, choice):
+        with (
+            patch(
+                "truenas_tui.plugins.power_control.view.select_dialog",
+                return_value=choice,
+            ),
+            patch(
+                "truenas_tui.plugins.legacy_reboot.view.input_dialog",
+                return_value="a reason",
+            ),
+            patch(
+                "truenas_tui.plugins.legacy_reboot.view.confirm_dialog",
+                return_value=True,
+            ),
+            patch("truenas_tui.plugins.legacy_reboot.view.message_dialog"),
+        ):
+            PowerControlPlugin().run(stdscr, recording_session)
+
+    def test_the_first_choice_reboots(self, recording_session, stdscr):
+        self.run_choice(recording_session, stdscr, 0)
+        assert recording_session.was_called("system.reboot")
+        assert not recording_session.was_called("system.shutdown")
+
+    def test_the_second_choice_shuts_down(self, recording_session, stdscr):
+        self.run_choice(recording_session, stdscr, 1)
+        assert recording_session.was_called("system.shutdown")
+        assert not recording_session.was_called("system.reboot")
+
+    def test_a_cancelled_choice_does_neither(self, recording_session, stdscr):
+        self.run_choice(recording_session, stdscr, None)
+        assert not recording_session.was_called("system.reboot")
+        assert not recording_session.was_called("system.shutdown")

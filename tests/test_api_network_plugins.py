@@ -12,6 +12,7 @@ emits a key sequence ending in 'q'.  The color helper pair() is also patched.
 import curses
 from unittest.mock import MagicMock, patch
 
+from truenas_tui.plugins.network.view import NetworkPlugin
 from truenas_tui.plugins.network_settings.view import NetworkSettingsPlugin
 from truenas_tui.plugins.static_routes.view import StaticRoutesPlugin
 
@@ -272,3 +273,51 @@ def test_static_route_list_shows_a_selected_route_below_the_screen(stdscr):
         top = StaticRoutesPlugin().draw_list(stdscr, routes, 25, 0)
     assert "10.25.0.0/16" in drawn_text(stdscr)
     assert top > 0
+
+
+class TestNetworkSubMenu:
+    """Each option must open its own plugin, and the sub-menu must come back."""
+
+    def run_choices(self, recording_session, stdscr, choices):
+        opened = []
+
+        def record(name):
+            def run(self, stdscr_, session):
+                opened.append(name)
+
+            return run
+
+        with (
+            patch("truenas_tui.plugins.network.view.select_dialog") as select,
+            patch(
+                "truenas_tui.plugins.network_interface.view.NetworkInterfacePlugin.run",
+                record("interface"),
+            ),
+            patch(
+                "truenas_tui.plugins.network_settings.view.NetworkSettingsPlugin.run",
+                record("settings"),
+            ),
+            patch(
+                "truenas_tui.plugins.static_routes.view.StaticRoutesPlugin.run",
+                record("routes"),
+            ),
+        ):
+            select.side_effect = [*choices, None]
+            NetworkPlugin().run(stdscr, recording_session)
+        return opened
+
+    def test_each_option_opens_its_own_plugin(self, recording_session, stdscr):
+        assert self.run_choices(recording_session, stdscr, [0]) == ["interface"]
+        assert self.run_choices(recording_session, stdscr, [1]) == ["settings"]
+        assert self.run_choices(recording_session, stdscr, [2]) == ["routes"]
+
+    def test_the_sub_menu_opens_again_after_a_plugin_returns(
+        self, recording_session, stdscr
+    ):
+        assert self.run_choices(recording_session, stdscr, [2, 0]) == [
+            "routes",
+            "interface",
+        ]
+
+    def test_cancelling_the_sub_menu_opens_nothing(self, recording_session, stdscr):
+        assert self.run_choices(recording_session, stdscr, []) == []

@@ -406,6 +406,15 @@ def test_access_line_does_not_cover_the_description(stdscr):
     assert at_bottom == ["Access: Read/Write"]
 
 
+def test_access_line_says_read_only_for_a_user_who_cannot_write(stdscr):
+    plugin = make_plugin(can_write=False)
+    view = make_view(stdscr, make_session(), [plugin])
+    with patch("truenas_tui.tui.main_view.pair", return_value=0):
+        view.draw_content(2, 6, 40, 80)
+    at_bottom = [c.args[2] for c in stdscr.addstr.call_args_list if c.args[0] == 6]
+    assert at_bottom == ["Access: Read-only"]
+
+
 def test_wrap_description_joins_the_lines_of_a_paragraph():
     text = "Erase all settings and reset to factory\ndefaults.\n\n  - One\n  - Two"
     assert wrap_description(text, 80) == [
