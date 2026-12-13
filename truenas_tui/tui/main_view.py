@@ -38,11 +38,10 @@ Right-pane modes:
 
 Keyboard shortcuts:
   Legacy mode only:
-    a number, then Enter – open the menu item with that number, as in midcli
-    Enter   – draw the screen again, as midcli prints its prompt again, until
-              the arrow keys are used or an item is opened. After that, open
-              the selected item.
-    Ctrl+D  – quit, as in midcli
+    a number, then Enter – open the menu item with that number
+    Enter   – draw the screen again until the arrow keys are used or an item
+              is opened. After that, open the selected item.
+    Ctrl+D  – quit
   Default mode only:
     Enter   – open the selected item
     s       – open the TUI settings form
@@ -92,7 +91,7 @@ __all__ = (
 # messages causes at most one redraw in this time.
 KMSG_REDRAW_SECS = 2
 MENU_MIN = 24
-MENU_MAX_FRAC = 0.55  # The midcli labels fit in 80 columns.
+MENU_MAX_FRAC = 0.55  # The labels of the legacy menu fit in 80 columns.
 
 
 def wrap_description(text: str, width: int) -> list[str]:
@@ -169,7 +168,7 @@ class MainView:
             if key == CTRL_D:
                 raise HardExit()
             elif key in (ord("q"), ord("Q")) and not self._menu_mode:
-                # In --menu mode q does not quit, as in midcli. On the console, a quit
+                # In --menu mode q does not quit. On the console, a quit
                 # gives a blank screen until getty starts the menu again.
                 break
             elif key == 27:  # Esc
@@ -190,15 +189,15 @@ class MainView:
                 and not self._typed
                 and not self._navigated
             ):
-                # midcli prints its prompt again on a bare Enter. The QA expect script
-                # depends on this and does not use the arrow keys or open an item, so
-                # send the whole screen again.
+                # The QA expect script sends a bare Enter and waits for the screen. It
+                # does not use the arrow keys or open an item, so send the whole screen
+                # again.
                 self.stdscr.clearok(True)
             elif key in ENTER_KEYS:
                 self._info_mode = False
                 if self._typed:
-                    # A typed number selects that item, as in midcli. midcli also
-                    # ignores a number that is not in the menu.
+                    # A typed number selects that item. A number that is not in the
+                    # menu does nothing.
                     idx = int(self._typed) - 1
                     self._typed = ""
                     if 0 <= idx < len(self.plugins):
@@ -341,7 +340,7 @@ class MainView:
 
         put(self.stdscr, 0, 0, header[:sw], pair(colors.HEADER))
 
-        # The web UI URLs stay on the screen, as in midcli. Do not use the text
+        # The web UI URLs stay on the screen. Do not use the text
         # that the expect scripts look for. They read the URLs that main.py prints
         # before curses starts.
         if self._urls:

@@ -1,7 +1,7 @@
 """
 Local Administrator Password plugin.
 
-Behaviour matches midcli:
+Behaviour:
   - If user.has_local_administrator_set_up is True:
       • Show list of local administrators to choose from
       • Change selected user's password via user.update
@@ -133,7 +133,7 @@ class PasswordPlugin(BasePlugin):
 
 
 class SetupAdministratorPlugin(PasswordPlugin):
-    """The menu item that midcli shows when there is no local administrator."""
+    """The menu item that the legacy menu shows when there is no local administrator."""
 
     LABEL = "Set up local administrator"
     DESCRIPTION = (

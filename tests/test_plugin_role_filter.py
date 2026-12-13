@@ -3,8 +3,8 @@ Plugin visibility by mode and LOCAL_ONLY flag.
 
 Tests menu_plugins() over DEFAULT_MENU and LEGACY_MENU, verifying:
   - Default mode: the three top-level plugins, regardless of connection type
-  - Legacy mode: the midcli order, without LOCAL_ONLY plugins on remote sessions
-  - Legacy mode with no local administrator: the midcli setup item, no OTP
+  - Legacy mode: the fixed order, without LOCAL_ONLY plugins on remote sessions
+  - Legacy mode with no local administrator: the setup item, no OTP
 """
 
 from truenas_tui.main import DEFAULT_MENU, LEGACY_MENU, menu_plugins

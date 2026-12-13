@@ -60,7 +60,7 @@ def test_connect_tries_again_while_middleware_starts():
 
 @pytest.mark.parametrize("error", [FileNotFoundError(), ConnectionRefusedError()])
 def test_connect_stops_at_once_when_middleware_is_not_running(error):
-    """midcli opens the recovery shell at once for these, and so does the menu."""
+    """The recovery shell opens at once for these, because waiting does not help."""
     session = MagicMock()
     session.connect.side_effect = error
     with patch("time.sleep") as sleep, pytest.raises(type(error)):

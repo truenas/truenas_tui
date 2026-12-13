@@ -220,7 +220,7 @@ def test_edit_keeps_the_name_of_an_existing_interface_read_only():
 
 
 def test_a_licensed_failover_system_offers_no_dhcp():
-    """Middleware refuses DHCP and IPv6 auto on an HA system, as midcli knew."""
+    """Middleware refuses DHCP and IPv6 auto on an HA system."""
     _, stdscr = make_plugin_and_stdscr()
     session = MagicMock()
     session.call.return_value = "A"

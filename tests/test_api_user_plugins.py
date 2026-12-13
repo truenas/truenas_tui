@@ -269,7 +269,7 @@ MA = "truenas_tui.plugins.my_account.view"
 class TestTwoFactorDescriptions:
     """
     The password change turns two-factor authentication off for every user, so
-    that an administrator who is locked out can log in again, as in midcli.
+    that an administrator who is locked out can log in again.
     """
 
     def test_setting_up_the_first_administrator_says_it_leaves_2fa_alone(self):

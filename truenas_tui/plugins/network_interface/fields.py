@@ -244,7 +244,7 @@ def build_edit_fields(
         ),
     ]
 
-    # As in midcli, an HA-licensed system cannot use DHCP or IPv6 auto.
+    # Middleware refuses DHCP and IPv6 auto on an HA-licensed system.
     if not failover_licensed:
         fields += [
             BoolField(
