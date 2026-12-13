@@ -12,7 +12,6 @@ import pytest
 
 from truenas_tui.plugins.static_routes.view import (
     StaticRoutesPlugin,
-    check_destination,
     is_default_route,
     short_address,
 )
@@ -271,44 +270,10 @@ class TestRouteListShortensAddresses:
         assert short_address("10.0.0.0/8") == "10.0.0.0/8"
 
 
-class TestRouteDestination:
-    """A /0 destination is the default route, which this list must not own."""
-
-    def test_a_zero_prefix_length_is_refused(self):
-        for destination in ("0.0.0.0/0", "::/0"):
-            with pytest.raises(ValueError):
-                check_destination({"destination": destination})
-
-    def test_a_real_destination_is_accepted(self):
-        for destination in ("10.0.0.0/8", "10.0.0.5", "2001:db8::/32"):
-            check_destination({"destination": destination})
-
-    def test_what_it_cannot_parse_is_left_to_middleware(self):
-        check_destination({"destination": "nonsense"})
-        check_destination({})
-
-    def test_add_route_does_not_send_a_default_route(self, recording_session, stdscr):
-        plugin = StaticRoutesPlugin()
-        result = {
-            "destination": "0.0.0.0/0",
-            "gateway": "192.168.1.1",
-            "description": "",
-        }
-        with (
-            patch(f"{SR}.Form") as MockForm,
-            patch("truenas_tui.tui.forms.error_dialog") as shown,
-        ):
-            MockForm.return_value.run.side_effect = [result, None]
-            plugin.add_route(stdscr, recording_session)
-
-        assert not recording_session.was_called("staticroute.create")
-        assert "default route" in str(shown.call_args.args[1])
-
-
 class TestDeletingTheDefaultRoute:
     """
-    The create and edit paths refuse a destination of 0.0.0.0/0, but a row made
-    before, or by another client, is still there to delete.
+    Middleware deletes a route from the kernel without a sync, so deleting a row
+    with a destination of 0.0.0.0/0 can take the default route away.
     """
 
     def route(self):

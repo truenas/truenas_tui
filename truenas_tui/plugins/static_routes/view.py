@@ -21,12 +21,7 @@ from truenas_tui.tui.colors import pair
 from truenas_tui.tui.dialogs import confirm_dialog, error_dialog
 from truenas_tui.tui.forms import Form, FormField, run_until_saved
 
-__all__ = (
-    "StaticRoutesPlugin",
-    "check_destination",
-    "is_default_route",
-    "short_address",
-)
+__all__ = ("StaticRoutesPlugin", "is_default_route", "short_address")
 
 
 def is_default_route(destination: str) -> bool:
@@ -35,22 +30,6 @@ def is_default_route(destination: str) -> bool:
         return ipaddress.ip_network(destination, strict=False).prefixlen == 0
     except ValueError:
         return False
-
-
-def check_destination(result: dict[str, Any]) -> None:
-    """
-    Refuse a destination that is the default route.
-
-    Middleware stores such a route, and the kernel refuses to install it while
-    there is a default route already, so the list shows a route that is not
-    there. Deleting the row then deletes the real default route, because
-    do_delete asks the kernel directly rather than syncing.
-    """
-    if is_default_route(result.get("destination", "")):
-        raise ValueError(
-            "A destination with a prefix length of 0 is the default route.\n"
-            "Set the gateway in Network settings instead."
-        )
 
 
 def short_address(value: str) -> str:
@@ -185,23 +164,15 @@ class StaticRoutesPlugin(BasePlugin):
 
     def add_route(self, stdscr: curses.window, session: Session) -> None:
         form = self.route_form(stdscr, "Add Static Route", {})
-
-        def save(result: dict[str, Any]) -> None:
-            check_destination(result)
-            session.call("staticroute.create", result)
-
-        run_until_saved(form, save)
+        run_until_saved(form, lambda result: session.call("staticroute.create", result))
 
     def edit_route(
         self, stdscr: curses.window, session: Session, route: dict[str, Any]
     ) -> None:
         form = self.route_form(stdscr, "Edit Static Route", route)
-
-        def save(result: dict[str, Any]) -> None:
-            check_destination(result)
-            session.call("staticroute.update", route["id"], result)
-
-        run_until_saved(form, save)
+        run_until_saved(
+            form, lambda result: session.call("staticroute.update", route["id"], result)
+        )
 
     def delete_route(
         self, stdscr: curses.window, session: Session, route: dict[str, Any]
