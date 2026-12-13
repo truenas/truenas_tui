@@ -55,7 +55,7 @@ class TestNetworkSettingsPlugin:
         updated = {
             "hostname": "newnas",
             "domain": "new.local",
-            "ipv4gateway": "",
+            "ipv4gateway": "192.168.1.1",
             "ipv6gateway": "",
             "nameserver1": "",
             "nameserver2": "",
@@ -68,6 +68,60 @@ class TestNetworkSettingsPlugin:
         assert recording_session.was_called("network.configuration.update")
         (args, _) = recording_session.called_with("network.configuration.update")[0]
         assert args[0] == updated
+
+    def emptied_gateway(self):
+        return {
+            "hostname": "mocknas",
+            "domain": "test.local",
+            "ipv4gateway": "",
+            "ipv6gateway": "",
+            "nameserver1": "8.8.8.8",
+            "nameserver2": "",
+            "nameserver3": "",
+        }
+
+    def test_emptying_a_gateway_asks_first(self, recording_session, stdscr):
+        """Middleware removes the default route at once, with no rollback."""
+        with (
+            patch(f"{NS}.Form") as MockForm,
+            patch(f"{NS}.message_dialog"),
+            patch(f"{NS}.confirm_dialog", return_value=True) as ask,
+        ):
+            MockForm.return_value.run.return_value = self.emptied_gateway()
+            NetworkSettingsPlugin().run(stdscr, recording_session)
+
+        assert ask.called
+        assert "192.168.1.1" in ask.call_args.args[2]
+        assert recording_session.was_called("network.configuration.update")
+
+    def test_keeping_the_gateway_sends_nothing_and_opens_the_form_again(
+        self, recording_session, stdscr
+    ):
+        with (
+            patch(f"{NS}.Form") as MockForm,
+            patch(f"{NS}.message_dialog"),
+            patch(f"{NS}.confirm_dialog", return_value=False),
+        ):
+            MockForm.return_value.run.side_effect = [self.emptied_gateway(), None]
+            NetworkSettingsPlugin().run(stdscr, recording_session)
+
+        assert not recording_session.was_called("network.configuration.update")
+        assert MockForm.return_value.run.call_count == 2
+
+    def test_a_gateway_that_stays_empty_asks_nothing(self, recording_session, stdscr):
+        """The IPv6 gateway is already empty, so emptying it removes nothing."""
+        with (
+            patch(f"{NS}.Form") as MockForm,
+            patch(f"{NS}.message_dialog"),
+            patch(f"{NS}.confirm_dialog") as ask,
+        ):
+            result = self.emptied_gateway()
+            result["ipv4gateway"] = "192.168.1.1"
+            MockForm.return_value.run.return_value = result
+            NetworkSettingsPlugin().run(stdscr, recording_session)
+
+        assert not ask.called
+        assert recording_session.was_called("network.configuration.update")
 
     def test_cancel_skips_update(self, recording_session, stdscr):
         with patch(f"{NS}.Form") as MockForm, patch(f"{NS}.message_dialog"):
