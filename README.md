@@ -82,7 +82,7 @@ The user must have `FULL_ADMIN`, `SHARING_ADMIN` or `READONLY_ADMIN` to connect.
 **Default mode** has 3 items on a local or a remote session. It starts in info mode:
 
 ```
- TrueNAS 25.10.0 – truenas (local)                     User: admin [FULL_ADMIN]
+ TrueNAS 25.10.0 - truenas (local)                     User: admin [FULL_ADMIN]
  Web UI: https://192.168.1.108
 >    Network             │ System Information
      My account          │ Version       25.10.0
@@ -98,7 +98,7 @@ The user must have `FULL_ADMIN`, `SHARING_ADMIN` or `READONLY_ADMIN` to connect.
                          │
                          │ Uptime        3 days, 4:12:05
                          │ Load Average  0.25  0.18  0.12
- ↑↓/Enter Navigate/Select   r Refresh   s Settings   ^D/q Quit
+ Up/Down/Enter Navigate/Select   r Refresh   s Settings   ^D/q Quit
 ```
 
 **Legacy mode** (`--menu`) has 9 items on a local session and 8 on a remote session, because
@@ -107,14 +107,14 @@ administrator, item 4 is "Set up local administrator" and the one-time password 
 shown, as in midcli. This screen shows description mode after `↓`:
 
 ```
- TrueNAS 25.10.0 – truenas (local)                     User: admin [FULL_ADMIN]
+ TrueNAS 25.10.0 - truenas (local)                     User: admin [FULL_ADMIN]
  Web UI: https://192.168.1.108
   1. Configure network interfaces         │ Configure network settings
 > 2. Configure network settings           │ Configure global network settings:
   3. Configure static routes              │
-  4. Change local administrator password  │   • Hostname and domain
-  5. Create one-time password for "admin" │   • Default IPv4 and IPv6 gateways
-  6. Reset configuration to defaults      │   • DNS nameservers (up to three)
+  4. Change local administrator password  │   - Hostname and domain
+  5. Create one-time password for "admin" │   - Default IPv4 and IPv6 gateways
+  6. Reset configuration to defaults      │   - DNS nameservers (up to three)
   7. Open Linux Shell                     │
   8. Reboot                               │ Changes take effect immediately
   9. Shutdown                             │ after saving.
@@ -122,7 +122,7 @@ shown, as in midcli. This screen shows description mode after `↓`:
                                           │
                                           │
                                           │ Access: Read/Write
- Enter an option from 1-9:          ↑↓ Navigate   r Refresh   Esc Info   ^D Quit
+ Enter an option from 1-9:     Up/Down Navigate   r Refresh   Esc Info   ^D Quit
 ```
 
 The first row shows the version, the host name, the server (`local` for the middleware
