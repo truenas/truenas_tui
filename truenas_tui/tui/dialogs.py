@@ -162,11 +162,17 @@ def confirm_dialog(
     one and Enter takes the selection. Left picks Yes and Right picks No, which
     is the side each button is drawn on.
     """
-    lines = message.splitlines()
+    sh, sw = stdscr.getmaxyx()
+    # Wrap the long lines, as message_dialog does. A reason that the operator
+    # types has no length limit, and the tail of it is where the detail is.
+    lines: list[str] = []
+    for line in message.splitlines():
+        lines.extend(textwrap.wrap(line, max(1, sw - 4)) or [""])
+    del lines[max(1, sh - 5) :]
     btn_row = f"[ {yes_label} ]   [ {no_label} ]"
     longest = max(map(len, lines), default=0)
     width = max(len(btn_row) + 4, longest + 4, len(title) + 4)
-    width = min(width, stdscr.getmaxyx()[1] - 2)
+    width = min(width, sw - 2)
     height = len(lines) + 5
 
     win = center_win(stdscr, height, width)

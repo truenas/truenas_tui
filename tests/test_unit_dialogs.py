@@ -430,3 +430,20 @@ def test_input_dialog_hides_a_secret_as_it_is_typed(stdscr, mock_win):
     texts = [c.args[2] for c in mock_win.addstr.call_args_list if len(c.args) > 2]
     assert any(t.startswith("***") for t in texts)
     assert not any("hun" in t for t in texts)
+
+
+def test_confirm_dialog_wraps_a_long_line(stdscr, mock_win):
+    """
+    The reason for a reboot has no length limit, and the operator confirms the
+    reason the system is given.
+    """
+    reason = (
+        "Replacing the failed NVMe in bay 7 and reseating the HBA cable "
+        "before the maintenance window closes at 02:00"
+    )
+    mock_win.getch.side_effect = [ord("\n")]
+    with patch("curses.newwin", return_value=mock_win):
+        confirm_dialog(stdscr, "Rebooting", f"Reboot the system?\n\nReason: {reason}")
+    drawn = [c.args[2] for c in mock_win.addstr.call_args_list if len(c.args) > 2]
+    assert any("02:00" in line for line in drawn)
+    assert all(len(line) <= 80 for line in drawn)
