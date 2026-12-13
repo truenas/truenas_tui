@@ -194,6 +194,28 @@ class TestRebootPlugin:
             child.close(force=True)
 
 
+# The plugin clears the screen before it leaves curses, so this is the first
+# output that only the shell item makes. vt220 clears with ESC [ J and xterm
+# with ESC [ 2 J.
+CLEAR_SCREEN = r"\x1b\[H\x1b\[2?J"
+
+
+def open_shell(child):
+    """
+    Open the Linux shell item and wait until the shell runs a command.
+
+    A prompt is not a safe thing to wait for, because curses writes ESC > when
+    it gives the terminal back, and the menu itself draws a > in front of the
+    selected item. Both match the characters that a prompt ends with, so a test
+    that waits for one of them passes with no shell at all. The shell must
+    answer a command to prove that it reads the terminal.
+    """
+    child.send("7\r")
+    child.expect(CLEAR_SCREEN, timeout=TIMEOUT)
+    child.sendline("echo shell-is-$((20+2))")
+    child.expect("shell-is-22", timeout=TIMEOUT)
+
+
 class TestLinuxShellPlugin:
     @pytest.mark.skipif(
         shutil.which("zsh") is None and shutil.which("bash") is None,
@@ -208,8 +230,7 @@ class TestLinuxShellPlugin:
         child = spawn_mock(local=True, menu=True)
         try:
             child.expect(r"Enter an option from 1-9:", timeout=TIMEOUT)
-            child.send("7\r")
-            child.expect(r"[$#%>]", timeout=TIMEOUT)
+            open_shell(child)
             child.sendline("exit")
             child.expect(r"Enter an option from 1-9:", timeout=TIMEOUT)
         finally:
@@ -224,8 +245,7 @@ class TestLinuxShellPlugin:
         child = spawn_mock(local=True, menu=True)
         try:
             child.expect(r"Enter an option from 1-9:", timeout=TIMEOUT)
-            child.send("7\r")
-            child.expect(r"[$#%>]", timeout=TIMEOUT)
+            open_shell(child)
             child.send(CTRL_D)  # EOF to shell
             child.expect(r"Enter an option from 1-9:", timeout=TIMEOUT)
         finally:
