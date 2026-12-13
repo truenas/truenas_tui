@@ -10,23 +10,13 @@ API:
 """
 
 import curses
-from typing import Any
 
 from truenas_tui.plugins.base import BasePlugin
 from truenas_tui.session import Session
-from truenas_tui.tui.dialogs import confirm_dialog, error_dialog, message_dialog
-from truenas_tui.tui.forms import Form, FormField
+from truenas_tui.tui.dialogs import error_dialog, message_dialog
+from truenas_tui.tui.forms import Form, FormField, run_until_saved
 
-__all__ = ("FIELDS", "NetworkSettingsPlugin", "removed_gateways")
-
-
-def removed_gateways(cfg: dict[str, Any], result: dict[str, Any]) -> list[str]:
-    """Name each gateway that the form empties, with the address it has now."""
-    gone = []
-    for key, label in (("ipv4gateway", "IPv4"), ("ipv6gateway", "IPv6")):
-        if cfg.get(key) and key in result and not str(result[key]).strip():
-            gone.append(f"The {label} gateway is {cfg[key]}.")
-    return gone
+__all__ = ("FIELDS", "NetworkSettingsPlugin")
 
 
 FIELDS = (
@@ -82,31 +72,11 @@ class NetworkSettingsPlugin(BasePlugin):
             )
 
         form = Form(stdscr, "Network Configuration", fields)
-        while True:
-            result = form.run()
-            if result is None:
-                return
-            # Middleware removes the default route as soon as the gateway is
-            # empty, and this plugin has no rollback to undo it with.
-            gone = removed_gateways(cfg, result)
-            if gone and not confirm_dialog(
-                stdscr,
-                "Remove the default route",
-                "\n".join(gone) + "\n\n"
-                "Removing it takes the default route away now,\n"
-                "and nothing puts it back.",
-                yes_label="Remove",
-                no_label="Keep",
-            ):
-                continue
-            try:
-                session.call("network.configuration.update", result)
-            except Exception as e:
-                error_dialog(stdscr, e)
-                continue
+        if run_until_saved(
+            form, lambda result: session.call("network.configuration.update", result)
+        ):
             message_dialog(
                 stdscr,
                 "Success",
                 "Network settings updated successfully.",
             )
-            return
