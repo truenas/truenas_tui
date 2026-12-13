@@ -278,3 +278,88 @@ def test_alias_with_a_zero_prefix_length_is_refused():
 def test_alias_with_the_smallest_real_prefix_length_is_accepted():
     assert validate_alias_str("192.168.1.1/1") is None
     assert validate_alias_str("2001:db8::1/1") is None
+
+
+class TestTheSummaryFitsTheScreen:
+    """
+    The list cuts each line at the width of the screen, and the active
+    addresses are at the end of it. Every interface has a link local address
+    that nobody configured, so repeating the configured addresses under act:
+    and adding that one made the line longer than the screen on a box with one
+    address.
+    """
+
+    def iface(self, aliases, state_aliases):
+        return {
+            "name": "enp1s0",
+            "type": "PHYSICAL",
+            "aliases": aliases,
+            "state": {"aliases": state_aliases},
+        }
+
+    def test_one_address_and_a_link_local_fits(self):
+        summary = iface_summary(
+            self.iface(
+                [{"type": "INET", "address": "192.168.1.100", "netmask": 24}],
+                [
+                    {"type": "INET", "address": "192.168.1.100", "netmask": 24},
+                    {
+                        "type": "INET6",
+                        "address": "fe80::5054:ff:fe12:3456",
+                        "netmask": 64,
+                    },
+                ],
+            )
+        )
+        assert len(summary) <= 77
+        assert "192.168.1.100/24" in summary
+        assert "fe80:" not in summary
+        assert "act:" not in summary
+
+    def test_a_dual_stack_interface_fits(self):
+        summary = iface_summary(
+            self.iface(
+                [
+                    {"type": "INET", "address": "192.168.1.100", "netmask": 24},
+                    {
+                        "type": "INET6",
+                        "address": "2001:db8:1234:5678::100",
+                        "netmask": 64,
+                    },
+                ],
+                [
+                    {"type": "INET", "address": "192.168.1.100", "netmask": 24},
+                    {
+                        "type": "INET6",
+                        "address": "2001:db8:1234:5678::100",
+                        "netmask": 64,
+                    },
+                    {"type": "INET6", "address": "fe80::1", "netmask": 64},
+                ],
+            )
+        )
+        assert len(summary) <= 77
+        assert "2001:db8:1234:5678::100/64" in summary
+
+    def test_a_configuration_that_never_reached_the_kernel_says_so(self):
+        """This must not read the same as an interface that is working."""
+        summary = iface_summary(
+            self.iface(
+                [{"type": "INET", "address": "192.168.1.100", "netmask": 24}],
+                [{"type": "INET6", "address": "fe80::1", "netmask": 64}],
+            )
+        )
+        assert "act: none" in summary
+
+    def test_an_address_nobody_configured_is_named(self):
+        summary = iface_summary(
+            self.iface(
+                [{"type": "INET", "address": "192.168.1.100", "netmask": 24}],
+                [
+                    {"type": "INET", "address": "192.168.1.100", "netmask": 24},
+                    {"type": "INET", "address": "10.9.9.9", "netmask": 24},
+                ],
+            )
+        )
+        assert "act:" in summary
+        assert "10.9.9.9/24" in summary

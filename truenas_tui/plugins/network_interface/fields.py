@@ -89,16 +89,24 @@ def iface_summary(iface: dict[str, Any]) -> str:
             configured.append(alias_str(a))
     active = []
     for a in state_aliases:
-        if a.get("type") in ("INET", "INET6"):
-            active.append(alias_str(a))
+        if a.get("type") not in ("INET", "INET6"):
+            continue
+        # Every interface has a link local address that nobody configured, so
+        # naming it here would push the rest of the line off the screen.
+        if str(a.get("address", "")).lower().startswith("fe80:"):
+            continue
+        active.append(alias_str(a))
 
     parts = []
     if itype and itype not in ("PHYSICAL",):
         parts.append(f"[{itype}]")
     if configured:
         parts.append("cfg: " + ", ".join(configured))
-    if active:
-        parts.append("act: " + ", ".join(active))
+    # The active addresses are worth a column of their own only where they
+    # differ from the configured ones, which is the case the reader looks for.
+    # Repeating them is what made this line longer than the screen.
+    if sorted(active) != sorted(configured):
+        parts.append("act: " + (", ".join(active) if active else "none"))
     suffix = "  ".join(parts) if parts else "(no addresses)"
     return f"{name:<12}  {suffix}"
 
