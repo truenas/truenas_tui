@@ -285,17 +285,23 @@ class NetworkInterfacePlugin(BasePlugin):
         if fields is None:
             return
 
+        created = {"name": iface_name}
+
         def save(result: dict[str, Any]) -> None:
+            name = result["name"].strip()
+            if not name:
+                raise ValueError("Interface name is required.")
             payload = collect_payload(result, new_iface, failover_licensed)
             payload["type"] = iface_type
-            payload["name"] = iface_name
+            payload["name"] = name
             session.call("interface.create", payload)
+            created["name"] = name
 
         if run_until_saved(Form(stdscr, "New Interface - Step 2", fields), save):
             message_dialog(
                 stdscr,
                 "Created",
                 "Interface {name} created.\nUse [a] from the list to apply changes.".format(
-                    name=iface_name
+                    name=created["name"]
                 ),
             )

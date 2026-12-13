@@ -212,7 +212,11 @@ def build_edit_fields(
             key="name",
             label="Name",
             value=iface.get("name", ""),
-            readonly=True,
+            # The menu does not offer a rename, although interface.update
+            # takes a new name. A new interface has no id yet and its name must
+            # stay editable, because middleware refuses a name that does not
+            # match the type and the form that opens again is this one.
+            readonly="id" in iface,
         ),
         FormField(
             key="description",

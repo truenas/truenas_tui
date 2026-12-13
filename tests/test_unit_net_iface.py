@@ -4,6 +4,7 @@ from unittest.mock import MagicMock, call, patch
 
 from truenas_tui.plugins.network_interface.fields import (
     alias_str,
+    build_edit_fields,
     choice_idx,
     collect_payload,
     iface_summary,
@@ -417,7 +418,7 @@ def test_create_uses_the_values_of_step_2():
     plugin, stdscr = make_plugin_and_stdscr()
     session = MagicMock()
     session.call.return_value = []
-    step1 = {"type": "BRIDGE", "name": "br0", "description": "first"}
+    step1 = {"type": "BRIDGE", "name": "mybridge", "description": "first"}
     step2 = {
         "name": "br0",
         "description": "second",
@@ -437,8 +438,48 @@ def test_create_uses_the_values_of_step_2():
 
     name_field = MockForm.call_args_list[1].args[2][1]
     assert name_field.key == "name"
-    assert name_field.readonly
+    # Middleware refuses a name that does not suit the type, and step 2 is the
+    # form that opens again, so the name of a new interface stays editable.
+    assert not name_field.readonly
     payload = session.call.call_args_list[-1].args[1]
     assert payload["name"] == "br0"
     assert payload["type"] == "BRIDGE"
     assert payload["description"] == "second"
+
+
+def test_create_refuses_an_empty_name_in_step_2():
+    plugin, stdscr = make_plugin_and_stdscr()
+    session = MagicMock()
+    session.call.return_value = []
+    step1 = {"type": "BRIDGE", "name": "br0", "description": ""}
+    empty = {
+        "name": "   ",
+        "description": "",
+        "ipv4_dhcp": False,
+        "ipv6_auto": False,
+        "_aliases": [],
+        "bridge_members": [],
+        "mtu": None,
+    }
+
+    with (
+        patch("truenas_tui.plugins.network_interface.view.Form") as MockForm,
+        patch("truenas_tui.tui.forms.error_dialog") as dialog,
+        patch("truenas_tui.plugins.network_interface.view.message_dialog"),
+    ):
+        MockForm.return_value.run.side_effect = [step1, empty, None]
+        plugin.create_interface(stdscr, session)
+
+    assert dialog.called
+    assert [
+        c for c in session.call.call_args_list if c.args[0] == "interface.create"
+    ] == []
+
+
+def test_edit_keeps_the_name_of_an_existing_interface_read_only():
+    _, stdscr = make_plugin_and_stdscr()
+    session = MagicMock()
+    iface = {"id": "eno1", "name": "eno1", "type": "PHYSICAL", "aliases": []}
+    fields = build_edit_fields(stdscr, session, iface, False)
+    name_field = [f for f in fields if f.key == "name"][0]
+    assert name_field.readonly
