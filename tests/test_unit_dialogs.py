@@ -6,6 +6,7 @@ fixture controls input via getch.side_effect.
 """
 
 import curses
+import itertools
 from unittest.mock import patch
 
 import pytest
@@ -126,6 +127,19 @@ def test_message_dialog_timeout_key_dismiss(stdscr, mock_win):
         patch("curses.newwin", return_value=mock_win),
     ):
         message_dialog(stdscr, "Title", "Message", timeout_secs=5)
+
+
+def test_message_dialog_timeout_ends_while_a_key_repeats(stdscr, mock_win):
+    """A key that is not a dismiss key must not hold a one-time password open."""
+    clock = itertools.count(0, 0.6)
+    mock_win.getch.side_effect = [ord("x")] * 40
+    with (
+        patch("curses.newwin", return_value=mock_win),
+        patch("truenas_tui.tui.dialogs.time.monotonic", lambda: next(clock)),
+    ):
+        message_dialog(stdscr, "One-Time Password", "secret", timeout_secs=5)
+
+    assert mock_win.getch.call_count < 40
 
 
 def test_confirm_dialog_no_is_the_default(stdscr, mock_win):

@@ -7,7 +7,9 @@ They save/restore the underlying screen content automatically.
 
 from collections.abc import Sequence
 import curses
+import math
 import textwrap
+import time
 
 from . import (
     CTRL_D,
@@ -110,8 +112,12 @@ def message_dialog(
 
     set_cursor(0)
     win.timeout(1000 if timeout_secs else -1)  # tick once a second for the countdown
-    remaining = timeout_secs
+    # A key that is not a dismiss key ends the wait of getch(), so the time that is
+    # left comes from the clock rather than from the number of ticks. Without that,
+    # a key that repeats faster than once a second keeps the dialog on the screen.
+    end = time.monotonic() + timeout_secs
     while True:
+        remaining = max(0, math.ceil(end - time.monotonic()))
         button = f"[ OK ({remaining}s) ]" if timeout_secs else "[ OK ]"
         put(win, height - 2, 1, " " * inner_w)
         put(
@@ -128,10 +134,8 @@ def message_dialog(
             raise HardExit()
         if key in DISMISS_KEYS:
             break
-        if key == -1:  # timeout tick
-            remaining -= 1
-            if remaining <= 0:
-                break
+        if timeout_secs and time.monotonic() >= end:
+            break
 
     restore_screen(stdscr)
     set_cursor(1)
