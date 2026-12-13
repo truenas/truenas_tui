@@ -50,6 +50,8 @@ class StaticRoutesPlugin(BasePlugin):
                 except Exception as e:
                     error_dialog(stdscr, e)
                     return
+                # Another client can remove routes while this list is open.
+                selected = min(selected, max(0, len(routes) - 1))
 
             top = self.draw_list(stdscr, routes, selected, top)
             key = stdscr.getch()
@@ -65,7 +67,6 @@ class StaticRoutesPlugin(BasePlugin):
                 routes = None
             elif key == ord("d") and routes:
                 self.delete_route(stdscr, session, routes[selected])
-                selected = max(0, selected - 1)
                 routes = None
 
     def draw_list(

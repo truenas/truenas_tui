@@ -131,6 +131,34 @@ class TestStaticRoutesPlugin:
             run_static_routes(plugin, stdscr, session, keys=keys)
         assert len(session.called_with("staticroute.query")) == 2
 
+    def test_a_list_that_comes_back_shorter_does_not_index_past_its_end(self, stdscr):
+        """Another client can remove routes while this list sits on a console."""
+        from mock_session import RecordingMockSession
+
+        three = [
+            {
+                "id": i,
+                "destination": f"10.{i}.0.0/16",
+                "gateway": "192.168.1.1",
+                "description": f"r{i}",
+            }
+            for i in (1, 2, 3)
+        ]
+        shrinking = iter([three, three[:1], three[:1], three[:1]])
+
+        class Shrinking(RecordingMockSession):
+            def call(self, method, *args, **kwargs):
+                self.calls.append((method, args, kwargs))
+                return next(shrinking) if method == "staticroute.query" else None
+
+        session = Shrinking()
+        plugin = StaticRoutesPlugin()
+        keys = [curses.KEY_DOWN, curses.KEY_DOWN, ord("d"), ord("d"), ord("q")]
+        with patch(f"{SR}.confirm_dialog", return_value=True):
+            run_static_routes(plugin, stdscr, session, keys=keys)
+
+        assert len(session.called_with("staticroute.delete")) == 2
+
     def test_add_route_calls_create(self, stdscr):
         session = (
             session_with_route.__func__()
