@@ -1,3 +1,27 @@
+truenas-tui (1.1.0-0~truenas+1) electriceel-truenas-unstable; urgency=medium
+
+  * Select No first in a confirmation dialog, and let each arrow key pick the
+    button on its own side.
+  * Count the timeout of a dialog on the clock, and wrap a long confirmation
+    message.
+  * Warn before applying interface changes takes away the gateway or the
+    nameservers that DHCP set, and show them on the network settings form.
+  * Warn before the delete of a static route to the default destination.
+  * Refuse an interface alias with a prefix length of zero, and let the name
+    of a new interface be corrected.
+  * Let a VLAN keep no priority, and show a static route address in full.
+  * Offer in My account only the actions that the session may use, and ask for
+    a write role in the network sub-menu.
+  * Show the whole URI on the two-factor setup screen and no QR code.
+  * Report a config file that cannot be used, and take a stored preference
+    that is not a dictionary.
+  * Close the client when a connection fails after it opens.
+  * Keep the role on the header, and keep every information row on the pane.
+  * Say that a configuration reset keeps the data of the storage pools.
+  * Run the tests on vt220 in CI, and add tests.
+
+ -- caleb <yocalebo@gmail.com>  Sun, 13 Dec 2026 00:00:00 +0000
+
 truenas-tui (1.0.18-0~truenas+1) electriceel-truenas-unstable; urgency=medium
 
   * Show truenas_tui as the process name in ps and top.
