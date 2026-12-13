@@ -239,3 +239,44 @@ def test_a_licensed_failover_system_sends_dhcp_off():
     payload = collect_payload(result, {"type": "PHYSICAL"}, True)
     assert payload["ipv4_dhcp"] is False
     assert payload["ipv6_auto"] is False
+
+
+def test_an_unset_vlan_priority_stays_unset():
+    """vlan_pcp is nullable, and a save must not turn "no priority" into 0."""
+    _, stdscr = make_plugin_and_stdscr()
+    session = MagicMock()
+    session.call.return_value = {"eno1": "eno1"}
+    vlan = {
+        "id": "vlan10",
+        "name": "vlan10",
+        "type": "VLAN",
+        "aliases": [],
+        "vlan_parent_interface": "eno1",
+        "vlan_tag": 10,
+        "vlan_pcp": None,
+    }
+    fields = build_edit_fields(stdscr, session, vlan, False)
+    pcp = [f for f in fields if f.key == "vlan_pcp"][0]
+    assert pcp.value == ""
+    assert pcp.optional
+
+    payload = collect_payload(
+        {"description": "", "_aliases": [], "mtu": None, "vlan_pcp": None}, vlan, False
+    )
+    assert payload["vlan_pcp"] is None
+
+
+def test_a_vlan_priority_of_zero_is_shown_as_zero():
+    _, stdscr = make_plugin_and_stdscr()
+    session = MagicMock()
+    session.call.return_value = {"eno1": "eno1"}
+    vlan = {
+        "id": "vlan10",
+        "name": "vlan10",
+        "type": "VLAN",
+        "aliases": [],
+        "vlan_pcp": 0,
+    }
+    fields = build_edit_fields(stdscr, session, vlan, False)
+    pcp = [f for f in fields if f.key == "vlan_pcp"][0]
+    assert pcp.value == 0

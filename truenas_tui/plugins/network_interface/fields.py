@@ -331,9 +331,11 @@ def build_edit_fields(
             IntField(
                 key="vlan_pcp",
                 label="Priority (PCP)",
-                value=iface.get("vlan_pcp") or 0,
+                value="" if iface.get("vlan_pcp") is None else iface["vlan_pcp"],
                 min_val=0,
                 max_val=7,
+                optional=True,
+                help_text="Leave empty for no priority",
             ),
         ]
 
