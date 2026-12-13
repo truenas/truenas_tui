@@ -189,6 +189,18 @@ def test_confirm_dialog_esc(stdscr, mock_win):
     assert result is False
 
 
+def test_message_dialog_without_a_timeout_waits_for_a_dismiss_key(stdscr, mock_win):
+    """
+    The deadline of a dialog with no timeout is already past, so only the test
+    of timeout_secs keeps such a dialog on the screen.
+    """
+    mock_win.getch.side_effect = [curses.KEY_DOWN, ord("x"), ord("\n")]
+    with patch("curses.newwin", return_value=mock_win):
+        message_dialog(stdscr, "Note", "Press Enter to continue")
+    assert mock_win.getch.call_count == 3
+    mock_win.timeout.assert_called_once_with(-1)
+
+
 def test_confirm_dialog_each_arrow_picks_its_own_side(stdscr, mock_win):
     """Yes is drawn on the left, so Left means Yes however often it is pressed."""
     for keys, answer in (
