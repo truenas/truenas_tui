@@ -6,13 +6,14 @@ it with an iterator of key codes ending in 'q', and patch the colour helper.
 """
 
 import curses
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 
 from truenas_tui.plugins.static_routes.view import (
     StaticRoutesPlugin,
     check_destination,
+    is_default_route,
     short_address,
 )
 
@@ -302,3 +303,59 @@ class TestRouteDestination:
 
         assert not recording_session.was_called("staticroute.create")
         assert "default route" in str(shown.call_args.args[1])
+
+
+class TestDeletingTheDefaultRoute:
+    """
+    The create and edit paths refuse a destination of 0.0.0.0/0, but a row made
+    before, or by another client, is still there to delete.
+    """
+
+    def route(self):
+        return {"id": 7, "destination": "0.0.0.0/0", "gateway": "192.168.1.1"}
+
+    def test_the_confirmation_says_what_the_delete_takes_away(self):
+        plugin = StaticRoutesPlugin()
+        session = MagicMock()
+        with patch(
+            "truenas_tui.plugins.static_routes.view.confirm_dialog", return_value=False
+        ) as dialog:
+            plugin.delete_route(MagicMock(), session, self.route())
+        message = dialog.call_args[0][2]
+        assert "is the default route" in message
+        assert "Network settings" in message
+        session.call.assert_not_called()
+
+    def test_another_destination_keeps_the_plain_question(self):
+        plugin = StaticRoutesPlugin()
+        with patch(
+            "truenas_tui.plugins.static_routes.view.confirm_dialog", return_value=False
+        ) as dialog:
+            plugin.delete_route(
+                MagicMock(), MagicMock(), {"id": 8, "destination": "10.0.0.0/8"}
+            )
+        assert dialog.call_args[0][2] == "Delete static route 10.0.0.0/8?"
+
+    def test_the_delete_still_happens_when_the_operator_agrees(self):
+        plugin = StaticRoutesPlugin()
+        session = MagicMock()
+        with patch(
+            "truenas_tui.plugins.static_routes.view.confirm_dialog", return_value=True
+        ):
+            plugin.delete_route(MagicMock(), session, self.route())
+        session.call.assert_called_once_with("staticroute.delete", 7)
+
+    @pytest.mark.parametrize(
+        "destination,expected",
+        [
+            ("0.0.0.0/0", True),
+            ("::/0", True),
+            ("0.0.0.0/0.0.0.0", True),
+            ("10.0.0.0/8", False),
+            ("10.0.0.1", False),
+            ("nonsense", False),
+            ("", False),
+        ],
+    )
+    def test_is_default_route(self, destination, expected):
+        assert is_default_route(destination) is expected

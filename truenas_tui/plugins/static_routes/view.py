@@ -21,7 +21,20 @@ from truenas_tui.tui.colors import pair
 from truenas_tui.tui.dialogs import confirm_dialog, error_dialog
 from truenas_tui.tui.forms import Form, FormField, run_until_saved
 
-__all__ = ("StaticRoutesPlugin", "check_destination", "short_address")
+__all__ = (
+    "StaticRoutesPlugin",
+    "check_destination",
+    "is_default_route",
+    "short_address",
+)
+
+
+def is_default_route(destination: str) -> bool:
+    """Say whether a destination covers every address."""
+    try:
+        return ipaddress.ip_network(destination, strict=False).prefixlen == 0
+    except ValueError:
+        return False
 
 
 def check_destination(result: dict[str, Any]) -> None:
@@ -33,11 +46,7 @@ def check_destination(result: dict[str, Any]) -> None:
     there. Deleting the row then deletes the real default route, because
     do_delete asks the kernel directly rather than syncing.
     """
-    try:
-        network = ipaddress.ip_network(result.get("destination", ""), strict=False)
-    except ValueError:
-        return  # Middleware says what is wrong with the rest.
-    if network.prefixlen == 0:
+    if is_default_route(result.get("destination", "")):
         raise ValueError(
             "A destination with a prefix length of 0 is the default route.\n"
             "Set the gateway in Network settings instead."
@@ -190,11 +199,19 @@ class StaticRoutesPlugin(BasePlugin):
         self, stdscr: curses.window, session: Session, route: dict[str, Any]
     ) -> None:
         dest = route.get("destination", "?")
-        if confirm_dialog(
-            stdscr,
-            "Delete Route",
-            "Delete static route {dest}?".format(dest=dest),
-        ):
+        message = "Delete static route {dest}?".format(dest=dest)
+        if is_default_route(dest):
+            # Middleware deletes this one from the kernel without a sync, so a
+            # row that the kernel never installed still takes the real default
+            # route away.
+            message = (
+                "Static route {dest} is the default route.\n"
+                "Deleting it can take the default route of the system away.\n"
+                "Set the gateway again in Network settings after you delete it.\n"
+                "\n"
+                "Delete static route {dest}?".format(dest=dest)
+            )
+        if confirm_dialog(stdscr, "Delete Route", message):
             try:
                 session.call("staticroute.delete", route["id"])
             except Exception as e:
