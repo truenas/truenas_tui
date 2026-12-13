@@ -152,14 +152,17 @@ class TestResetConfigPlugin:
     def test_opens_and_shows_confirm_dialog(self):
         child = open_plugin("6")
         try:
-            child.expect("(?i)reset|erase|confirm", timeout=TIMEOUT)
+            # Only the dialog says this. The menu label says "Reset
+            # configuration to defaults", which any pattern of those words
+            # matches with no plugin running at all.
+            child.expect("ERASE all configuration", timeout=TIMEOUT)
         finally:
             child.close(force=True)
 
     def test_cancel_returns_to_menu(self):
         child = open_plugin("6")
         try:
-            child.expect("(?i)reset|erase|confirm", timeout=TIMEOUT)
+            child.expect("ERASE all configuration", timeout=TIMEOUT)
             child.send("n")  # choose "No" / "Cancel"
             child.expect("Enter an option from 1-", timeout=TIMEOUT)
         finally:
@@ -182,14 +185,15 @@ class TestRebootPlugin:
     def test_opens_and_shows_reason_prompt(self):
         child = open_plugin("7")
         try:
-            child.expect("(?i)reboot|reason", timeout=TIMEOUT)
+            # Only the prompt says this, where "7. Reboot" is already on screen.
+            child.expect("leave blank to cancel", timeout=TIMEOUT)
         finally:
             child.close(force=True)
 
     def test_empty_reason_cancels_and_returns(self):
         child = open_plugin("7")
         try:
-            child.expect("(?i)reboot|reason", timeout=TIMEOUT)
+            child.expect("leave blank to cancel", timeout=TIMEOUT)
             child.send("\n")  # send empty reason
             child.expect("Enter an option from 1-", timeout=TIMEOUT)
         finally:
