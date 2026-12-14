@@ -173,3 +173,16 @@ def test_closed_terminal_exits(stdscr):
         view.wait_for_key()
         with pytest.raises(HardExit):
             view.wait_for_key()
+
+
+def test_a_resize_stops_a_read_that_waits_for_a_key(stdscr):
+    """
+    A resize must stop a getch() that waits for a key, so that a plugin or a dialog
+    draws itself at the new size at once. set_signal_handler() makes getch() continue
+    after the signal, so only the handler for a reload uses it.
+    """
+    with patch("signal.signal"), patch("signal.siginterrupt") as siginterrupt:
+        MainView(stdscr, make_session(), [make_plugin()])
+    continued = [c.args[0] for c in siginterrupt.call_args_list]
+    assert signal.SIGWINCH not in continued
+    assert signal.SIGUSR1 in continued

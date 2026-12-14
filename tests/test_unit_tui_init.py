@@ -93,10 +93,16 @@ def test_set_cursor_ignores_terminals_without_cursor_control():
 
 
 def test_scroll_top_keeps_the_selection_on_the_screen():
-    assert scroll_top(0, 5, 10) == 0  # Already on the screen
-    assert scroll_top(0, 25, 10) == 16  # Down past the last row
-    assert scroll_top(16, 20, 10) == 16  # Up inside the screen
-    assert scroll_top(16, 3, 10) == 3  # Up past the first row
+    assert scroll_top(0, 5, 10, 30) == 0  # Already on the screen
+    assert scroll_top(0, 25, 10, 30) == 16  # Down past the last row
+    assert scroll_top(16, 20, 10, 30) == 16  # Up inside the screen
+    assert scroll_top(16, 3, 10, 30) == 3  # Up past the first row
+
+
+def test_scroll_top_fills_the_rows_after_the_screen_grows():
+    # The list showed items 25 to 30 of 40 in 6 rows, and now it has 18 rows.
+    assert scroll_top(25, 30, 18, 40) == 22
+    assert scroll_top(5, 8, 18, 12) == 0  # All of the items fit.
 
 
 def test_edit_buffer_takes_both_backspace_bytes():

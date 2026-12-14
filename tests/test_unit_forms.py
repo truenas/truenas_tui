@@ -384,3 +384,51 @@ def test_form_keeps_a_readonly_field_as_it_was():
     result = form.run()
 
     assert result == {"name": "eno1", "other": ""}
+
+
+LONG_VALUE = "Uplink to the top of rack switch in cabinet B12 port 7, tagged"
+
+
+def test_a_field_without_the_cursor_shows_the_start_of_its_value():
+    """The operator reads a value from its start, also after the cursor left it."""
+    stdscr = make_stdscr(24, 80)
+    fields = [
+        FormField(key="name", label="Name", value="eno1"),
+        FormField(key="desc", label="Description", value=LONG_VALUE),
+    ]
+    # Into the field, out of it, and Esc.
+    stdscr.get_wch.side_effect = [ord("\t"), ord("\t"), 27, curses.error]
+    Form(stdscr, "Test", fields).run()
+    desc = [t for t in drawn_text(stdscr) if "cabinet" in t]
+    assert [t.startswith("[Uplink") for t in desc] == [True, False, True]
+
+
+def test_a_text_field_shows_more_of_its_value_after_the_screen_gets_wider():
+    stdscr = make_stdscr(24, 60)
+    form = Form(stdscr, "Test", [FormField(key="name", label="Name", value="")])
+    for ch in "x" * 40 + "END":
+        form.text_key(0, ord(ch))
+    form.draw()
+    stdscr.getmaxyx.return_value = (24, 80)
+    stdscr.addstr.reset_mock()
+    form.draw()
+    assert any(t.startswith("[" + "x" * 40 + "END") for t in drawn_text(stdscr))
+
+
+def test_a_readonly_field_shows_the_start_of_its_value():
+    """A readonly field takes no key, so it cannot scroll back to its start."""
+    stdscr = make_stdscr(24, 80)
+    fields = [
+        FormField(key="desc", label="Description", value=LONG_VALUE, readonly=True),
+        FormField(key="name", label="Name", value="eno1"),
+    ]
+    Form(stdscr, "Test", fields).draw()
+    assert any(LONG_VALUE[:20] in t for t in drawn_text(stdscr))
+
+
+def test_the_mark_for_the_rows_below_the_screen_stays_on_a_narrow_screen():
+    """The mark is the only sign of the Save and Cancel buttons below the screen."""
+    stdscr = make_stdscr(10, 58)
+    fields = [FormField(key=f"f{i}", label=f"Field {i}", value="") for i in range(12)]
+    Form(stdscr, "Test", fields).draw()
+    assert any("v more" in t for t in drawn_text(stdscr))

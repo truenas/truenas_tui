@@ -449,3 +449,45 @@ def test_confirm_dialog_wraps_a_long_line(stdscr, mock_win):
     drawn = [c.args[2] for c in mock_win.addstr.call_args_list if len(c.args) > 2]
     assert any("02:00" in line for line in drawn)
     assert all(len(line) <= 80 for line in drawn)
+
+
+def test_input_dialog_shows_the_start_of_the_value_after_the_screen_grows(
+    stdscr, mock_win, sized_newwin
+):
+    """
+    The field is 60 columns wide at 80 columns. It shows 59 characters of the value,
+    and the cursor takes the last column.
+    """
+    stdscr.getmaxyx.return_value = (24, 50)
+    keys = list("abcdefghij" * 7) + [curses.KEY_RESIZE, "\n"]
+
+    def get_wch(*args):
+        key = keys.pop(0)
+        if key == curses.KEY_RESIZE:
+            stdscr.getmaxyx.return_value = (24, 80)
+            mock_win.addstr.reset_mock()
+        return key
+
+    mock_win.get_wch.side_effect = get_wch
+    with patch("curses.newwin", side_effect=sized_newwin):
+        input_dialog(stdscr, "Change Password", "New password for admin:")
+
+    field = [c.args[2] for c in mock_win.addstr.call_args_list if len(c.args) == 4]
+    assert len(field[-1].rstrip()) == 59
+
+
+def test_input_dialog_keeps_the_field_inside_a_short_box(
+    stdscr, mock_win, sized_newwin
+):
+    """On a screen of four rows the field is between the title and the hint."""
+    stdscr.getmaxyx.return_value = (4, 60)
+    mock_win.get_wch.side_effect = ["\n"]
+    with patch("curses.newwin", side_effect=sized_newwin):
+        input_dialog(stdscr, "Confirm Reset", "Type RESET to confirm:", default="RESET")
+
+    rows = [
+        c.args[0]
+        for c in mock_win.addstr.call_args_list
+        if len(c.args) > 2 and c.args[2].startswith("RESET")
+    ]
+    assert rows == [1]

@@ -162,9 +162,11 @@ def read_key(win: curses.window, delay: int = -1, wide: bool = False) -> int | s
     not know, such as Home in PuTTY, does nothing and does not act as Esc. Its
     characters must arrive less than ESCAPE_DELAY milliseconds apart.
 
-    Use wide=True where the user types text. Elsewhere, read bytes, because get_wch()
-    gives -1 both for no key and for a character that is not complete or not valid.
-    MainView takes -1 with input as a closed terminal.
+    Use wide=True where the user types text. Elsewhere, read bytes. On a window with a
+    time limit, get_wch() gives -1 both for no key and for a character that is not
+    complete or not valid, and MainView takes -1 with input as a closed terminal. On a
+    window without a time limit, get_wch() waits until the character is complete, so
+    a byte such as 0xff stops each key after it.
     """
     # The SIGWINCH handler of MainView replaces the handler of curses. The new size
     # goes to curses here, between two draws, because the signal handler can run
@@ -176,11 +178,12 @@ def read_key(win: curses.window, delay: int = -1, wide: bool = False) -> int | s
     if key != 27:
         return key
     # For an unknown sequence, curses gives Esc and keeps the other characters. On a
-    # serial line the last characters can arrive later, so wait a little for them.
-    win.timeout(0)
+    # serial line the other characters can arrive later, so wait a little for them.
+    # Also wait for the first one, because curses gives Esc when its own escape delay
+    # is over, and the rest of the sequence can still be on the way then.
+    win.timeout(ESCAPE_DELAY)
     try:
         follow = get_key(win, wide)
-        win.timeout(ESCAPE_DELAY)
         if follow == ord("["):
             ch = get_key(win, wide)
             if ch == ord("["):
@@ -236,12 +239,15 @@ def edit_buffer(buf: list[str], cursor: int, key: int) -> int | None:
     return cursor
 
 
-def scroll_top(top: int, selected: int, rows: int) -> int:
+def scroll_top(top: int, selected: int, rows: int, count: int) -> int:
     """
-    Return the first item to draw in a list that shows rows items, so that the selected
-    item shows. top is the first item that the list showed before.
+    Return the first item to draw in a list that shows rows of its count items, so
+    that the selected item shows. top is the first item that the list showed before.
     """
-    return max(min(top, selected), selected - rows + 1, 0)
+    top = max(min(top, selected), selected - rows + 1, 0)
+    # After the screen grows, the list shows more rows. Move it up, so that no row
+    # stays empty while an item above the screen is hidden.
+    return min(top, max(0, count - rows))
 
 
 def list_key(key: int | str, selected: int, count: int) -> int:

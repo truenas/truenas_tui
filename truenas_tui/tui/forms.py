@@ -311,10 +311,15 @@ class Form:
             else:
                 buf = self._state[i]
                 display = "*" * len(buf) if f.secret else "".join(buf)
-                # Scroll here, because a resize can make the field narrower.
-                self._scrolls[i] = scroll_top(
-                    self._scrolls[i], self._cursors[i], field_w
-                )
+                # Scroll here, because a resize can change the width of the field.
+                # Only the field that has the cursor follows it. Each other field
+                # shows the start of its value, where the operator starts to read.
+                if active and not f.readonly:
+                    self._scrolls[i] = scroll_top(
+                        self._scrolls[i], self._cursors[i], field_w, len(buf) + 1
+                    )
+                else:
+                    self._scrolls[i] = 0
                 text = display[self._scrolls[i] : self._scrolls[i] + field_w]
                 if self._field_errors[i]:
                     attr = pair(colors.ERROR) | curses.A_BOLD
@@ -358,9 +363,12 @@ class Form:
         if self._top > 0:
             put(stdscr, 2, 2, "^ more")
         hint = "Tab/Up/Down: navigate   Enter: confirm   Esc: cancel"
-        if btn_y >= end_y:
-            hint += "   v more"
-        if sh > 2:
+        if sh > 2 and btn_y >= end_y:
+            # The mark is the only sign of the buttons below the screen. A narrow
+            # screen cuts the hint, so the mark has its own place at the end.
+            put(stdscr, sh - 2, max(2, sw - 8), "v more")
+            put(stdscr, sh - 2, 2, hint[: max(0, sw - 11)])
+        elif sh > 2:
             put(stdscr, sh - 2, 2, hint[: sw - 3])
 
         if self._error and sh > 1:

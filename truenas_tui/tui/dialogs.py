@@ -64,7 +64,9 @@ def center_win(stdscr: curses.window, height: int, width: int) -> curses.window:
     sh, sw = stdscr.getmaxyx()
     height = max(1, min(height, sh))
     width = max(1, min(width, sw))
-    win = curses.newwin(height, width, (sh - height) // 2, (sw - width) // 2)
+    win = curses.newwin(
+        height, width, max(0, (sh - height) // 2), max(0, (sw - width) // 2)
+    )
     # Without keypad mode an arrow key reads as Esc, and Esc closes the dialog.
     win.keypad(True)
     return win
@@ -84,7 +86,9 @@ def open_dialog(
     """
     Open a dialog in the center of the screen with the lines of text at the top.
     extra_rows is the number of rows without text. Draw the screen under the dialog
-    again first, so that the old dialog disappears after a resize.
+    again first, so that the old dialog disappears after a resize. The caller erases
+    that screen at a resize, because the view under the dialog keeps the layout of the
+    old size until the dialog closes.
     """
     stdscr.touchwin()
     stdscr.noutrefresh()
@@ -150,6 +154,7 @@ def message_dialog(
             break
         if key == curses.KEY_RESIZE:
             win = None
+            stdscr.erase()
 
     restore_screen(stdscr)
     set_cursor(1)
@@ -201,6 +206,7 @@ def confirm_dialog(
             raise HardExit()
         if key == curses.KEY_RESIZE:
             win = None
+            stdscr.erase()
         # Yes is drawn to the left of No, so each arrow picks the button on its
         # own side rather than moving to the other one. A toggle would make a
         # stray or repeated arrow answer by the parity of the presses.
@@ -253,9 +259,11 @@ def input_dialog(
             hint = "Enter: confirm  Esc: cancel"
             put(win, h - 2, 2, hint[:inner_w])
 
-        # The field is under the prompt, on the fourth row from the bottom.
-        field_y = h - 4
-        scroll = scroll_top(scroll, cursor, inner_w)
+        # The field is under the prompt, on the fourth row from the bottom. A short
+        # screen can make the box so low that this row is the top border.
+        field_y = max(1, h - 4)
+        # The cursor can also be after the last character.
+        scroll = scroll_top(scroll, cursor, inner_w, len(buf) + 1)
         display = ("*" * len(buf)) if secret else "".join(buf)
         visible = display[scroll : scroll + inner_w]
         put(win, field_y, 2, visible.ljust(inner_w), pair(colors.MENU_SELECTED))
@@ -277,6 +285,7 @@ def input_dialog(
             break
         elif key == curses.KEY_RESIZE:
             win = None
+            stdscr.erase()
         elif isinstance(key, str):
             if key.isprintable():
                 buf.insert(cursor, key)
@@ -354,7 +363,7 @@ def select_dialog(
             h, w = win.getmaxyx()
             put(win, h - 2, 2, hint[: w - 3])
 
-        top = scroll_top(top, current, visible_rows)
+        top = scroll_top(top, current, visible_rows, len(options))
         label_w = max(0, w - 4)
         for i, option in enumerate(options[top : top + visible_rows]):
             attr = pair(colors.MENU_SELECTED) if top + i == current else curses.A_NORMAL
@@ -365,6 +374,7 @@ def select_dialog(
         current = list_key(key, current, len(options))
         if key == curses.KEY_RESIZE:
             win = None
+            stdscr.erase()
         elif key in ENTER_KEYS:
             result = current
             break

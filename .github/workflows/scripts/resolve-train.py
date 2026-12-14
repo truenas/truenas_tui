@@ -76,10 +76,12 @@ def usage():
 def load(config):
     """Read the file and check it."""
     try:
-        with open(config) as f:
+        with open(config, encoding="utf-8") as f:
             doc = json.load(f)
     except FileNotFoundError:
         die(f"{config} is missing on this branch")
+    except UnicodeDecodeError as error:
+        die(f"{config} is not UTF-8: {error}")
     except json.JSONDecodeError as error:
         die(f"{config} is not valid JSON: {error}")
     except OSError as error:

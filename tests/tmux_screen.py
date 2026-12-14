@@ -4,7 +4,8 @@ Run the mock TUI in tmux and read what the terminal shows.
 tmux keeps the screen of its pane, so a test can check where text is on the screen. A
 check of the output with pexpect cannot do this, because curses often writes only the
 characters that changed. Set TEST_TERM to change the TERM of the TUI, as with
-pexpect_helpers. The line characters of vt220 show as q and x.
+pexpect_helpers. The line characters show as q and x, except with linux and
+tmux-256color.
 """
 
 import os
@@ -96,6 +97,10 @@ class TmuxScreen:
     def resize(self, rows, cols):
         """Change the size of the terminal. The TUI gets SIGWINCH."""
         self.tmux("resize-window", "-x", str(cols), "-y", str(rows))
+
+    def pane_pid(self):
+        """Return the process ID of the TUI, which tmux started in the pane."""
+        return int(self.tmux("display-message", "-p", "#{pane_pid}"))
 
     def write_to_terminal(self, data):
         """Write data to the terminal, as a kernel message does on a console."""

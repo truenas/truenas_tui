@@ -144,6 +144,11 @@ jobs:
     concurrency:
       group: publish-debs-${{ github.ref }}
       cancel-in-progress: false
+    # Without shell: bash, a step runs without pipefail, so a step does not fail
+    # when the first command of a pipeline fails.
+    defaults:
+      run:
+        shell: bash
 
     steps:
       - uses: actions/download-artifact@v4

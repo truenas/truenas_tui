@@ -54,7 +54,7 @@ def run_list_editor(
 
         draw_title(stdscr, f.label)
 
-        top = scroll_top(top, current, visible_rows)
+        top = scroll_top(top, current, visible_rows, len(items))
 
         start_y = 3
         if not items:

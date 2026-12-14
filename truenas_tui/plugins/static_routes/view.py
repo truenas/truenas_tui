@@ -131,7 +131,7 @@ class StaticRoutesPlugin(BasePlugin):
             hdr = f"  {'Destination':<{dest_w}}  {'Gateway':<{gw_w}}  Description"
             put(stdscr, 1, 0, hdr[:sw], curses.A_BOLD)
             rows = max(1, sh - 4)
-            top = scroll_top(top, selected, rows)
+            top = scroll_top(top, selected, rows, len(routes))
             for i, route in enumerate(routes[top : top + rows]):
                 dest = dests[top + i]
                 gw = gws[top + i]

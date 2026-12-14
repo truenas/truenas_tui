@@ -5,8 +5,8 @@ Tests the Config class in truenas_tui.config without network or curses.
 All tests use tmp_path (pytest built-in) to create real temp config files.
 """
 
-import os
 from pathlib import Path
+import socket
 
 import pytest
 
@@ -173,16 +173,20 @@ def test_file_that_is_not_text_is_reported(tmp_path):
         Config(str(p))
 
 
-@pytest.mark.skipif(os.geteuid() == 0, reason="root reads a file whatever its mode")
-def test_file_that_cannot_be_read_is_reported(tmp_path):
-    p = tmp_path / "truenas_tui.conf"
-    p.write_text("[truenas]\nserver = a\n")
-    p.chmod(0o000)
+def test_file_that_cannot_be_read_is_reported(tmp_path, monkeypatch):
+    """
+    open() refuses a socket, also for root, so a socket stands in for a config file
+    that the TUI cannot read. The name is relative, because the path of a socket has
+    at most 108 characters.
+    """
+    monkeypatch.chdir(tmp_path)
+    sock = socket.socket(socket.AF_UNIX)
     try:
-        with pytest.raises(ConfigError):
-            Config(str(p))
+        sock.bind("truenas_tui.conf")
+        with pytest.raises(ConfigError, match="cannot be read"):
+            Config(str(tmp_path / "truenas_tui.conf"))
     finally:
-        p.chmod(0o600)
+        sock.close()
 
 
 def test_a_per_cent_sign_in_a_value_is_kept(tmp_path):

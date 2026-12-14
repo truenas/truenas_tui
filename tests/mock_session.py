@@ -105,7 +105,7 @@ FAKE_ME = MappingProxyType(
 FAKE_SYSINFO = MappingProxyType(
     {
         "hostname": "mocknas",
-        "version": "TrueNAS-SCALE-27.0.0",
+        "version": "27.0.0",
         "model": "Intel(R) Xeon(R) E-2136",
         "cores": 12,
         "physical_cores": 6,

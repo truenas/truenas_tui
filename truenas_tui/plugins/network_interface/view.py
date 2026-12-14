@@ -166,7 +166,7 @@ class NetworkInterfacePlugin(BasePlugin):
 
         first_row = 3 if status else 2
         rows = max(1, sh - 2 - first_row)
-        top = scroll_top(top, selected, rows)
+        top = scroll_top(top, selected, rows, len(ifaces))
         width = max(0, sw - 4)
         for i, iface in enumerate(ifaces[top : top + rows]):
             summary = clip(iface_summary(iface), width)

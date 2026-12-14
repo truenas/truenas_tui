@@ -4,14 +4,15 @@ Unit tests for drawing on small screens, for reading keys, and for the terminal 
 
 import curses
 import os
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 import pytest
 
 from main_view_helpers import make_plugin, make_session, make_view
 from truenas_tui.main import FALLBACK_TERM, prepare_terminal
 from truenas_tui.plugins.network_interface.view import NetworkInterfacePlugin
-from truenas_tui.tui import IGNORED_KEY, clip, read_key, wrap_lines
+from truenas_tui.plugins.static_routes.view import StaticRoutesPlugin
+from truenas_tui.tui import ESCAPE_DELAY, IGNORED_KEY, clip, read_key, wrap_lines
 from truenas_tui.tui.dialogs import center_win, message_dialog
 from truenas_tui.tui.forms import Form, FormField
 from truenas_tui.tui.system_info import draw_system_info
@@ -33,6 +34,25 @@ def test_unknown_escape_sequence_is_ignored(mock_win, sequence, wide):
         mock_win.getch.side_effect = [27, *map(ord, sequence), ord("q")]
     assert read_key(mock_win, wide=wide) == IGNORED_KEY
     assert read_key(mock_win, wide=wide) == ord("q")
+
+
+def test_the_parser_waits_for_each_character_after_esc(mock_win):
+    """
+    curses gives Esc when its own escape delay is over, and the rest of the sequence
+    can still be on the way then. So the first character after Esc also gets the wait.
+    """
+    waits = []
+    keys = iter([27, ord("["), ord("1"), ord("~")])
+
+    def getch():
+        waits.append(mock_win.timeout.call_args.args[0])
+        return next(keys)
+
+    mock_win.timeout(1000)
+    mock_win.getch.side_effect = getch
+    assert read_key(mock_win, 1000) == IGNORED_KEY
+    assert waits == [1000, ESCAPE_DELAY, ESCAPE_DELAY, ESCAPE_DELAY]
+    assert mock_win.timeout.call_args == call(1000)
 
 
 def test_esc_alone_is_esc(mock_win):
@@ -79,6 +99,9 @@ def test_serial_console_without_a_size_keeps_the_size(mock_win):
     mock_win.getch.side_effect = [-1]
     with (
         patch("os.get_terminal_size", return_value=os.terminal_size((0, 0))),
+        # Outside curses, is_term_resized() raises, and update_size() then returns
+        # before the check for the size 0x0.
+        patch("curses.is_term_resized", return_value=True),
         patch("curses.resizeterm") as resizeterm,
     ):
         assert read_key(mock_win) == -1
@@ -134,12 +157,45 @@ def test_interface_summary_shows_that_it_is_cut(stdscr):
     assert len(row) == 36
 
 
-def test_header_keeps_the_role_when_the_names_are_long(stdscr):
+def test_route_line_shows_that_it_is_cut(stdscr):
+    route = {
+        "destination": "2001:0db8:1234:5678:0000:0000:0000:0000/64",
+        "gateway": "2001:0db8:1234:5678:0000:0000:0000:0001",
+        "description": "the route to the other building",
+    }
+    stdscr.getmaxyx.return_value = (24, 40)
+    StaticRoutesPlugin().draw_list(stdscr, [route], 0, 0)
+    row = next(t for t in drawn(stdscr) if t.lstrip().startswith("2001:db8"))
+    assert row.endswith("...")
+    assert len(row) == 39
+
+
+def test_a_message_longer_than_the_screen_keeps_its_button(
+    stdscr, mock_win, sized_newwin
+):
+    """The lines must not take the row of the button or the border under it."""
+    mock_win.getch.side_effect = [ord("\n")]
+    with patch("curses.newwin", side_effect=sized_newwin):
+        message_dialog(stdscr, "Error", "\n".join(f"error {i}" for i in range(40)))
+    height = mock_win.getmaxyx.return_value[0]
+    rows = [
+        c.args[0]
+        for c in mock_win.addstr.call_args_list
+        if str(c.args[2]).startswith("error ")
+    ]
+    assert rows == list(range(1, height - 4))
+
+
+# system.info gives the short version from TrueNAS 25.10, and the full name before.
+@pytest.mark.parametrize(
+    "version", ["27.0.0", "TrueNAS-27.0.0", "TrueNAS-SCALE-27.0.0"]
+)
+def test_header_keeps_the_role_when_the_names_are_long(stdscr, version):
     session = make_session(
         username="CORP\\svc-storage-admin",
         hostname="truenas-prod-storage-01",
         role_label="READONLY_ADMIN",
-        version="TrueNAS-SCALE-27.0.0",
+        version=version,
     )
     view = make_view(stdscr, session, [make_plugin()])
     with patch("truenas_tui.tui.main_view.pair", return_value=0):
@@ -167,8 +223,10 @@ def test_long_system_info_values_continue_on_the_next_rows(stdscr):
     assert "storage-01" in " ".join(values)
 
 
-def test_dialog_fits_on_a_tiny_screen(stdscr, mock_win):
-    stdscr.getmaxyx.return_value = (1, 1)
+@pytest.mark.parametrize("size", [(1, 1), (0, 0)])
+def test_dialog_fits_on_a_tiny_screen(stdscr, mock_win, size):
+    """The dialog gets at least one row and one column, in a place on the screen."""
+    stdscr.getmaxyx.return_value = size
     with patch("curses.newwin", return_value=mock_win) as newwin:
         center_win(stdscr, 10, 50)
     newwin.assert_called_once_with(1, 1, 0, 0)

@@ -119,8 +119,8 @@ The user must have `FULL_ADMIN`, `SHARING_ADMIN` or `READONLY_ADMIN` to connect.
                          │ Serial        A123456
                          │ Manufacturer  iXsystems
                          │
-                         │ CPU           Intel(R) Xeon(R) E-2136  (6 cores /
-                         │               12 threads)
+                         │ CPU           Intel(R) Xeon(R) E-2136  (6 cores / 12
+                         │               threads)
                          │ Memory        64.0 GiB  ECC
                          │
                          │ Uptime        3 days, 4:12:05

@@ -5,7 +5,9 @@ screen of a tmux pane, so they need tmux.
 """
 
 import math
+import os
 import re
+import signal
 import time
 
 import pytest
@@ -16,6 +18,7 @@ pytestmark = pytest.mark.screen
 
 MENU = "Enter an option from 1-"
 DIALOG = "at least 8 characters"
+PANE = "Refreshes every"  # The last row of the information pane.
 
 
 def boot(*args, **kwargs):
@@ -61,6 +64,7 @@ def test_view_draws_itself_at_the_new_size(keys, text):
 
 def test_dialog_stays_open_in_the_middle_after_a_resize():
     with boot() as screen:
+        screen.wait_for(PANE)
         screen.press("4", "Enter")
         screen.wait_for("admin")
         screen.press("Enter")
@@ -69,14 +73,84 @@ def test_dialog_stays_open_in_the_middle_after_a_resize():
         screen.press("Enter")
         row, _ = screen.wait_for(DIALOG)
         screen.resize(30, 100)
-        # The screen has 6 more rows, so the middle moves down by 3.
+        # The screen has 6 more rows, so the middle moves down by 3. The view under
+        # the dialog has the layout of the old size, so the dialog erases it.
         screen.wait_until(
-            lambda lines: row_of(lines, DIALOG) == row + 3,
-            f"the dialog on row {row + 3}",
+            lambda lines: (
+                row_of(lines, DIALOG) == row + 3 and row_of(lines, PANE) is None
+            ),
+            f"the dialog on row {row + 3} on an empty screen",
         )
         screen.press("Enter")
         screen.wait_until(lambda lines: row_of(lines, DIALOG) is None, "closed dialog")
         screen.wait_for(MENU)
+
+
+def open_confirm(screen):
+    """Item 6 asks to confirm the reset of the configuration."""
+    screen.press("6", "Enter")
+    return "absolutely sure"
+
+
+def open_select(screen):
+    """Item 4 opens the list of local administrators."""
+    screen.press("4", "Enter")
+    return "Select Administrator"
+
+
+def open_input(screen):
+    open_select(screen)
+    screen.wait_for("Select Administrator")
+    screen.press("Enter")
+    return "New password"
+
+
+@pytest.mark.parametrize("open_it", [open_confirm, open_select, open_input])
+def test_each_dialog_draws_itself_at_the_new_size(open_it):
+    """
+    The screen has 6 more rows, so the middle moves down by 3. The view under the
+    dialog has the layout of the old size, so the dialog erases it.
+    """
+    with boot() as screen:
+        screen.wait_for(PANE)
+        text = open_it(screen)
+        row, _ = screen.wait_for(text)
+        screen.resize(30, 100)
+        screen.wait_until(
+            lambda lines: (
+                row_of(lines, text) == row + 3 and row_of(lines, PANE) is None
+            ),
+            f"{text!r} on row {row + 3} on an empty screen",
+        )
+
+
+def test_the_view_draws_itself_at_the_new_size_after_the_dialog_closes():
+    """The dialog erased the view at the resize."""
+    with boot() as screen:
+        screen.wait_for(PANE)
+        screen.press("4", "Enter")
+        screen.wait_for("Select Administrator")
+        screen.resize(30, 100)
+        screen.wait_until(lambda lines: row_of(lines, PANE) is None, "an empty screen")
+        screen.press("Escape")
+        screen.wait_until(
+            lambda lines: row_of(lines, MENU) == 29, "the menu on the last row"
+        )
+
+
+def test_the_2fa_setup_screen_draws_itself_at_the_new_size():
+    """The operator reads the secret key from this screen."""
+    with TmuxScreen() as screen:
+        screen.wait_for("Navigate")
+        screen.press("Down", "Enter")
+        screen.wait_for("Actions:")
+        screen.press("Down", "Down", "Enter")
+        screen.wait_for("Secret key:")
+        screen.resize(30, 100)
+        screen.wait_until(
+            lambda lines: row_of(lines, "Press Enter to continue") == 29,
+            "the hint on the last row of the taller screen",
+        )
 
 
 def test_countdown_follows_the_clock_during_resizes():
@@ -109,6 +183,42 @@ def test_r_draws_the_whole_screen_again():
         screen.write_to_terminal(b"\x1b[1;1HSPOILED SPOILED SPOILED")
         screen.wait_for("SPOILED")
         screen.press("r")
+        screen.wait_until(
+            lambda lines: "SPOILED" not in lines[0] and "mocknas" in lines[0],
+            "header on row 0",
+        )
+
+
+def test_an_escape_sequence_that_terminfo_does_not_know_does_nothing_at_the_menu():
+    """
+    PuTTY sends ESC [ 1 ~ for Home, which the xterm terminfo entry does not define.
+    Esc shows the information pane again, and Home must not. The digit after the
+    sequence shows that the menu read past it.
+    """
+    with boot() as screen:
+        screen.wait_for(PANE)
+        screen.press("Down")
+        screen.wait_until(
+            lambda lines: row_of(lines, PANE) is None,
+            "the pane with the description of the item",
+        )
+        screen.send("\x1b[1~3")
+        screen.wait_for(": 3")
+        assert row_of(screen.lines(), PANE) is None
+        screen.send("\x1b")
+        screen.wait_for(PANE)
+
+
+def test_a_resize_draws_the_whole_screen_again():
+    """
+    curses draws only the rows that it changed, so it does not take away text that
+    another program wrote. A resize draws the whole screen again. The size stays the
+    same, so that only that redraw can take the text away.
+    """
+    with boot() as screen:
+        screen.write_to_terminal(b"\x1b[1;1HSPOILED SPOILED SPOILED")
+        screen.wait_for("SPOILED")
+        os.kill(screen.pane_pid(), signal.SIGWINCH)
         screen.wait_until(
             lambda lines: "SPOILED" not in lines[0] and "mocknas" in lines[0],
             "header on row 0",
