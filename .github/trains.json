@@ -1,0 +1,27 @@
+{
+  "docs": [
+    "Maps each branch to its TrueNAS train. A push to a branch in this",
+    "list publishes the <train>-nightly release of this repo. A pull",
+    "request builds the deb for the train of its base branch, or for",
+    "default_train when the base branch is not in the list.",
+    "",
+    "Each branch reads its own copy of this file. The push branches of",
+    "workflows/publish-debs.yml cannot come from this file, so keep the",
+    "two lists the same. To stop a train, remove its entry on its branch",
+    "before you delete its release and tag. If you do not, the next push",
+    "makes them again.",
+    "",
+    "workflows/scripts/resolve-train.py checks this file at each lookup."
+  ],
+  "default_train": "master",
+  "trains": [
+    {
+      "train": "master",
+      "branch": "master"
+    },
+    {
+      "train": "27",
+      "branch": "stable/27"
+    }
+  ]
+}

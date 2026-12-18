@@ -21,9 +21,29 @@
 ## Tests
 
 - Do not patch `curses.curs_set` or `curses.color_pair`.
-- Use `tests/pexpect_helpers.py` to run the TUI. Also run with `TEST_TERM=vt220`.
+- Use `tests/pexpect_helpers.py` to run the TUI. Use `tests/tmux_screen.py` to
+  check where the TUI draws text. Also run with `TEST_TERM=vt220`.
 - Before each commit, run `ruff check`, `ruff format --check`, `mypy`,
   `mypy --platform linux` and `pytest`.
+- Make sure that each new test finds the problem that it is for. Break the code,
+  see the test fail, and then put the code back.
+
+## Claims
+
+- Check each claim against the source before you write it in code, a comment, a
+  commit message or a report.
+- Write that a problem occurs only when you saw it occur. Name the terminal, the
+  TERM and the size in which you saw it.
+- When you did not see a problem occur, write that you expect it and give the
+  reason.
+- Cite the behavior of terminals, ncurses, systemd and middleware by the
+  terminfo entry, the manual or the file in the source.
+
+## Commits
+
+- Write a short subject. Wrap the body at 72 columns.
+- Say what changed and why the old behavior was wrong.
+- Do not add attribution trailers, tool names or model names.
 
 ## Writing
 
@@ -32,6 +52,7 @@ Use ASD-STE100 Simplified Technical English and plain English in comments, docst
 - Write few comments. Write a comment only for complex logic or a decision
   that is not clear.
 - Use plain words.
+- Use American spelling, such as behavior, color, center and canceled.
 - Keep each thought in one complete sentence rather than breaking it into
   short sentences or fragments.
 - Do not glue separate thoughts into one sentence with commas, colons or

@@ -18,7 +18,7 @@ from truenas_tui.plugins.power_control.view import PowerControlPlugin
 
 class TestRebootPlugin:
     def test_requires_full_admin_write(self):
-        assert "FULL_ADMIN" in RebootPlugin.REQUIRED_WRITE_ROLES
+        assert RebootPlugin.REQUIRED_WRITE_ROLES == {"FULL_ADMIN"}
 
     def test_confirmed_calls_system_reboot(self, recording_session, stdscr):
         with (
@@ -111,7 +111,7 @@ class TestRebootPlugin:
 
 class TestShutdownPlugin:
     def test_requires_full_admin_write(self):
-        assert "FULL_ADMIN" in ShutdownPlugin.REQUIRED_WRITE_ROLES
+        assert ShutdownPlugin.REQUIRED_WRITE_ROLES == {"FULL_ADMIN"}
 
     def test_confirmed_calls_system_shutdown(self, recording_session, stdscr):
         with (
@@ -180,7 +180,7 @@ class TestShutdownPlugin:
 
 class TestResetConfigPlugin:
     def test_requires_full_admin_write(self):
-        assert "FULL_ADMIN" in ResetConfigPlugin.REQUIRED_WRITE_ROLES
+        assert ResetConfigPlugin.REQUIRED_WRITE_ROLES == {"FULL_ADMIN"}
 
     def test_correct_string_calls_config_reset(self, recording_session, stdscr):
         with (
@@ -306,7 +306,7 @@ class TestPowerControlPlugin:
         assert recording_session.was_called("system.shutdown")
         assert not recording_session.was_called("system.reboot")
 
-    def test_a_cancelled_choice_does_neither(self, recording_session, stdscr):
+    def test_a_canceled_choice_does_neither(self, recording_session, stdscr):
         self.run_choice(recording_session, stdscr, None)
         assert not recording_session.was_called("system.reboot")
         assert not recording_session.was_called("system.shutdown")

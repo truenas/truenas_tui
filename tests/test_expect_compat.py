@@ -72,6 +72,7 @@ def test_ctrl_d_exits_from_menu():
         child.expect(pexpect.EOF, timeout=5)
     finally:
         child.close(force=True)
+    assert child.exitstatus == 0
 
 
 def test_plugin_active_ctrl_d_still_exits():

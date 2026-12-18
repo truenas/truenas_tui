@@ -19,7 +19,7 @@ def test_pair_adds_reverse_in_high_contrast(monkeypatch):
     assert not colors.pair(colors.TITLE) & curses.A_REVERSE
 
 
-def test_terminal_without_colours_uses_reverse_video(monkeypatch):
+def test_terminal_without_colors_uses_reverse_video(monkeypatch):
     """vt220 on the serial console: use_default_colors() fails."""
     monkeypatch.setattr(colors, "active_theme", "default")
     with (
@@ -33,10 +33,10 @@ def test_terminal_without_colours_uses_reverse_video(monkeypatch):
     init_pair.assert_not_called()
 
 
-def test_terminal_with_colours_initialises_every_pair():
+def test_terminal_with_colors_initializes_every_pair():
     """
     The test above asserts that init_pair is not called on a terminal without
-    colours, which passes just as well if it is never called at all.
+    colors, which passes just as well if it is never called at all.
     """
     was = (colors.has_colors, colors.active_theme)
     try:

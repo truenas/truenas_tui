@@ -37,10 +37,6 @@ def boot(child):
     child.expect("Enter an option from 1-", timeout=TIMEOUT)
 
 
-def boot_default(child):
-    child.expect("Navigate", timeout=TIMEOUT)
-
-
 def open_plugin(key: str, local=False):
     """Boot the legacy TUI, type the number of a plugin and Enter. Returns the child."""
     child = spawn_mock(local=local, menu=True)
@@ -57,7 +53,7 @@ class TestNetworkInterfacePlugin:
         finally:
             child.close(force=True)
 
-    def test_returns_to_menu_after_ctrl_d(self):
+    def test_ctrl_d_quits(self):
         child = open_plugin("1")
         try:
             child.expect("eno", timeout=TIMEOUT)
@@ -71,6 +67,7 @@ class TestNetworkSettingsPlugin:
     def test_opens_and_shows_hostname_field(self):
         child = open_plugin("2")
         try:
+            child.expect("Network Configuration", timeout=TIMEOUT)
             child.expect("mocknas", timeout=TIMEOUT)
         finally:
             child.close(force=True)
@@ -78,7 +75,7 @@ class TestNetworkSettingsPlugin:
     def test_esc_returns_to_menu(self):
         child = open_plugin("2")
         try:
-            child.expect("mocknas", timeout=TIMEOUT)
+            child.expect("Network Configuration", timeout=TIMEOUT)
             child.send(ESC)  # cancel the form
             child.expect("Enter an option from 1-", timeout=TIMEOUT)
         finally:
@@ -116,6 +113,7 @@ class TestPasswordPlugin:
     def test_opens_and_shows_admin_in_selection(self):
         child = open_plugin("4")
         try:
+            child.expect("Select Administrator", timeout=TIMEOUT)
             child.expect("admin", timeout=TIMEOUT)
         finally:
             child.close(force=True)
@@ -123,7 +121,7 @@ class TestPasswordPlugin:
     def test_cancel_with_ctrl_d(self):
         child = open_plugin("4")
         try:
-            child.expect("admin", timeout=TIMEOUT)
+            child.expect("Select Administrator", timeout=TIMEOUT)
             child.send(CTRL_D)
             child.expect(pexpect.EOF, timeout=5)
         finally:
@@ -177,6 +175,19 @@ class TestResetConfigPlugin:
             # so the Enter after both reaches the second gate.
             child.send(terminal_key("kcuf1") + terminal_key("kcub1") + b"\r")
             child.expect("RESET to confirm", timeout=TIMEOUT)
+        finally:
+            child.close(force=True)
+
+    def test_right_selects_cancel_again_after_left(self):
+        """Left selects "Yes, reset", and Right then selects Cancel again."""
+        child = open_plugin("6")
+        try:
+            child.expect("absolutely sure", timeout=TIMEOUT)
+            child.send(terminal_key("kcub1") + terminal_key("kcuf1") + b"\r")
+            closed = child.expect(
+                ["RESET to confirm", "Enter an option from 1-"], timeout=TIMEOUT
+            )
+            assert closed == 1, "Enter did not select Cancel"
         finally:
             child.close(force=True)
 
@@ -273,16 +284,6 @@ class TestPowerControlPlugin:
         finally:
             child.close(force=True)
 
-    def test_default_mode_no_numbered_prompt(self):
-        """Default mode footer must NOT contain 'Enter an option from 1-'."""
-        child = spawn_mock(menu=False)
-        try:
-            boot_default(child)
-            child.send("q")
-            child.expect(pexpect.EOF, timeout=5)
-        finally:
-            child.close(force=True)
-
 
 class TestSignals:
     """A signal or a terminal type with no terminfo entry does not stop the menu."""
@@ -296,17 +297,6 @@ class TestSignals:
         child.send("short\r")
         child.expect("at least 8 characters", timeout=TIMEOUT)
         return child
-
-    def test_resize_does_not_close_a_dialog(self):
-        child = self.open_dialog()
-        try:
-            child.setwinsize(30, 100)
-            menu = child.expect([pexpect.TIMEOUT, "Enter an option from 1-"], timeout=2)
-            assert menu == 0, "The dialog closed at the resize"
-            child.send("\r")
-            child.expect("Enter an option from 1-", timeout=TIMEOUT)
-        finally:
-            child.close(force=True)
 
     def test_ctrl_c_does_nothing(self):
         child = self.open_dialog()

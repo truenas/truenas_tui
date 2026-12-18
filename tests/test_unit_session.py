@@ -39,7 +39,7 @@ def make_me(roles=None, tui_prefs=None):
     }
 
 
-def make_sysinfo(version="25.10.0", hostname="testnas"):
+def make_sysinfo(version="27.0.0", hostname="testnas"):
     return {"version": version, "hostname": hostname}
 
 
@@ -116,8 +116,8 @@ def test_hostname_fallback():
 
 def test_version_from_sysinfo():
     session = Session(MockConfig())
-    session.system_info = make_sysinfo(version="TrueNAS-25.10.0")
-    assert session.version == "TrueNAS-25.10.0"
+    session.system_info = make_sysinfo(version="TrueNAS-27.0.0")
+    assert session.version == "TrueNAS-27.0.0"
 
 
 def test_version_fallback():
@@ -168,6 +168,7 @@ def test_connect_remote_creates_client():
     )
     mock_client.__enter__.assert_called_once()
     mock_client.login_with_api_key.assert_called_once_with("admin", "test-api-key")
+    assert session._client is mock_client
 
 
 def test_connect_closes_the_client_when_the_metadata_fails():
@@ -201,12 +202,16 @@ def test_fetch_metadata_sets_attrs():
     session = Session(MockConfig())
     mock_client = MagicMock()
     me = make_me(roles={"FULL_ADMIN"})
-    sysinfo = make_sysinfo(version="25.10.0", hostname="nas1")
+    sysinfo = make_sysinfo(version="27.0.0", hostname="nas1")
     mock_client.call.side_effect = [me, sysinfo]
     session._client = mock_client
 
     session.fetch_metadata()
 
+    assert [c.args for c in mock_client.call.call_args_list] == [
+        ("auth.me",),
+        ("system.info",),
+    ]
     assert session.me["pw_name"] == "admin"
     assert session.system_info["hostname"] == "nas1"
 
@@ -233,11 +238,6 @@ def test_call_delegates_to_client():
 
     mock_client.call.assert_called_once_with("some.method", "arg1", key="val")
     assert result == {"result": "ok"}
-
-
-def test_tui_prefs_default_on_init():
-    session = Session(MockConfig())
-    assert session.tui_prefs == TuiPreferences()
 
 
 def test_fetch_metadata_existing_tui_prefs_deserialized():

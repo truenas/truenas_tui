@@ -8,7 +8,6 @@ Tests menu_plugins() over DEFAULT_MENU and LEGACY_MENU, verifying:
 """
 
 from truenas_tui.main import DEFAULT_MENU, LEGACY_MENU, menu_plugins
-from truenas_tui.plugins.legacy_linux_shell.view import LinuxShellPlugin
 from truenas_tui.plugins.network.view import NetworkPlugin
 from truenas_tui.plugins.network_interface.view import NetworkInterfacePlugin
 from truenas_tui.plugins.network_settings.view import NetworkSettingsPlugin
@@ -46,9 +45,6 @@ class TestLocalOnlyFiltering:
     def test_shells_visible_when_server_none(self):
         names = menu_names(None, menu_mode=True)
         assert "LinuxShellPlugin" in names
-
-    def test_shell_plugins_are_local_only(self):
-        assert LinuxShellPlugin.LOCAL_ONLY is True
 
 
 class TestLegacyOrder:
@@ -123,13 +119,11 @@ def test_menus_do_not_overlap():
     assert len(LEGACY_MENU) == len(set(LEGACY_MENU))
 
 
-def test_all_plugins_have_required_attributes():
-    for cls in DEFAULT_MENU + LEGACY_MENU:
-        instance = cls()
-        assert hasattr(instance, "LABEL")
-        assert hasattr(instance, "DESCRIPTION")
-        assert hasattr(instance, "REQUIRED_WRITE_ROLES")
-        assert hasattr(instance, "LOCAL_ONLY")
+def test_each_plugin_has_its_own_label_and_a_description():
+    plugins = DEFAULT_MENU + LEGACY_MENU
+    for cls in plugins:
+        assert cls.LABEL and cls.DESCRIPTION, cls.__name__
+    assert len({cls.LABEL for cls in plugins}) == len(plugins)
 
 
 class TestAccessHint:

@@ -117,7 +117,7 @@ def test_delete_confirmed():
     session.call.assert_called_once_with("interface.delete", "vlan0")
 
 
-def test_delete_cancelled():
+def test_delete_canceled():
     plugin, stdscr = make_plugin_and_stdscr()
     session = MagicMock()
     iface = {"id": "vlan0", "name": "vlan0"}

@@ -1,4 +1,6 @@
 import curses
+import os
+import sys
 
 from truenas_tui.console import spawn_shell
 from truenas_tui.plugins.base import BasePlugin
@@ -18,9 +20,13 @@ class LinuxShellPlugin(BasePlugin):
     )
 
     def run(self, stdscr: curses.window, session: Session) -> None:
-        # The Linux console has no alternate screen, so the shell would start over the menu.
+        # The Linux console has no alternate screen, so the shell would start over the
+        # menu, on the last line where endwin leaves the cursor.
         stdscr.clear()
         stdscr.refresh()
         curses.endwin()
+        home = None if curses.tigetstr("smcup") else curses.tigetstr("home")
+        if home:
+            os.write(sys.stdout.fileno(), home)
         spawn_shell()
         stdscr.refresh()

@@ -36,15 +36,15 @@ HIGH_CONTRAST_REVERSE = frozenset({HEADER, MENU_SELECTED, ERROR})
 
 
 def init_colors(theme: str = "default") -> None:
-    """Initialise curses color pairs. Safe to call multiple times (live reload)."""
+    """Initialize curses color pairs. Safe to call multiple times (live reload)."""
     global active_theme, has_colors
 
     try:
         curses.start_color()
         curses.use_default_colors()
     except curses.error:
-        # The terminal has no colours, such as vt220 on the serial console. The
-        # high contrast theme needs no colours. It uses reverse video.
+        # The terminal has no colors, such as vt220 on the serial console. The
+        # high contrast theme needs no colors. It uses reverse video.
         has_colors = False
         active_theme = "high_contrast"
         return
@@ -61,8 +61,8 @@ def init_colors(theme: str = "default") -> None:
     for pair_id in range(HEADER, TITLE + 1):
         high_contrast.append((pair_id, -1, -1))
     palettes = {
-        # The terminal colours, which are white on black on the console, with a
-        # teal highlight. Only errors have their own colour.
+        # The terminal colors, which are white on black on the console, with a
+        # teal highlight. Only errors have their own color.
         "default": [
             (HEADER, BK, CY),
             (MENU_NORMAL, -1, -1),
@@ -83,7 +83,7 @@ def init_colors(theme: str = "default") -> None:
             (SUCCESS, G, -1),
             (TITLE, G, -1),
         ],
-        # All pairs use the terminal colours. pair() adds A_REVERSE to the pairs in
+        # All pairs use the terminal colors. pair() adds A_REVERSE to the pairs in
         # HIGH_CONTRAST_REVERSE.
         "high_contrast": high_contrast,
     }

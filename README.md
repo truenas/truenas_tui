@@ -30,6 +30,33 @@ the expect scripts used by automated installs working.
 On a TrueNAS system with no config file the TUI connects over the local middleware socket
 and needs no credentials.
 
+**Terminals**
+
+- When terminfo has no entry for `TERM`, or the entry cannot move the cursor, the TUI uses
+  `xterm-256color`. TrueNAS has no entry for some terminals, such as kitty and Ghostty.
+- The menu shows only ASCII text, so that a serial console that is not in UTF-8 mode can
+  show it. The TUI draws lines with the line characters of the terminal.
+- The TUI draws itself again when the terminal changes size, also in the plugins and the
+  dialogs.
+
+**Debian packages**
+
+Each push to `master` builds the `python3-truenas-tui` deb and publishes it in the rolling
+`master-nightly` prerelease of this repository. When a `stable/27` branch exists, each push
+to it publishes `27-nightly`. `.github/trains.json` lists these branches. The deb has the
+version in `debian/changelog` with `+truenas.<date>.<run number>` added, so that each build
+can upgrade the build before it.
+
+Each push replaces the deb, so read `manifest.json` to get its file name. Then check the
+download with `SHA256SUMS`:
+
+```bash
+url=https://github.com/truenas/truenas_tui/releases/download/master-nightly
+curl -fL -O "$url/manifest.json" -O "$url/SHA256SUMS"
+curl -fL -O "$url/$(jq -r '.debs[0]' manifest.json)"
+sha256sum -c --ignore-missing SHA256SUMS
+```
+
 ---
 
 ## Plugin system
@@ -82,18 +109,18 @@ The user must have `FULL_ADMIN`, `SHARING_ADMIN` or `READONLY_ADMIN` to connect.
 **Default mode** has 3 items on a local or a remote session. It starts in info mode:
 
 ```
- TrueNAS 25.10.0 - truenas (local)                     User: admin [FULL_ADMIN]
+ TrueNAS 27.0.0 - truenas (local)                      User: admin [FULL_ADMIN]
  Web UI: https://192.168.1.108
 >    Network             │ System Information
-     My account          │ Version       25.10.0
+     My account          │ Version       27.0.0
      Reboot/Shutdown     │ Hostname      truenas
                          │
                          │ Product       TRUENAS-R20
                          │ Serial        A123456
                          │ Manufacturer  iXsystems
                          │
-                         │ CPU           Intel(R) Xeon(R) E-2136  (6 cores /
-                         │               12 threads)
+                         │ CPU           Intel(R) Xeon(R) E-2136  (6 cores / 12
+                         │               threads)
                          │ Memory        64.0 GiB  ECC
                          │
                          │ Uptime        3 days, 4:12:05
@@ -107,7 +134,7 @@ administrator, item 4 is "Set up local administrator" and the one-time password 
 shown, as in midcli. This screen shows description mode after `↓`:
 
 ```
- TrueNAS 25.10.0 - truenas (local)                     User: admin [FULL_ADMIN]
+ TrueNAS 27.0.0 - truenas (local)                      User: admin [FULL_ADMIN]
  Web UI: https://192.168.1.108
   1. Configure network interfaces         │ Configure network settings
 > 2. Configure network settings           │ Configure global network settings:
@@ -142,7 +169,7 @@ socket) and the user with their role. The second row shows the web UI URLs.
 | a number, then `Enter` | Open that menu item, as in midcli (`--menu` mode only). `Backspace` corrects the number |
 | `↑` / `↓` | Move selection |
 | `Enter` | Open the selected item. In `--menu` mode `Enter` only draws the screen again, as midcli prints its prompt again, until you use the arrow keys or open an item |
-| `r` | Refresh the system info and the web UI URLs |
+| `r` | Refresh the system info and the web UI URLs, and draw the screen again |
 | `s` | Open TUI Settings (default mode only) |
 | `Esc` | Return to info mode |
 | `q` | Quit (default mode only) |
@@ -184,7 +211,7 @@ Unknown keys are ignored and invalid values fall back to the defaults when loade
        FormField(key="hostname", label="Hostname", value=current),
        BoolField(key="dhcp", label="Use DHCP", value=True),
    ]
-   # Returns a dict of typed values, or None if cancelled
+   # Returns a dict of typed values, or None if canceled
    result = Form(stdscr, "Title", fields).run()
    ```
 
@@ -220,13 +247,18 @@ Omit `server` (or leave the file absent) to connect over the local middleware so
 ## Running tests
 
 ```bash
-# Test dependencies (the API client is not on PyPI)
+# Test dependencies (the API client is not on PyPI). The screen tests also need tmux,
+# for example from apt install tmux.
 pip install "git+https://github.com/truenas/api_client.git" pytest pexpect
 
 # Full unit/integration test suite (no network required)
 python -m pytest tests/ -v
 
-# The same tests with the terminal of a serial console
+# All the tests except the screen tests, which need tmux
+python -m pytest tests/ -m "not screen"
+
+# The same tests with the terminal of a serial console. Also use linux for the local
+# console, and a TERM that terminfo does not know, such as xterm-ghostty.
 TEST_TERM=vt220 python -m pytest tests/
 
 # Mock TUI (interactive, no network required)
@@ -235,3 +267,9 @@ python tests/run_mock_tui.py
 # Live read-only tests (requires a configured TrueNAS server)
 python3 tests/test_live_readonly.py --config /path/to/config.conf
 ```
+
+The GitHub workflow runs in the `ghcr.io/truenas/middleware` images of TrueNAS 27 and
+master. It builds the Debian package, installs it in place of midcli, and runs the tests on
+the installed package as root. The tests run with no locale, because systemd starts the menu
+on tty1 with no locale. The workflow runs the tests once for each `TEST_TERM`: `linux`,
+`vt220`, `xterm`, `xterm-256color`, `tmux-256color` and `xterm-ghostty`.

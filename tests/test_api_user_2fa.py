@@ -92,7 +92,7 @@ class TestMyAccountPlugin2FA:
         assert recording_session.was_called("user.unset_2fa_secret")
 
     def test_disable_2fa_cancel_skips_unset(self, recording_session, stdscr):
-        """Cancelling the confirm dialog does NOT call USER_UNSET_2FA_SECRET."""
+        """Canceling the confirm dialog does NOT call USER_UNSET_2FA_SECRET."""
         recording_session.override(
             "auth.me",
             {
@@ -171,7 +171,7 @@ class TestMyAccountPlugin2FA:
     def test_setup_2fa_shows_the_whole_uri_over_several_rows(
         self, recording_session, stdscr
     ):
-        """The URI is longer than the screen, and the user reads it to enrol."""
+        """The URI is longer than the screen, and the user reads it to enroll."""
         stdscr.getch.side_effect = [
             curses.KEY_DOWN,
             curses.KEY_DOWN,

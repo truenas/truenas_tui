@@ -17,6 +17,16 @@ from truenas_tui.console import SAFE_SHELLS
 from truenas_tui.plugins.legacy_linux_shell.view import LinuxShellPlugin
 
 
+@pytest.fixture(autouse=True)
+def no_terminfo():
+    """
+    Make curses.tigetstr() give the same result in each test. It needs setupterm(),
+    which only some tests call.
+    """
+    with patch("curses.tigetstr", return_value=None):
+        yield
+
+
 class TestLinuxShellPlugin:
     def test_local_only_is_true(self):
         assert LinuxShellPlugin.LOCAL_ONLY is True
@@ -108,17 +118,28 @@ class TestLinuxShellPlugin:
 
         assert order == ["clear", "refresh", "endwin", "shell", "refresh"]
 
-    def test_stdscr_refresh_called_at_least_once(self, local_session, stdscr):
+    @pytest.mark.parametrize(
+        ("smcup", "written"), [(None, [b"\x1b[H"]), (b"\x1b[?1049h", [])]
+    )
+    def test_shell_starts_at_the_top_of_the_console(
+        self, smcup, written, local_session, stdscr
+    ):
+        """The Linux console has no alternate screen, and endwin leaves the cursor
+        on the last line."""
+        caps = {"smcup": smcup, "home": b"\x1b[H"}
         with (
+            patch("curses.tigetstr", side_effect=caps.get),
             patch("os.getuid", return_value=0),
             patch("pwd.getpwuid") as mock_pwd,
             patch("curses.endwin"),
+            patch("os.chdir"),
+            patch("os.write") as write,
             patch("subprocess.run"),
         ):
             mock_pwd.return_value = MagicMock(pw_shell="/usr/bin/zsh")
             LinuxShellPlugin().run(stdscr, local_session)
 
-        stdscr.refresh.assert_called()
+        assert [c.args[1] for c in write.call_args_list] == written
 
 
 def test_safe_shells_contains_bash():

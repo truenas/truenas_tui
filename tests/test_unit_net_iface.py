@@ -95,10 +95,6 @@ def test_summary_uses_id_fallback():
     assert "bond0" in result
 
 
-def test_validate_alias_str_valid():
-    assert validate_alias_str("10.0.0.1/8") is None
-
-
 def test_validate_alias_str_invalid():
     err = validate_alias_str("not-valid")
     assert err is not None

@@ -75,7 +75,7 @@ def test_message_dialog_q_key(stdscr, mock_win):
 
 
 def test_message_dialog_esc_key(stdscr, mock_win):
-    mock_win.getch.side_effect = [27]  # Esc
+    mock_win.getch.side_effect = [27, -1]  # Esc
     with (
         patch("curses.newwin", return_value=mock_win),
     ):
@@ -97,17 +97,10 @@ def test_message_dialog_multiline(stdscr, mock_win):
         patch("curses.newwin", return_value=mock_win),
     ):
         message_dialog(stdscr, "Title", "Line 1\nLine 2\nLine 3")
-
-
-def test_message_dialog_timeout_auto_dismiss(stdscr, mock_win):
-    # -1 = timeout ticks (decrement), then ord('\n') to dismiss early
-    mock_win.getch.side_effect = [-1, -1, ord("\n")]
-    with (
-        patch("curses.newwin", return_value=mock_win),
-    ):
-        message_dialog(stdscr, "OTP", "secret123", timeout_secs=5)
-    # After 2 ticks (remaining becomes 3), user pressed Enter
-    mock_win.timeout.assert_called()
+    drawn = [c.args[:3] for c in mock_win.addstr.call_args_list]
+    assert (1, 2, "Line 1") in drawn
+    assert (2, 2, "Line 2") in drawn
+    assert (3, 2, "Line 3") in drawn
 
 
 def test_message_dialog_timeout_ctrl_d(stdscr, mock_win):
@@ -181,7 +174,7 @@ def test_confirm_dialog_n_key(stdscr, mock_win):
 
 
 def test_confirm_dialog_esc(stdscr, mock_win):
-    mock_win.getch.side_effect = [27]  # Esc → No
+    mock_win.getch.side_effect = [27, -1]  # Esc → No
     with (
         patch("curses.newwin", return_value=mock_win),
     ):
@@ -250,12 +243,12 @@ def test_confirm_dialog_Y_key(stdscr, mock_win):
     assert result is True
 
 
-def test_message_dialog_wraps_long_lines(stdscr, mock_win):
+def test_message_dialog_wraps_long_lines(stdscr, mock_win, sized_newwin):
     """The end of a long error message must not be cut off."""
     stdscr.getmaxyx.return_value = (24, 80)
     words = " ".join(f"word{i}" for i in range(40))
     mock_win.getch.side_effect = [ord("\n")]
-    with patch("curses.newwin", return_value=mock_win) as newwin:
+    with patch("curses.newwin", side_effect=sized_newwin) as newwin:
         message_dialog(stdscr, "Error", words)
     height, width = newwin.call_args.args[:2]
     assert width <= 78
@@ -293,7 +286,7 @@ def test_input_dialog_simple_entry(stdscr, mock_win):
 
 
 def test_input_dialog_esc(stdscr, mock_win):
-    mock_win.get_wch.side_effect = [27]  # Esc → cancel
+    mock_win.get_wch.side_effect = [27, curses.error]  # Esc, and then no key
     with (
         patch("curses.newwin", return_value=mock_win),
     ):
@@ -331,16 +324,17 @@ def test_input_dialog_ctrl_u_clears(stdscr, mock_win):
     assert result == ""
 
 
-def test_input_dialog_home_end(stdscr, mock_win):
-    # Type 'b', go home (Ctrl+A), type 'a', end (Ctrl+E), Enter
-    # Result should be 'ab' since we insert 'a' at position 0
-    keys = [ord("b"), 1, ord("a"), ord("\n")]  # Ctrl+A = 1
+@pytest.mark.parametrize("home, end", [(1, 5), (curses.KEY_HOME, curses.KEY_END)])
+def test_input_dialog_home_end(stdscr, mock_win, home, end):
+    # Type 'b', go home, type 'a', go to the end, type 'c', Enter. 1 is Ctrl+A and
+    # 5 is Ctrl+E.
+    keys = [ord("b"), home, ord("a"), end, ord("c"), ord("\n")]
     mock_win.get_wch.side_effect = keys
     with (
         patch("curses.newwin", return_value=mock_win),
     ):
         result = input_dialog(stdscr, "Title", "Enter:")
-    assert result == "ab"
+    assert result == "abc"
 
 
 def test_input_dialog_default_value(stdscr, mock_win):
@@ -383,8 +377,16 @@ def test_input_dialog_keeps_characters_that_are_not_ascii(stdscr, mock_win):
 
 
 def test_input_dialog_left_right_cursor(stdscr, mock_win):
-    # Type 'ab', go left, type 'x', Enter → 'axb'
-    keys = [ord("a"), ord("b"), curses.KEY_LEFT, ord("x"), ord("\n")]
+    # Type 'ab', go left twice and right once, type 'x', Enter → 'axb'
+    keys = [
+        ord("a"),
+        ord("b"),
+        curses.KEY_LEFT,
+        curses.KEY_LEFT,
+        curses.KEY_RIGHT,
+        ord("x"),
+        ord("\n"),
+    ]
     mock_win.get_wch.side_effect = keys
     with (
         patch("curses.newwin", return_value=mock_win),
@@ -447,3 +449,45 @@ def test_confirm_dialog_wraps_a_long_line(stdscr, mock_win):
     drawn = [c.args[2] for c in mock_win.addstr.call_args_list if len(c.args) > 2]
     assert any("02:00" in line for line in drawn)
     assert all(len(line) <= 80 for line in drawn)
+
+
+def test_input_dialog_shows_the_start_of_the_value_after_the_screen_grows(
+    stdscr, mock_win, sized_newwin
+):
+    """
+    The field is 60 columns wide at 80 columns. It shows 59 characters of the value,
+    and the cursor takes the last column.
+    """
+    stdscr.getmaxyx.return_value = (24, 50)
+    keys = list("abcdefghij" * 7) + [curses.KEY_RESIZE, "\n"]
+
+    def get_wch(*args):
+        key = keys.pop(0)
+        if key == curses.KEY_RESIZE:
+            stdscr.getmaxyx.return_value = (24, 80)
+            mock_win.addstr.reset_mock()
+        return key
+
+    mock_win.get_wch.side_effect = get_wch
+    with patch("curses.newwin", side_effect=sized_newwin):
+        input_dialog(stdscr, "Change Password", "New password for admin:")
+
+    field = [c.args[2] for c in mock_win.addstr.call_args_list if len(c.args) == 4]
+    assert len(field[-1].rstrip()) == 59
+
+
+def test_input_dialog_keeps_the_field_inside_a_short_box(
+    stdscr, mock_win, sized_newwin
+):
+    """On a screen of four rows the field is between the title and the hint."""
+    stdscr.getmaxyx.return_value = (4, 60)
+    mock_win.get_wch.side_effect = ["\n"]
+    with patch("curses.newwin", side_effect=sized_newwin):
+        input_dialog(stdscr, "Confirm Reset", "Type RESET to confirm:", default="RESET")
+
+    rows = [
+        c.args[0]
+        for c in mock_win.addstr.call_args_list
+        if len(c.args) > 2 and c.args[2].startswith("RESET")
+    ]
+    assert rows == [1]

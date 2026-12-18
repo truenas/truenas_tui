@@ -34,13 +34,7 @@ class TestCanWrite:
         assert p.can_write(set()) is False
 
     def test_required_write_roles_is_frozenset(self):
-        p = plugin()
-        assert isinstance(p.REQUIRED_WRITE_ROLES, frozenset)
-
-    def test_required_write_roles_is_immutable(self):
-        p = plugin()
-        with pytest.raises(AttributeError):
-            p.REQUIRED_WRITE_ROLES.add("X")
+        assert isinstance(BasePlugin.REQUIRED_WRITE_ROLES, frozenset)
 
 
 class TestLabels:

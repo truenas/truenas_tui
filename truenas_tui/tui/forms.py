@@ -46,7 +46,7 @@ Usage::
         ListField(key='aliases', label='Aliases'),
     ]
     form = Form(stdscr, 'Network Settings', fields)
-    result = form.run()   # returns dict {key: typed_value} or None if cancelled
+    result = form.run()   # returns dict {key: typed_value} or None if canceled
 """
 
 import curses
@@ -56,12 +56,14 @@ from typing import Any, Callable, Sequence
 from . import (
     CTRL_D,
     ENTER_KEYS,
+    IGNORED_KEY,
     HardExit,
     colors,
     edit_buffer,
     hline,
     put,
     read_key,
+    scroll_top,
     set_cursor,
 )
 from .colors import pair
@@ -197,7 +199,9 @@ class Form:
 
         while True:
             self.draw()
-            key = read_key(self.stdscr)
+            key = read_key(self.stdscr, wide=True)
+            if key in (-1, IGNORED_KEY, curses.KEY_RESIZE):
+                continue  # Draw the form again, for the new size after a resize.
             cur = self._cursor_field
 
             if key == CTRL_D:
@@ -307,6 +311,15 @@ class Form:
             else:
                 buf = self._state[i]
                 display = "*" * len(buf) if f.secret else "".join(buf)
+                # Scroll here, because a resize can change the width of the field.
+                # Only the field that has the cursor follows it. Each other field
+                # shows the start of its value, where the operator starts to read.
+                if active and not f.readonly:
+                    self._scrolls[i] = scroll_top(
+                        self._scrolls[i], self._cursors[i], field_w, len(buf) + 1
+                    )
+                else:
+                    self._scrolls[i] = 0
                 text = display[self._scrolls[i] : self._scrolls[i] + field_w]
                 if self._field_errors[i]:
                     attr = pair(colors.ERROR) | curses.A_BOLD
@@ -346,8 +359,16 @@ class Form:
                 focus if cf == save_idx + 1 else curses.A_NORMAL,
             )
 
+        # The marks show that the form has more rows above or below the screen.
+        if self._top > 0:
+            put(stdscr, 2, 2, "^ more")
         hint = "Tab/Up/Down: navigate   Enter: confirm   Esc: cancel"
-        if sh > 2:
+        if sh > 2 and btn_y >= end_y:
+            # The mark is the only sign of the buttons below the screen. A narrow
+            # screen cuts the hint, so the mark has its own place at the end.
+            put(stdscr, sh - 2, max(2, sw - 8), "v more")
+            put(stdscr, sh - 2, 2, hint[: max(0, sw - 11)])
+        elif sh > 2:
             put(stdscr, sh - 2, 2, hint[: sw - 3])
 
         if self._error and sh > 1:
@@ -373,7 +394,6 @@ class Form:
     def text_key(self, idx: int, key: int | str) -> None:
         buf = self._state[idx]
         cursor = self._cursors[idx]
-        field_w = max(self.stdscr.getmaxyx()[1] - self.LABEL_W - 6, 10)
 
         if isinstance(key, str):
             if key.isprintable() and not isinstance(self.fields[idx], IntField):
@@ -392,13 +412,7 @@ class Form:
                 buf.insert(cursor, ch)
                 cursor += 1
 
-        scroll = self._scrolls[idx]
-        if cursor - scroll >= field_w:
-            scroll = cursor - field_w + 1
-        elif cursor < scroll:
-            scroll = cursor
         self._cursors[idx] = cursor
-        self._scrolls[idx] = scroll
 
     def collect(self) -> dict[str, Any]:
         result: dict[str, Any] = {}

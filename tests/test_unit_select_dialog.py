@@ -38,19 +38,19 @@ def test_select_dialog_down_then_enter(stdscr, mock_win):
 
 
 def test_select_dialog_up_then_enter(stdscr, mock_win):
-    # Start at index 1, go up, Enter
+    # Start at index 2, go up, Enter
     mock_win.getch.side_effect = [curses.KEY_UP, ord("\n")]
     with (
         patch("curses.newwin", return_value=mock_win),
     ):
-        result = select_dialog(stdscr, "Pick", ["Alpha", "Beta", "Gamma"], selected=1)
-    assert result == 0
+        result = select_dialog(stdscr, "Pick", ["Alpha", "Beta", "Gamma"], selected=2)
+    assert result == 1
 
 
-def test_select_dialog_shows_the_whole_hint(stdscr, mock_win):
+def test_select_dialog_shows_the_whole_hint(stdscr, mock_win, sized_newwin):
     """A short title and short options must not cut off how to cancel."""
-    mock_win.getch.side_effect = [27]
-    with patch("curses.newwin", return_value=mock_win):
+    mock_win.getch.side_effect = [27, -1]
+    with patch("curses.newwin", side_effect=sized_newwin):
         select_dialog(stdscr, "Pick", ["admin"])
     drawn = [c.args[2] for c in mock_win.addstr.call_args_list]
     assert "Up/Down Navigate  Enter Select  Esc Cancel" in drawn
@@ -66,7 +66,7 @@ def test_select_dialog_q_cancel(stdscr, mock_win):
 
 
 def test_select_dialog_esc_cancel(stdscr, mock_win):
-    mock_win.getch.side_effect = [27]  # Esc
+    mock_win.getch.side_effect = [27, -1]  # Esc
     with (
         patch("curses.newwin", return_value=mock_win),
     ):
@@ -119,5 +119,28 @@ def test_select_dialog_down_at_bottom_stays(stdscr, mock_win):
     with (
         patch("curses.newwin", return_value=mock_win),
     ):
-        result = select_dialog(stdscr, "Pick", ["Alpha", "Beta"], selected=1)
-    assert result == 1  # stayed at 1
+        result = select_dialog(stdscr, "Pick", ["Alpha", "Beta", "Gamma"], selected=2)
+    assert result == 2  # stayed at 2
+
+
+def test_select_dialog_fills_the_list_after_the_screen_grows(
+    stdscr, mock_win, sized_newwin
+):
+    """The list has 18 rows at 24 rows, so it shows 18 of the 40 options."""
+    options = [f"option-{i:02d}" for i in range(40)]
+    stdscr.getmaxyx.return_value = (12, 80)
+    keys = [curses.KEY_DOWN] * 30 + [curses.KEY_RESIZE, ord("\n")]
+
+    def getch(*args):
+        key = keys.pop(0)
+        if key == curses.KEY_RESIZE:
+            stdscr.getmaxyx.return_value = (24, 80)
+            mock_win.addstr.reset_mock()
+        return key
+
+    mock_win.getch.side_effect = getch
+    with patch("curses.newwin", side_effect=sized_newwin):
+        select_dialog(stdscr, "Pick", options)
+
+    rows = [c.args[2] for c in mock_win.addstr.call_args_list if "option-" in c.args[2]]
+    assert len(rows) == 18

@@ -27,8 +27,8 @@ STARTUP_CHOICES = tuple(sorted(VALID_STARTUP_VIEWS))
 class TuiSettingsPlugin(BasePlugin):
     LABEL = "Text UI settings"
     DESCRIPTION = (
-        "Customise the TrueNAS TUI for your user account.\n\n"
-        "  - Theme: default (blue), dark (green), high-contrast\n"
+        "Customize the TrueNAS TUI for your user account.\n\n"
+        "  - Theme: default (teal), dark (green), high-contrast\n"
         "  - Startup view: system info pane or menu description\n\n"
         "Settings are saved to your account and persist across\n"
         "sessions on any client."

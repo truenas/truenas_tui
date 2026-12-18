@@ -36,15 +36,18 @@ def test_the_screen_mock_ups_of_the_readme_are_ascii():
     """
     readme = Path(__file__).resolve().parent.parent / "README.md"
     offenders = []
+    screens = 0
     for block in readme.read_text().split("```")[1::2]:
         # A block that holds the header row is a picture of the screen. The
         # others are file trees and commands, where an arrow is prose.
-        if "TrueNAS 25.10.0" not in block:
+        if "TrueNAS 27.0.0" not in block:
             continue
+        screens += 1
         for line in block.splitlines():
             for char in line:
                 if ord(char) > 127 and char != "│":
                     offenders.append((char, line))
+    assert screens, "The README has no screen mock-up"
     assert offenders == []
 
 
@@ -63,6 +66,8 @@ def test_the_information_pane_of_the_readme_wraps_where_the_code_wraps():
     """
     from unittest.mock import MagicMock, patch
 
+    from main_view_helpers import make_session, make_view
+    from truenas_tui.main import DEFAULT_MENU
     from truenas_tui.tui.system_info import draw_system_info
 
     stdscr = MagicMock()
@@ -73,9 +78,11 @@ def test_the_information_pane_of_the_readme_wraps_where_the_code_wraps():
         "physmem": 64 * 1024**3,
         "ecc_memory": True,
     }
+    # The mock-up is the default menu at 80 columns. The view puts the pane at its
+    # divider, and the width of the pane decides where the value breaks.
+    view = make_view(stdscr, make_session(), [plugin() for plugin in DEFAULT_MENU])
     with patch("truenas_tui.tui.system_info.pair", return_value=0):
-        # The divider of the mock-up's own default mode screen.
-        draw_system_info(stdscr, si, 2, 22, 26, 79)
+        draw_system_info(stdscr, si, 2, 22, view.divider_x(80), 80)
     drawn = [c.args[2] for c in stdscr.addstr.call_args_list if len(c.args) > 2]
     readme = (Path(__file__).resolve().parent.parent / "README.md").read_text()
     for row in drawn:

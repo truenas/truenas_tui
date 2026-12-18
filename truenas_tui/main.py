@@ -45,12 +45,13 @@ from .plugins.onetime_password.view import OnetimePasswordPlugin
 from .plugins.power_control.view import PowerControlPlugin
 from .plugins.static_routes.view import StaticRoutesPlugin
 from .session import Session
-from .tui import HardExit, set_signal_handler
+from .tui import ESCAPE_DELAY, HardExit, set_signal_handler
 from .tui.colors import init_colors
 from .tui.main_view import MainView
 
 __all__ = (
     "DEFAULT_MENU",
+    "FALLBACK_TERM",
     "LEGACY_MENU",
     "connect",
     "has_local_administrator",
@@ -62,6 +63,10 @@ __all__ = (
     "print_ui_urls",
     "tui_main",
 )
+
+# TrueNAS has no terminfo entry for some terminals, such as kitty and Ghostty. A
+# terminal that acts as xterm can use the entry for xterm-256color.
+FALLBACK_TERM = "xterm-256color"
 
 
 # In --menu mode, the number of an item is its position in LEGACY_MENU, so do not
@@ -172,10 +177,8 @@ def tui_main(
     menu_mode: bool = False,
     kernel_messages: console.KernelMessages | None = None,
 ) -> None:
-    """Called by curses.wrapper after the terminal is initialised."""
-    # After Esc, curses waits this many milliseconds for the rest of an arrow key
-    # sequence. The default of 1000 makes the Esc key slow to close a dialog.
-    curses.set_escdelay(25)
+    """Called by curses.wrapper after the terminal is initialized."""
+    curses.set_escdelay(ESCAPE_DELAY)
     init_colors(session.tui_prefs.theme)
     plugins = menu_plugins(session, menu_mode)
     MainView(stdscr, session, plugins, menu_mode, kernel_messages).run()
@@ -191,10 +194,14 @@ def prepare_terminal() -> None:
         set_signal_handler(signum, lambda signum, frame: None)
     try:
         curses.setupterm()
+        # With an entry such as dumb, curses cannot move the cursor.
+        usable = curses.tigetstr("cup") is not None
     except curses.error:
         # The system has no terminfo entry for TERM, for example xterm-kitty over
-        # SSH. Most terminal emulators can work as xterm-256color.
-        os.environ["TERM"] = "xterm-256color"
+        # SSH.
+        usable = False
+    if not usable:
+        os.environ["TERM"] = FALLBACK_TERM
 
 
 def connect(session: Session) -> None:

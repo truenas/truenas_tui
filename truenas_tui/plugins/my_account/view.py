@@ -27,7 +27,16 @@ from urllib.parse import parse_qs, urlparse
 from truenas_tui.plugins.base import BasePlugin
 from truenas_tui.plugins.onetime_password.view import show_onetime_password
 from truenas_tui.session import Session
-from truenas_tui.tui import CTRL_D, ENTER_KEYS, HardExit, colors, hline, list_key, put
+from truenas_tui.tui import (
+    CTRL_D,
+    ENTER_KEYS,
+    HardExit,
+    colors,
+    hline,
+    list_key,
+    put,
+    read_key,
+)
 from truenas_tui.tui.colors import pair
 from truenas_tui.tui.dialogs import (
     confirm_dialog,
@@ -81,7 +90,7 @@ class MyAccountPlugin(BasePlugin):
                 selected = min(selected, max(0, len(actions) - 1))
 
             self.draw(stdscr, username, info_rows, actions, selected)
-            key = stdscr.getch()
+            key = read_key(stdscr)
 
             selected = list_key(key, selected, len(actions))
             if key in (27, ord("q"), ord("Q")):  # Esc
@@ -339,7 +348,16 @@ class MyAccountPlugin(BasePlugin):
         are not ASCII, and the code is taller than a console of 24 rows.
         """
         secret = extract_secret(uri)
+        stdscr.keypad(True)
+        while True:
+            self.draw_2fa_setup(stdscr, uri, secret)
+            key = read_key(stdscr)
+            if key == CTRL_D:
+                raise HardExit()
+            if key in (*ENTER_KEYS, 27, ord("q"), ord("Q")):
+                break
 
+    def draw_2fa_setup(self, stdscr: curses.window, uri: str, secret: str) -> None:
         try:
             sh, sw = stdscr.getmaxyx()
             stdscr.erase()
@@ -380,11 +398,3 @@ class MyAccountPlugin(BasePlugin):
             curses.doupdate()
         except curses.error:
             pass
-
-        stdscr.keypad(True)
-        while True:
-            key = stdscr.getch()
-            if key == CTRL_D:
-                raise HardExit()
-            if key in (*ENTER_KEYS, 27, ord("q"), ord("Q")):
-                break

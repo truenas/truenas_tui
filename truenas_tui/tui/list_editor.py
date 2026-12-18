@@ -12,6 +12,7 @@ from . import (
     colors,
     list_key,
     put,
+    read_key,
     scroll_top,
     set_cursor,
 )
@@ -53,7 +54,7 @@ def run_list_editor(
 
         draw_title(stdscr, f.label)
 
-        top = scroll_top(top, current, visible_rows)
+        top = scroll_top(top, current, visible_rows, len(items))
 
         start_y = 3
         if not items:
@@ -73,7 +74,7 @@ def run_list_editor(
         put(stdscr, sh - 2, 2, footer[: sw - 3])
 
         stdscr.refresh()
-        key = stdscr.getch()
+        key = read_key(stdscr)
 
         if key == CTRL_D:
             set_cursor(1)
