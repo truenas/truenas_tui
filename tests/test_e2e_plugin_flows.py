@@ -359,8 +359,9 @@ class TestCharactersThatAreNotAscii:
             child.send(terminal_key("kcub1") + b"\r")  # Left picks Yes
             child.expect("RESET to confirm", timeout=TIMEOUT)
             child.send("Büro".encode())
-            # The field draws each character with its own attributes.
-            attributes = rb"(?:\x1b\[[0-9;]*m|\x1b\([0B])*"
+            # The field draws each character with its own attributes, and each
+            # terminal type writes them with other escape sequences and control bytes.
+            attributes = rb"(?:\x1b[^A-Za-z]*[A-Za-z]|[\x00-\x1f])*"
             letters = [c.encode() for c in "Büro"]
             child.expect(attributes.join(letters), timeout=TIMEOUT)
         finally:
