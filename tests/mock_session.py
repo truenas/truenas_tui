@@ -207,6 +207,10 @@ class MockSession:
             "config.reset": lambda: None,
             "system.reboot": lambda: None,
             "system.shutdown": lambda: None,
+            "truenas.entitlements.facts": lambda: {
+                "hardware_type": "COMMUNITY",
+                "license_type": None,
+            },
         }
         handler = dispatch.get(method)
         if handler:

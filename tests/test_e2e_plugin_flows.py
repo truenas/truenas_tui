@@ -17,8 +17,8 @@ Legacy plugin map with --menu in a remote session, which hides the shell items:
   4 – PasswordPlugin           (select admin)
   5 – OnetimePasswordPlugin    (OTP dialog)
   6 – ResetConfigPlugin        (confirm dialog)
-  7 – RebootPlugin             (reason input)
-  8 – ShutdownPlugin           (reason input)
+  7 – RebootPlugin             (confirm dialog)
+  8 – ShutdownPlugin           (confirm dialog)
 
 Legacy plugin map (local, --menu):
   7 – LinuxShellPlugin         (spawns shell → exits → TUI restores)
@@ -182,19 +182,19 @@ class TestResetConfigPlugin:
 
 
 class TestRebootPlugin:
-    def test_opens_and_shows_reason_prompt(self):
+    def test_opens_the_confirm_dialog_with_no_reason_prompt(self):
         child = open_plugin("7")
         try:
-            # Only the prompt says this, where "7. Reboot" is already on screen.
-            child.expect("leave blank to cancel", timeout=TIMEOUT)
+            # The mock session is not TrueNAS hardware, so no reason is asked for.
+            child.expect("Reboot the system", timeout=TIMEOUT)
         finally:
             child.close(force=True)
 
-    def test_empty_reason_cancels_and_returns(self):
+    def test_cancel_returns_to_the_menu(self):
         child = open_plugin("7")
         try:
-            child.expect("leave blank to cancel", timeout=TIMEOUT)
-            child.send("\n")  # send empty reason
+            child.expect("Reboot the system", timeout=TIMEOUT)
+            child.send("\r")  # Cancel is selected first
             child.expect("Enter an option from 1-", timeout=TIMEOUT)
         finally:
             child.close(force=True)
@@ -353,12 +353,15 @@ class TestCharactersThatAreNotAscii:
             child.close(force=True)
 
     def test_text_shows_as_typed(self):
-        child = open_plugin("7")
+        child = open_plugin("6")
         try:
-            child.expect("reason", timeout=TIMEOUT)
-            child.send("Büro\r".encode())
-            child.expect("Reason: Büro".encode(), timeout=TIMEOUT)
-            child.send(ESC)
-            child.expect("Enter an option from 1-", timeout=TIMEOUT)
+            child.expect("absolutely sure", timeout=TIMEOUT)
+            child.send(terminal_key("kcub1") + b"\r")  # Left picks Yes
+            child.expect("RESET to confirm", timeout=TIMEOUT)
+            child.send("Büro".encode())
+            # The field draws each character with its own attributes.
+            attributes = rb"(?:\x1b\[[0-9;]*m|\x1b\([0B])*"
+            letters = [c.encode() for c in "Büro"]
+            child.expect(attributes.join(letters), timeout=TIMEOUT)
         finally:
             child.close(force=True)

@@ -16,6 +16,16 @@ from truenas_tui.plugins.legacy_shutdown.view import ShutdownPlugin
 from truenas_tui.plugins.power_control.view import PowerControlPlugin
 
 
+@pytest.fixture
+def truenas_hardware(recording_session):
+    """Make the session report TrueNAS hardware, where a reason is asked for."""
+    recording_session.override(
+        "truenas.entitlements.facts",
+        {"hardware_type": "TRUENAS", "license_type": None},
+    )
+
+
+@pytest.mark.usefixtures("truenas_hardware")
 class TestRebootPlugin:
     def test_requires_full_admin_write(self):
         assert "FULL_ADMIN" in RebootPlugin.REQUIRED_WRITE_ROLES
@@ -109,6 +119,7 @@ class TestRebootPlugin:
         assert not recording_session.was_called("system.reboot")
 
 
+@pytest.mark.usefixtures("truenas_hardware")
 class TestShutdownPlugin:
     def test_requires_full_admin_write(self):
         assert "FULL_ADMIN" in ShutdownPlugin.REQUIRED_WRITE_ROLES
@@ -176,6 +187,64 @@ class TestShutdownPlugin:
             ShutdownPlugin().run(stdscr, recording_session)
 
         assert not recording_session.was_called("system.shutdown")
+
+
+def fail_facts(method, *args):
+    """A call that fails as on a middleware that has no truenas.entitlements.facts."""
+    if method == "truenas.entitlements.facts":
+        raise RuntimeError("no such method")
+
+
+@pytest.mark.parametrize(
+    ("plugin", "method"),
+    [(RebootPlugin, "system.reboot"), (ShutdownPlugin, "system.shutdown")],
+)
+class TestNoReasonOffTrueNASHardware:
+    def test_confirm_only_and_unspecified_reason(
+        self, recording_session, stdscr, plugin, method
+    ):
+        with (
+            patch("truenas_tui.plugins.legacy_reboot.view.input_dialog") as ask,
+            patch(
+                "truenas_tui.plugins.legacy_reboot.view.confirm_dialog",
+                return_value=True,
+            ) as confirm,
+            patch("truenas_tui.plugins.legacy_reboot.view.message_dialog"),
+        ):
+            plugin().run(stdscr, recording_session)
+
+        ask.assert_not_called()
+        assert "Reason" not in confirm.call_args.args[2]
+        (args, _) = recording_session.called_with(method)[0]
+        assert args[0] == "Unspecified"
+
+    def test_failed_facts_call_skips_the_reason(
+        self, recording_session, stdscr, plugin, method
+    ):
+        with (
+            patch.object(recording_session, "call", side_effect=fail_facts) as call,
+            patch("truenas_tui.plugins.legacy_reboot.view.input_dialog") as ask,
+            patch(
+                "truenas_tui.plugins.legacy_reboot.view.confirm_dialog",
+                return_value=True,
+            ),
+            patch("truenas_tui.plugins.legacy_reboot.view.message_dialog"),
+        ):
+            plugin().run(stdscr, recording_session)
+
+        ask.assert_not_called()
+        call.assert_called_with(method, "Unspecified")
+
+    def test_cancel_at_confirm_no_api_call(
+        self, recording_session, stdscr, plugin, method
+    ):
+        with patch(
+            "truenas_tui.plugins.legacy_reboot.view.confirm_dialog",
+            return_value=False,
+        ):
+            plugin().run(stdscr, recording_session)
+
+        assert not recording_session.was_called(method)
 
 
 class TestResetConfigPlugin:

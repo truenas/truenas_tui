@@ -16,8 +16,7 @@ class PowerControlPlugin(BasePlugin):
         "Reboot or shut down the TrueNAS system.\n\n"
         "  - Reboot: restart the system\n"
         "  - Shutdown: power off the system\n\n"
-        "You will be prompted for a reason and confirmation\n"
-        "before any action is taken."
+        "You must confirm before any action is taken."
     )
 
     def run(self, stdscr: curses.window, session: Session) -> None:
