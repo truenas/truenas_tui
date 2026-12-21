@@ -1,4 +1,4 @@
-truenas-tui (1.1.0-0~truenas+1) electriceel-truenas-unstable; urgency=medium
+truenas-tui (1.1.0-0~truenas+1) unstable; urgency=medium
 
   * Select No first in a confirmation dialog, and let each arrow key pick the
     button on its own side.
@@ -22,80 +22,80 @@ truenas-tui (1.1.0-0~truenas+1) electriceel-truenas-unstable; urgency=medium
 
  -- caleb <yocalebo@gmail.com>  Sun, 13 Dec 2026 00:00:00 +0000
 
-truenas-tui (1.0.18-0~truenas+1) electriceel-truenas-unstable; urgency=medium
+truenas-tui (1.0.18-0~truenas+1) unstable; urgency=medium
 
   * Show truenas_tui as the process name in ps and top.
 
  -- caleb <yocalebo@gmail.com>  Sat, 12 Dec 2026 00:00:00 +0000
 
-truenas-tui (1.0.17-0~truenas+1) electriceel-truenas-unstable; urgency=medium
+truenas-tui (1.0.17-0~truenas+1) unstable; urgency=medium
 
   * Do not send a call again after the connection is lost.
 
  -- caleb <yocalebo@gmail.com>  Sat, 12 Dec 2026 00:00:00 +0000
 
-truenas-tui (1.0.16-0~truenas+1) electriceel-truenas-unstable; urgency=medium
+truenas-tui (1.0.16-0~truenas+1) unstable; urgency=medium
 
   * Read the 2FA status again after a change in My account.
   * Show only FULL_ADMIN in the roles of My account.
 
  -- caleb <yocalebo@gmail.com>  Sat, 12 Dec 2026 00:00:00 +0000
 
-truenas-tui (1.0.15-0~truenas+1) electriceel-truenas-unstable; urgency=medium
+truenas-tui (1.0.15-0~truenas+1) unstable; urgency=medium
 
   * Give the shell the default SIGPIPE action.
 
  -- caleb <yocalebo@gmail.com>  Sat, 12 Dec 2026 00:00:00 +0000
 
-truenas-tui (1.0.14-0~truenas+1) electriceel-truenas-unstable; urgency=medium
+truenas-tui (1.0.14-0~truenas+1) unstable; urgency=medium
 
   * Read the header data again after a plugin and on the timer.
 
  -- caleb <yocalebo@gmail.com>  Sat, 12 Dec 2026 00:00:00 +0000
 
-truenas-tui (1.0.13-0~truenas+1) electriceel-truenas-unstable; urgency=medium
+truenas-tui (1.0.13-0~truenas+1) unstable; urgency=medium
 
   * Do not show interface addresses as web UI URLs.
 
  -- caleb <yocalebo@gmail.com>  Sat, 12 Dec 2026 00:00:00 +0000
 
-truenas-tui (1.0.12-0~truenas+1) electriceel-truenas-unstable; urgency=medium
+truenas-tui (1.0.12-0~truenas+1) unstable; urgency=medium
 
   * Call public methods for the web UI URLs and the administrators.
 
  -- caleb <yocalebo@gmail.com>  Sat, 12 Dec 2026 00:00:00 +0000
 
-truenas-tui (1.0.11-0~truenas+1) electriceel-truenas-unstable; urgency=medium
+truenas-tui (1.0.11-0~truenas+1) unstable; urgency=medium
 
   * Name the API key file when the menu cannot read it.
 
  -- caleb <yocalebo@gmail.com>  Sat, 12 Dec 2026 00:00:00 +0000
 
-truenas-tui (1.0.10-0~truenas+1) electriceel-truenas-unstable; urgency=medium
+truenas-tui (1.0.10-0~truenas+1) unstable; urgency=medium
 
   * Put the config example comments on their own lines.
 
  -- caleb <yocalebo@gmail.com>  Sat, 12 Dec 2026 00:00:00 +0000
 
-truenas-tui (1.0.9-0~truenas+1) electriceel-truenas-unstable; urgency=medium
+truenas-tui (1.0.9-0~truenas+1) unstable; urgency=medium
 
   * Say that the password item disables 2FA for all users.
 
  -- caleb <yocalebo@gmail.com>  Sat, 12 Dec 2026 00:00:00 +0000
 
-truenas-tui (1.0.8-0~truenas+1) electriceel-truenas-unstable; urgency=medium
+truenas-tui (1.0.8-0~truenas+1) unstable; urgency=medium
 
   * Offer only the LAG protocols that middleware accepts.
 
  -- caleb <yocalebo@gmail.com>  Sat, 12 Dec 2026 00:00:00 +0000
 
-truenas-tui (1.0.7-0~truenas+1) electriceel-truenas-unstable; urgency=medium
+truenas-tui (1.0.7-0~truenas+1) unstable; urgency=medium
 
   * Show only ASCII text in the menu.
 
  -- caleb <yocalebo@gmail.com>  Sat, 12 Dec 2026 00:00:00 +0000
 
-truenas-tui (1.0.6-0~truenas+1) electriceel-truenas-unstable; urgency=medium
+truenas-tui (1.0.6-0~truenas+1) unstable; urgency=medium
 
   * Use the shared list helpers in select_dialog and the list editor.
   * Export colors from truenas_tui.tui.
@@ -104,7 +104,7 @@ truenas-tui (1.0.6-0~truenas+1) electriceel-truenas-unstable; urgency=medium
 
  -- caleb <yocalebo@gmail.com>  Sat, 12 Dec 2026 00:00:00 +0000
 
-truenas-tui (1.0.5-0~truenas+1) electriceel-truenas-unstable; urgency=medium
+truenas-tui (1.0.5-0~truenas+1) unstable; urgency=medium
 
   * Persist network changes only while their rollback waits.
   * Keep the characters that are not ASCII in typed text.
@@ -116,7 +116,7 @@ truenas-tui (1.0.5-0~truenas+1) electriceel-truenas-unstable; urgency=medium
 
  -- caleb <yocalebo@gmail.com>  Sat, 12 Dec 2026 00:00:00 +0000
 
-truenas-tui (1.0.4-0~truenas+1) electriceel-truenas-unstable; urgency=medium
+truenas-tui (1.0.4-0~truenas+1) unstable; urgency=medium
 
   * Connect again after a failed reconnect.
   * Do not close a dialog at a signal.
@@ -125,7 +125,7 @@ truenas-tui (1.0.4-0~truenas+1) electriceel-truenas-unstable; urgency=medium
 
  -- caleb <yocalebo@gmail.com>  Fri, 11 Dec 2026 00:00:00 +0000
 
-truenas-tui (1.0.3-0~truenas+1) electriceel-truenas-unstable; urgency=medium
+truenas-tui (1.0.3-0~truenas+1) unstable; urgency=medium
 
   * Pass the reboot and shutdown reason as a string.
   * Call config.reset to reset the configuration.
@@ -134,7 +134,7 @@ truenas-tui (1.0.3-0~truenas+1) electriceel-truenas-unstable; urgency=medium
 
  -- caleb <yocalebo@gmail.com>  Fri, 11 Dec 2026 00:00:00 +0000
 
-truenas-tui (1.0.2-0~truenas+1) electriceel-truenas-unstable; urgency=medium
+truenas-tui (1.0.2-0~truenas+1) unstable; urgency=medium
 
   * Remove code that nothing uses, and make some code shorter.
   * Let 2FA setup work with no QR code tool.
@@ -142,7 +142,7 @@ truenas-tui (1.0.2-0~truenas+1) electriceel-truenas-unstable; urgency=medium
 
  -- caleb <yocalebo@gmail.com>  Fri, 11 Dec 2026 00:00:00 +0000
 
-truenas-tui (1.0.1-0~truenas+1) electriceel-truenas-unstable; urgency=medium
+truenas-tui (1.0.1-0~truenas+1) unstable; urgency=medium
 
   * Install the cli and cli_console commands that midcli installed.
   * Remove the command line CLI.
@@ -151,7 +151,7 @@ truenas-tui (1.0.1-0~truenas+1) electriceel-truenas-unstable; urgency=medium
 
  -- caleb <yocalebo@gmail.com>  Fri, 11 Dec 2026 00:00:00 +0000
 
-truenas-tui (1.0-0~truenas+1) electriceel-truenas-unstable; urgency=medium
+truenas-tui (1.0-0~truenas+1) unstable; urgency=medium
 
   * Initial release
 
